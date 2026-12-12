@@ -1,4 +1,4 @@
-// lan —— Host 半边。
+// dsh-lan-chat —— Host 半边。
 //
 // 两件事：
 //   1. 起一个 LanNode（局域网节点：UDP 发现 + 同事间 HTTP 通道）
@@ -41,9 +41,9 @@ export function apply(ctx, config = {}) {
       .start()
       .then(({ port, discoveryPort }) => {
         applied = { port, discoveryPort: discoveryPort || settings.discoveryPort }
-        logger.info?.(`[lan] 局域网节点已启动：http://0.0.0.0:${port}，发现端口 ${discoveryPort || '未启用'}`)
+        logger.info?.(`[lan-chat] 局域网节点已启动：http://0.0.0.0:${port}，发现端口 ${discoveryPort || '未启用'}`)
       })
-      .catch((error) => logger.warn?.(`[lan] 启动失败：${error?.message ?? error}`))
+      .catch((error) => logger.warn?.(`[lan-chat] 启动失败：${error?.message ?? error}`))
     return () => {
       node.stop().catch(() => {})
     }
@@ -56,7 +56,7 @@ export function apply(ctx, config = {}) {
       path: LOCAL_PREFIX,
       handler: (req, res) => {
         handleRequest({ node, dir, config, fence, req, res, getApplied: () => applied, setApplied: (next) => (applied = next) }).catch((error) => {
-          logger.warn?.(`[lan] /api/lan 处理失败：${error?.message ?? error}`)
+          logger.warn?.(`[lan-chat] /api/lan 处理失败：${error?.message ?? error}`)
           try {
             sendJson(res, 500, { ok: false, error: 'internal' })
           } catch {

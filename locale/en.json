@@ -1,12 +1,12 @@
 {
   "meta": {
-    "title": "LAN",
+    "title": "LAN Chat",
     "description": "Find colleagues on the same network and chat with them directly — no server, no external service.",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
-    "title": "LAN",
-    "open": "Open the LAN panel",
+    "title": "LAN Chat",
+    "open": "Open the LAN chat panel",
     "close": "Close",
     "online": "Online",
     "offline": "Offline",

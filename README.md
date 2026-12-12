@@ -1,4 +1,4 @@
-# 局域网（lan）
+# 局域网聊天（dsh-lan-chat）
 
 DeepSeek Harness 的局域网插件：同网段自动发现同事、直接聊天。传文件与截图在 M2 的路上。
 
@@ -20,7 +20,7 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 | `index.js` | Host 入口：装配 LanNode，注册同源 `/api/lan/*` 路由 |
 | `src/host/discovery.js` | UDP 广播发现 |
 | `src/host/node.js` | 局域网节点：监听端口、peer 管理、消息收发、事件订阅 |
-| `src/host/store.js` | `$DSH_HOME/lan/` 下的身份与设置 |
+| `src/host/store.js` | `$DSH_HOME/lan/` 下的身份与设置（数据目录故意不随包名改，保住 peerId） |
 | `client.js` | 浏览器半边（React，单文件，无构建） |
 
 ## 开发时怎么热更新
@@ -34,7 +34,7 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 安装命令（profile 里已装过一次；重装用）：
 
 ```
-plugin_manager install_bundle  target: /Users/lhf/Documents/Github/lan
+plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan-chat
 ```
 
 ## 状态

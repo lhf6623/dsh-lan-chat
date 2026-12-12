@@ -43,7 +43,7 @@ const context = vm.createContext({ window: windowStub, document: documentStub, c
 vm.runInContext(source, context, { filename: 'client.js' })
 
 if (!captured) throw new Error('client.js 没有调用 __ModuleLoader__.load')
-if (captured.id !== 'lan') throw new Error(`模块 id 应为 lan，实际 ${captured.id}`)
+if (captured.id !== 'dsh-lan-chat') throw new Error(`模块 id 应为 dsh-lan-chat，实际 ${captured.id}`)
 
 const module = captured.factory((specifier) => {
   if (specifier === 'react') return React
@@ -81,10 +81,10 @@ module.apply(ctx)
 const failures = []
 if (registered.length !== 1) failures.push(`应注册 1 个槽位，实际 ${registered.length}`)
 if (registered[0]?.name !== 'shell.overlay') failures.push(`槽位应为 shell.overlay，实际 ${registered[0]?.name}`)
-if (registered[0]?.id !== 'lan') failures.push(`槽位 id 应为 lan，实际 ${registered[0]?.id}`)
+if (registered[0]?.id !== 'dsh-lan-chat') failures.push(`槽位 id 应为 dsh-lan-chat，实际 ${registered[0]?.id}`)
 if (styleTags.length !== 1) failures.push(`应注入 1 个 style，实际 ${styleTags.length}`)
 if (!styleTags[0]?.textContent?.includes('.dlan-panel')) failures.push('样式里缺少 .dlan-panel')
-if (localeRegistrations[0]?.namespace !== 'lan') failures.push('locale 命名空间不对')
+if (localeRegistrations[0]?.namespace !== 'dsh-lan-chat') failures.push('locale 命名空间不对')
 if (!localeRegistrations[0]?.dicts?.zh?.title) failures.push('缺少中文文案')
 if (!localeRegistrations[0]?.dicts?.en?.title) failures.push('缺少英文文案')
 
@@ -93,5 +93,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  ✗ ${failure}`)
   process.exitCode = 1
 } else {
-  console.log('client harness ok: shell.overlay(lan) + styles + locale(zh/en)')
+  console.log('client harness ok: shell.overlay(dsh-lan-chat) + styles + locale(zh/en)')
 }

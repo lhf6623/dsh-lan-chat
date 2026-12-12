@@ -1,12 +1,12 @@
 {
   "meta": {
-    "title": "局域网",
+    "title": "局域网聊天",
     "description": "同网段的同事自动互相发现并直接聊天，不需要服务器、不经过任何外网服务。",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
-    "title": "局域网",
-    "open": "打开局域网面板",
+    "title": "局域网聊天",
+    "open": "打开局域网聊天面板",
     "close": "关闭",
     "online": "在线",
     "offline": "离线",

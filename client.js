@@ -1,17 +1,17 @@
-// lan —— Client 半边（浏览器）。
+// dsh-lan-chat —— Client 半边（浏览器）。
 //
 // 单文件、无构建：React 由宿主模块表提供，宿主槽位通过 ctx.slots 注册。
 // 数据全部走同源 /api/lan/*（Host 半边注册的路由），实时推送走 SSE。
 window.__ModuleLoader__.load({
-  id: 'lan',
+  id: 'dsh-lan-chat',
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const NS = 'lan'
+    const NS = 'dsh-lan-chat'
 
     const ZH = {
-      title: '局域网',
-      open: '打开局域网面板',
+      title: '局域网聊天',
+      open: '打开局域网聊天面板',
       close: '关闭',
       online: '在线',
       offline: '离线',
@@ -44,8 +44,8 @@ window.__ModuleLoader__.load({
     }
 
     const EN = {
-      title: 'LAN',
-      open: 'Open the LAN panel',
+      title: 'LAN Chat',
+      open: 'Open the LAN chat panel',
       close: 'Close',
       online: 'online',
       offline: 'offline',
@@ -469,7 +469,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => installStyles(), 'lan: styles')
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'lan: locale')
         ctx.slots.inject('shell.overlay', () =>
-          ctx.slots.register({ name: 'shell.overlay', id: 'lan', order: 60 }, function LanPanelEntry() {
+          ctx.slots.register({ name: 'shell.overlay', id: 'dsh-lan-chat', order: 60 }, function LanPanelEntry() {
             return h(LanApp, { ctx })
           }),
         )

@@ -1,4 +1,4 @@
-# lan（局域网）：方案
+# dsh-lan-chat（局域网聊天）：方案
 
 > 一句话：给 DeepSeek Harness 装一个"局域网"面板，同网段里都装了本插件的同事 DSH 会互相发现，
 > 然后聊天、传文件、发截图、看/控对方屏幕，全程不经过外网。
@@ -44,14 +44,14 @@
 
 ```
         ┌─────────────────── 同事 A 的 DSH ───────────────────┐
-        │  Client 半边（浏览器）  LAN 面板 / 截图预览 / 远程画面 │
+        │  Client 半边（浏览器）  LAN 聊天面板（文件/截图在 M2） │
         │        │ fetch · EventSource（同源 /api/lan/*）      │
         │  Host 半边（Node）  LanNode                          │
         │    ├─ 本机 API 路由：/api/lan/{state,events,send,..} │
         │    ├─ 局域网监听：0.0.0.0:47110（HTTP + SSE + 二进制）│
         │    └─ 发现：UDP 广播 47111，每 3s announce           │
         └───────────────┬─────────────────────────────────────┘
-                        │  HTTP/1.1（聊天 JSON、文件二进制分块、截图/画面 JPEG）
+                        │  HTTP/1.1（聊天 JSON；M2 起加文件二进制分块）
         ┌───────────────┴─────────────────────────────────────┐
         │ 同事 B 的 DSH（同一个插件，同样结构）                  │
         └─────────────────────────────────────────────────────┘
@@ -67,7 +67,7 @@
 ## 4. 目录结构
 
 ```
-lan/
+dsh-lan-chat/
 ├── package.json           # bundle + dsh.client 声明
 ├── cordis.patch.yml       # 插入 Host 行（含默认 config）
 ├── index.js               # Host 入口：apply(ctx, config)
@@ -77,7 +77,7 @@ lan/
 │   ├── discovery.js       # UDP 广播发现
 │   ├── node.js            # LanNode：监听、peer 管理、收发消息、SSE
 │   ├── files.js           # M2：文件收发（分块、校验、落盘）
-│   └── screen.js          # M3：截屏 / 帧流 / （M4）键鼠注入
+│   └── screen.js          # M3/M4：截屏与远程（已暂停，暂不实现）
 ├── client.js              # Client 半边（React，单文件，无构建）
 ├── locale/{en,zh}.json    # 显示名与 UI 文案
 ├── icon.svg

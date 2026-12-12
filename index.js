@@ -68,20 +68,49 @@ export function apply(ctx, config = {}) {
   }, 'dsh-lan: local api')
 }
 
+/**
+ * 取一个「有就用、没有就算了」的可选服务。
+ * Cordis 里直接 ctx.connection 在没 inject 时会抛
+ * `cannot get property "connection" without inject`，所以统一走 ctx.get()。
+ */
+function optionalService(ctx, name) {
+  try {
+    if (typeof ctx.get === 'function') return ctx.get(name)
+    return ctx[name]
+  } catch {
+    return undefined
+  }
+}
+
 function createFence(ctx) {
   return (req) => {
-    const connection = ctx.connection
+    // 首选宿主自己的信任判定（它还管 DNS rebinding、跨站 sec-fetch-site 等）
+    const connection = optionalService(ctx, 'connection')
     if (connection && typeof connection.requestRejection === 'function') {
       try {
-        return connection.requestRejection(req) === undefined
+        if (connection.requestRejection(req) === undefined) return true
       } catch {
-        return false
+        /* 交给下面的退路判断 */
       }
     }
+    // 退路：只放行「Host 是 loopback + Origin 同源 + 不是跨站」的请求。
+    // 浏览器跨站请求一定带 Origin 或 sec-fetch-site，所以这条路不会把面板暴露给别的站点；
+    // 同时 curl 本机调试也能过。
+    const host = String(req.headers.host ?? '')
+    if (!host) return false
+    let hostname = host
+    try {
+      hostname = new URL(`http://${host}`).hostname
+    } catch {
+      return false
+    }
+    const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1' || hostname === '[::1]'
+    if (!loopback) return false
+    if (req.headers['sec-fetch-site'] === 'cross-site') return false
     const origin = req.headers.origin
     if (!origin) return true
     try {
-      return new URL(origin).host === req.headers.host
+      return new URL(origin).host === host
     } catch {
       return false
     }
@@ -212,7 +241,7 @@ async function handleRequest({ node, dir, config, fence, req, res, getApplied, s
     if (typeof body.allowRemoteControl === 'boolean') patch.allowRemoteControl = body.allowRemoteControl
 
     const saved = saveSettings(patch, dir)
-    node.applySettings(loadSettings(baseConfig, dir))
+    node.applySettings(loadSettings(config, dir))
 
     const applied = getApplied()
     const restartRequired = (patch.port !== undefined && patch.port !== applied.port) || (patch.discoveryPort !== undefined && patch.discoveryPort !== applied.discoveryPort)

@@ -23,6 +23,20 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 | `src/host/store.js` | `$DSH_HOME/lan/` 下的身份与设置 |
 | `client.js` | 浏览器半边（React，单文件，无构建） |
 
+## 开发时怎么热更新
+
+本插件以链接目录（`link:`）装进 profile，所以：
+
+- 改 `index.js` / `src/host/*`（Host 半边）：DSH 不会自动重载 Node 模块 ——
+  在 **插件** 页把 `dsh-lan` 停用再启用即可（等价于重启这一行），不需要重启整个 DSH。
+- 改 `client.js`（浏览器半边）：刷新页面；若在跑 `pnpm run dev:web`，释放器会直接热更。
+
+安装命令（profile 里已装过一次；重装用）：
+
+```
+plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan
+```
+
 ## 状态
 
 M1（发现 + 在线状态 + 文字聊天 + 面板）骨架；M2 文件与截图、M3 屏幕、M4 远程控制在 PLAN.md 里排期。

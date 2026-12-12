@@ -89,7 +89,7 @@ async function makeNode(id, name, overrides) {
 }
 
 async function main() {
-  console.log('dsh-lan smoke test')
+  console.log('lan smoke test')
   console.log(`protocol v${PROTOCOL_VERSION}\n`)
 
   const alice = await makeNode('11111111-1111-4111-8111-111111111111', 'Alice', {})

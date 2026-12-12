@@ -1,6 +1,6 @@
-# dsh-lan
+# 局域网（lan）
 
-DeepSeek Harness 的局域网协作插件：同网段发现、聊天、传文件、截图、看屏幕。
+DeepSeek Harness 的局域网插件：同网段自动发现同事、直接聊天。传文件与截图在 M2 的路上。
 
 - 方案与取舍：[PLAN.md](PLAN.md)
 - 功能/用法/限制：插件详情页（[docs/DETAIL.md](docs/DETAIL.md)）
@@ -28,13 +28,13 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 本插件以链接目录（`link:`）装进 profile，所以：
 
 - 改 `index.js` / `src/host/*`（Host 半边）：DSH 不会自动重载 Node 模块 ——
-  在 **插件** 页把 `dsh-lan` 停用再启用即可（等价于重启这一行），不需要重启整个 DSH。
+  在 **插件** 页把 `lan` 停用再启用即可（等价于重启这一行），不需要重启整个 DSH。
 - 改 `client.js`（浏览器半边）：刷新页面；若在跑 `pnpm run dev:web`，释放器会直接热更。
 
 安装命令（profile 里已装过一次；重装用）：
 
 ```
-plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan
+plugin_manager install_bundle  target: /Users/lhf/Documents/Github/lan
 ```
 
 ## 状态

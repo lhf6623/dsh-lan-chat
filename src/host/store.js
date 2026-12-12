@@ -41,7 +41,7 @@ function defaultName() {
     /* 某些容器里没有 passwd 记录 */
   }
   const host = os.hostname().replace(/\.local$/i, '')
-  return user ? `${user}@${host}` : host || 'dsh-lan'
+  return user ? `${user}@${host}` : host || 'lan'
 }
 
 /**

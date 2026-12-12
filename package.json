@@ -1,8 +1,8 @@
 {
-  "name": "dsh-lan",
+  "name": "lan",
   "version": "0.1.0",
   "private": true,
-  "description": "DSH 局域网协作插件：同网段自动发现，聊天、传文件、发截图、看对方屏幕，全程不过外网。",
+  "description": "DSH 局域网插件：同网段的同事自动互相发现并直接聊天，不需要服务器、不经过外网。",
   "type": "module",
   "main": "index.js",
   "exports": {

@@ -1,4 +1,4 @@
-# dsh-lan — 局域网协作插件：方案
+# lan（局域网）：方案
 
 > 一句话：给 DeepSeek Harness 装一个"局域网"面板，同网段里都装了本插件的同事 DSH 会互相发现，
 > 然后聊天、传文件、发截图、看/控对方屏幕，全程不经过外网。
@@ -67,7 +67,7 @@
 ## 4. 目录结构
 
 ```
-dsh-lan/
+lan/
 ├── package.json           # bundle + dsh.client 声明
 ├── cordis.patch.yml       # 插入 Host 行（含默认 config）
 ├── index.js               # Host 入口：apply(ctx, config)

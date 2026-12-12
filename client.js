@@ -1,13 +1,13 @@
-// dsh-lan —— Client 半边（浏览器）。
+// lan —— Client 半边（浏览器）。
 //
 // 单文件、无构建：React 由宿主模块表提供，宿主槽位通过 ctx.slots 注册。
 // 数据全部走同源 /api/lan/*（Host 半边注册的路由），实时推送走 SSE。
 window.__ModuleLoader__.load({
-  id: 'dsh-lan',
+  id: 'lan',
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const NS = 'dsh-lan'
+    const NS = 'lan'
 
     const ZH = {
       title: '局域网',
@@ -466,10 +466,10 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        ctx.effect(() => installStyles(), 'dsh-lan: styles')
-        ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-lan: locale')
+        ctx.effect(() => installStyles(), 'lan: styles')
+        ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'lan: locale')
         ctx.slots.inject('shell.overlay', () =>
-          ctx.slots.register({ name: 'shell.overlay', id: 'dsh-lan', order: 60 }, function LanPanelEntry() {
+          ctx.slots.register({ name: 'shell.overlay', id: 'lan', order: 60 }, function LanPanelEntry() {
             return h(LanApp, { ctx })
           }),
         )

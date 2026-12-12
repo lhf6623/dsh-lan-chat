@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "LAN Link",
-    "description": "Discover colleagues on the same network and chat, send files, share screenshots, or view their screen directly — no external service involved.",
+    "title": "LAN",
+    "description": "Find colleagues on the same network and chat with them directly — no server, no external service.",
     "detail": "docs/DETAIL.md"
   },
   "ui": {

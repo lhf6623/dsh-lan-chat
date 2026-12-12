@@ -19,7 +19,7 @@ import {
   MAX_PEERS,
 } from './constants.js'
 
-const TOKEN_MESSAGE = 'dsh-lan/v1'
+const TOKEN_MESSAGE = 'lan/v1'
 const PROBE_TIMEOUT_MS = 1500
 const POST_TIMEOUT_MS = 4000
 const MAX_TEXT_LENGTH = 8000
@@ -91,7 +91,7 @@ export class LanNode extends EventEmitter {
     if (this.#stopped) throw new Error('LanNode already stopped')
     const server = http.createServer((req, res) => {
       this.#handle(req, res).catch((error) => {
-        this.logger?.warn?.(`[dsh-lan] request failed: ${error?.message ?? error}`)
+        this.logger?.warn?.(`[lan] request failed: ${error?.message ?? error}`)
         try {
           json(res, 500, { ok: false, error: 'internal' })
         } catch {
@@ -107,7 +107,7 @@ export class LanNode extends EventEmitter {
       const discovery = new Discovery()
       this.#discovery = discovery
       discovery.on('announce', (peer) => this.#onAnnounce(peer))
-      discovery.on('error', (error) => this.logger?.warn?.(`[dsh-lan] discovery: ${error?.message ?? error}`))
+      discovery.on('error', (error) => this.logger?.warn?.(`[lan] discovery: ${error?.message ?? error}`))
       const ok = await discovery.start({
         id: this.#identity.id,
         name: this.#identity.name,
@@ -116,7 +116,7 @@ export class LanNode extends EventEmitter {
         seeds: this.#settings.seeds ?? [],
       })
       this.discoveryPort = discovery.port
-      if (!ok) this.logger?.warn?.('[dsh-lan] UDP 发现端口绑定失败，暂时只能手动添加同事')
+      if (!ok) this.logger?.warn?.('[lan] UDP 发现端口绑定失败，暂时只能手动添加同事')
     }
 
     const sweep = setInterval(() => this.#sweepPeers(), 3000)
@@ -144,7 +144,7 @@ export class LanNode extends EventEmitter {
       return await attempt(wanted)
     } catch (error) {
       if (error?.code !== 'EADDRINUSE' || wanted === 0) throw error
-      this.logger?.warn?.(`[dsh-lan] 端口 ${wanted} 被占用，改用随机端口`)
+      this.logger?.warn?.(`[lan] 端口 ${wanted} 被占用，改用随机端口`)
       return await attempt(0)
     }
   }
@@ -196,7 +196,7 @@ export class LanNode extends EventEmitter {
       try {
         listener(payload)
       } catch (error) {
-        this.logger?.warn?.(`[dsh-lan] subscriber failed: ${error?.message ?? error}`)
+        this.logger?.warn?.(`[lan] subscriber failed: ${error?.message ?? error}`)
       }
     }
   }
@@ -252,7 +252,7 @@ export class LanNode extends EventEmitter {
       const peer = this.#upsertPeer({ id: `manual:${host}:${port}`, name: `${host}:${port}`, host, port, manual: true })
       peer.online = false
       this.#notify({ type: 'peers', peers: this.state().peers })
-      this.logger?.warn?.(`[dsh-lan] 添加 ${host}:${port} 失败: ${error?.message ?? error}`)
+      this.logger?.warn?.(`[lan] 添加 ${host}:${port} 失败: ${error?.message ?? error}`)
       return peer
     }
   }
@@ -418,7 +418,7 @@ export class LanNode extends EventEmitter {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
     } catch (error) {
       peer.online = false
-      this.logger?.warn?.(`[dsh-lan] 发送给 ${peer.name} 失败: ${error?.message ?? error}`)
+      this.logger?.warn?.(`[lan] 发送给 ${peer.name} 失败: ${error?.message ?? error}`)
       this.#notify({ type: 'peers', peers: this.state().peers })
       this.#notify({ type: 'error', message: `发送给 ${peer.name} 失败` })
     }

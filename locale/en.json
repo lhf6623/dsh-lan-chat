@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "title": "LAN Link",
+    "description": "Discover colleagues on the same network and chat, send files, share screenshots, or view their screen directly — no external service involved.",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "title": "LAN",
+    "open": "Open the LAN panel",
+    "close": "Close",
+    "online": "Online",
+    "offline": "Offline",
+    "me": "Me",
+    "peers": "Peers",
+    "noPeers": "No peers found yet. Ask a colleague to enable this plugin too; if broadcast is blocked, add their IP:port in Settings.",
+    "empty": "No messages yet. Say something, or use + to send a file.",
+    "placeholder": "Message… (Enter to send)",
+    "send": "Send",
+    "settings": "Settings",
+    "name": "Display name",
+    "port": "Listen port",
+    "roomSecret": "Room secret (empty = unchecked)",
+    "seeds": "Manual peers (IP:port, comma separated)",
+    "save": "Save",
+    "saved": "Saved. A port change applies after DSH restarts.",
+    "copyHint": "Share this address with a colleague so they can connect",
+    "messageTooLong": "Message is too long",
+    "sendFailed": "Send failed",
+    "loadFailed": "Failed to load state",
+    "unsupported": "This environment cannot host the LAN panel"
+  }
+}

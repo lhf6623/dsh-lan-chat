@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "title": "局域网直连",
+    "description": "同网段的同事自动互相发现，直接聊天、传文件、发截图、看对方屏幕，不经过任何外网服务。",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "title": "局域网",
+    "open": "打开局域网面板",
+    "close": "关闭",
+    "online": "在线",
+    "offline": "离线",
+    "me": "我",
+    "peers": "同事",
+    "noPeers": "还没有发现同事。让对方也打开 DSH 并启用本插件；若公司网络禁止广播，可在设置里手动填对方的 IP:端口。",
+    "empty": "还没有消息。说点什么，或者点下面的 + 传文件。",
+    "placeholder": "说点什么…（Enter 发送）",
+    "send": "发送",
+    "settings": "设置",
+    "name": "显示名",
+    "port": "监听端口",
+    "roomSecret": "房间口令（留空则不校验）",
+    "seeds": "手动添加（IP:端口，逗号分隔）",
+    "save": "保存",
+    "saved": "已保存，端口改动需重启 DSH 生效。",
+    "copyHint": "同事想连你，可以把这个地址发给他",
+    "messageTooLong": "消息太长了",
+    "sendFailed": "发送失败",
+    "loadFailed": "读取状态失败",
+    "unsupported": "当前环境不支持局域网面板"
+  }
+}

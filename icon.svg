@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="LAN link">
+  <rect width="128" height="128" rx="28" fill="#2b6cf6"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="6" opacity="0.55">
+    <path d="M42 80 L86 48"/>
+    <path d="M42 80 L42 48"/>
+    <path d="M42 48 L86 48"/>
+  </g>
+  <circle cx="42" cy="48" r="10" fill="#ffffff"/>
+  <circle cx="86" cy="48" r="10" fill="#ffffff"/>
+  <circle cx="42" cy="80" r="10" fill="#ffffff"/>
+</svg>

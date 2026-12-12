@@ -1,0 +1,16 @@
+# dsh-lan bundle patch —— 只插入一条 Host 行。
+#
+# 部署者可以在 profile 的 cordis.patch.yml 里覆盖这里的 config。
+# 运行期可改的项（显示名、房间口令、手动添加的 peer）存在 $DSH_HOME/lan/settings.json，
+# 由面板里的设置区写入；这里的 config 只提供初始默认值。
+- insert:
+    - id: lan
+      name: 'dsh-lan'
+      config:
+        enabled: true
+        # 同事之间直连的 HTTP 端口；被占用时自动退到随机端口并广播真实端口
+        port: 47110
+        # UDP 发现端口，必须同网段一致
+        discoveryPort: 47111
+        # 广播被 AP 隔离/防火墙挡住时，可在这里写死对端地址，例如 ["192.168.8.77:47110"]
+        seeds: []

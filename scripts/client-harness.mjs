@@ -61,6 +61,10 @@ const ctx = {
       localeRegistrations.push({ namespace, dicts })
       return () => {}
     },
+    bind: (namespace) => (key) => {
+      const dict = (localeRegistrations.find((entry) => entry.namespace === namespace) || {}).dicts || {}
+      return (dict.zh && dict.zh[key]) || (dict.en && dict.en[key]) || key
+    },
     getSnapshot: () => ({ active: 'zh' }),
     subscribe: () => () => {},
   },
@@ -79,9 +83,14 @@ const ctx = {
 module.apply(ctx)
 
 const failures = []
-if (registered.length !== 1) failures.push(`应注册 1 个槽位，实际 ${registered.length}`)
-if (registered[0]?.name !== 'shell.overlay') failures.push(`槽位应为 shell.overlay，实际 ${registered[0]?.name}`)
-if (registered[0]?.id !== 'dsh-lan-chat') failures.push(`槽位 id 应为 dsh-lan-chat，实际 ${registered[0]?.id}`)
+const overlay = registered.find((entry) => entry.name === 'shell.overlay')
+const view = registered.find((entry) => entry.name === 'conversation.view')
+if (!overlay) failures.push('缺少 shell.overlay 槽位')
+if (!view) failures.push('缺少 conversation.view 槽位')
+if (overlay?.id !== 'dsh-lan-chat') failures.push(`overlay 槽位 id 应为 dsh-lan-chat，实际 ${overlay?.id}`)
+if (view?.id !== 'lan-service') failures.push(`view 槽位 id 应为 lan-service，实际 ${view?.id}`)
+if (view?.order !== 50) failures.push(`view 槽位 order 应为 50，实际 ${view?.order}`)
+if (typeof view?.label !== 'function') failures.push('view 槽位缺少 label thunk')
 if (styleTags.length !== 1) failures.push(`应注入 1 个 style，实际 ${styleTags.length}`)
 if (!styleTags[0]?.textContent?.includes('.dlan-panel')) failures.push('样式里缺少 .dlan-panel')
 if (localeRegistrations[0]?.namespace !== 'dsh-lan-chat') failures.push('locale 命名空间不对')
@@ -93,5 +102,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  ✗ ${failure}`)
   process.exitCode = 1
 } else {
-  console.log('client harness ok: shell.overlay(dsh-lan-chat) + styles + locale(zh/en)')
+  console.log('client harness ok: shell.overlay(dsh-lan-chat) + conversation.view(lan-service) + styles + locale(zh/en)')
 }

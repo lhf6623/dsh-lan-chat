@@ -1,6 +1,8 @@
 // dsh-lan-chat —— Client 半边（浏览器）。
 //
-// 单文件、无构建：React 由宿主模块表提供，悬浮入口注册在 shell.overlay。
+// 单文件、无构建：React 由宿主模块表提供。入口有两处：
+//   · shell.overlay 右下角胶囊（快捷状态/面板）
+//   · conversation.view 顶部「对话 / 轨迹 / 统计」之后的「局域网」标签
 // 面板只管理 Hub 服务：GET /api/lan/service、GET/POST /api/lan/settings，
 // SSE /api/lan/events；启动/停止/重启走 POST /api/lan/service。
 // 不读取、不显示任何聊天正文。
@@ -19,6 +21,7 @@ window.__ModuleLoader__.load({
     const ZH = {
       title: '局域网服务',
       launcher: '局域网服务',
+      viewTab: '局域网',
       open: '打开局域网服务管理面板',
       close: '关闭',
       service: '服务',
@@ -95,6 +98,7 @@ window.__ModuleLoader__.load({
     const EN = {
       title: 'LAN service',
       launcher: 'LAN service',
+      viewTab: 'LAN',
       open: 'Open the LAN service manager',
       close: 'Close',
       service: 'Service',
@@ -188,6 +192,13 @@ window.__ModuleLoader__.load({
   border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);
   color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px color-mix(in srgb, var(--dsw-alias-bg-mask-3) 55%, transparent);
   font-size:13px}
+.dlan-view{display:flex;flex:1 1 auto;min-height:0;height:100%;box-sizing:border-box;overflow:hidden;
+  padding:20px 24px calc(var(--dsh-composer-height, 152px) + 20px)}
+.dlan-view-inner{display:flex;flex:1 1 auto;min-height:0;width:100%;max-width:980px;margin:0 auto}
+.dlan-panel.dlan-panel-embedded{position:static;inset:auto;flex:1 1 auto;width:100%;height:100%;
+  max-width:none;max-height:none;border-radius:14px;box-shadow:none;min-height:0}
+.dlan-panel-embedded .dlan-head{padding:12px 16px}
+.dlan-panel-embedded .dlan-body{padding:14px 16px 18px}
 .dlan-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);
   background:var(--dsw-alias-bg-layer-2);flex:0 0 auto}
 .dlan-head-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 120px}
@@ -278,6 +289,10 @@ window.__ModuleLoader__.load({
 @media (max-width:520px){
   .dlan-launcher{right:12px;bottom:12px;height:36px;padding:0 12px}
   .dlan-panel{right:12px;bottom:60px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);height:min(80vh,640px);border-radius:12px}
+  .dlan-view{padding:12px 12px calc(var(--dsh-composer-height, 152px) + 12px)}
+  .dlan-panel-embedded{border-radius:10px}
+  .dlan-panel-embedded .dlan-head{padding:10px 12px}
+  .dlan-panel-embedded .dlan-body{padding:10px}
   .dlan-head{padding:8px 10px}
   .dlan-body{padding:8px}
   .dlan-addr-text{flex-basis:100%}
@@ -662,6 +677,11 @@ window.__ModuleLoader__.load({
 
     function LanApp(props) {
       const { ctx } = props
+      const isEmbedded = !!props.embedded
+      const idBase = isEmbedded ? 'dlan-view' : 'dlan-panel'
+      const panelBodyId = idBase
+      const tabServiceId = idBase + '-tab-service'
+      const tabSettingsId = idBase + '-tab-settings'
       const [active, setActive] = React.useState(() => readLocale(ctx))
       React.useEffect(() => {
         try {
@@ -680,7 +700,7 @@ window.__ModuleLoader__.load({
       const tRef = React.useRef(t)
       tRef.current = t
 
-      const [open, setOpen] = React.useState(false)
+      const [open, setOpen] = React.useState(!!isEmbedded)
       const [tab, setTab] = React.useState('service')
       const [service, setService] = React.useState(null)
       const [settings, setSettings] = React.useState(null)
@@ -697,6 +717,7 @@ window.__ModuleLoader__.load({
       const [copiedUrl, setCopiedUrl] = React.useState('')
       const [now, setNow] = React.useState(() => Date.now())
       const copyTimerRef = React.useRef(null)
+      const bodyRef = React.useRef(null)
 
       const applySettings = React.useCallback((next) => {
         setSettings(next)
@@ -802,7 +823,7 @@ window.__ModuleLoader__.load({
       }, [open, refreshService, loadSettings])
 
       React.useEffect(() => {
-        if (!open) return undefined
+        if (!open || isEmbedded) return undefined
         const onKeyDown = (event) => {
           if (event.key === 'Escape') setOpen(false)
         }
@@ -813,6 +834,11 @@ window.__ModuleLoader__.load({
       React.useEffect(() => () => {
         if (copyTimerRef.current != null) clearTimeout(copyTimerRef.current)
       }, [])
+
+      React.useEffect(() => {
+        const node = bodyRef.current
+        if (node) node.scrollTop = 0
+      }, [tab])
 
       // 设置值首次到达、或服务里带了配置时同步表单；用户改过就不覆盖。
       React.useEffect(() => {
@@ -971,7 +997,7 @@ window.__ModuleLoader__.load({
         const next = tab === 'service' ? 'settings' : 'service'
         setTab(next)
         try {
-          const node = document.getElementById('dlan-tab-' + next)
+          const node = document.getElementById(idBase + '-tab-' + next)
           if (node && typeof node.focus === 'function') node.focus()
         } catch { /* 无 DOM 时忽略 */ }
       }
@@ -1221,10 +1247,7 @@ window.__ModuleLoader__.load({
       )
 
       const launcherTitle = t('launcher') + ' · ' + statusLabel + ' · ' + onlineCount + ' ' + t('online')
-      return h(
-        React.Fragment,
-        null,
-        h(
+      const launcher = isEmbedded ? null : h(
           'button',
           {
             className: 'dlan-launcher',
@@ -1238,11 +1261,15 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dlan-dot', 'data-status': status, 'aria-hidden': 'true' }),
           h('span', { className: 'dlan-launcher-label' }, t('launcher')),
           h('span', { className: 'dlan-badge', 'aria-hidden': 'true' }, String(onlineCount)),
-        ),
-        open
+        )
+      const panel = open || isEmbedded
           ? h(
               'section',
-              { className: 'dlan-panel', role: 'dialog', 'aria-label': t('title') },
+              {
+                className: 'dlan-panel' + (isEmbedded ? ' dlan-panel-embedded' : ''),
+                role: isEmbedded ? 'region' : 'dialog',
+                'aria-label': t('title'),
+              },
               h(
                 'div',
                 { className: 'dlan-head' },
@@ -1258,13 +1285,13 @@ window.__ModuleLoader__.load({
                   h(
                     'button',
                     {
-                      id: 'dlan-tab-service',
+                      id: tabServiceId,
                       type: 'button',
                       className: 'dlan-tab',
                       role: 'tab',
                       'data-active': tab === 'service' ? 'true' : 'false',
                       'aria-selected': tab === 'service' ? 'true' : 'false',
-                      'aria-controls': 'dlan-panel',
+                      'aria-controls': panelBodyId,
                       tabIndex: tab === 'service' ? 0 : -1,
                       onClick: () => setTab('service'),
                       onKeyDown: onTabKeyDown,
@@ -1274,13 +1301,13 @@ window.__ModuleLoader__.load({
                   h(
                     'button',
                     {
-                      id: 'dlan-tab-settings',
+                      id: tabSettingsId,
                       type: 'button',
                       className: 'dlan-tab',
                       role: 'tab',
                       'data-active': tab === 'settings' ? 'true' : 'false',
                       'aria-selected': tab === 'settings' ? 'true' : 'false',
-                      'aria-controls': 'dlan-panel',
+                      'aria-controls': panelBodyId,
                       tabIndex: tab === 'settings' ? 0 : -1,
                       onClick: () => setTab('settings'),
                       onKeyDown: onTabKeyDown,
@@ -1288,7 +1315,7 @@ window.__ModuleLoader__.load({
                     t('settings'),
                   ),
                 ),
-                h('button', { className: 'dlan-icon-btn', type: 'button', title: t('close'), 'aria-label': t('close'), autoFocus: true, onClick: () => setOpen(false) }, '×'),
+                isEmbedded ? null : h('button', { className: 'dlan-icon-btn', type: 'button', title: t('close'), 'aria-label': t('close'), autoFocus: true, onClick: () => setOpen(false) }, '×'),
               ),
               bannerText
                 ? h(
@@ -1300,12 +1327,15 @@ window.__ModuleLoader__.load({
                 : null,
               h(
                 'div',
-                { className: 'dlan-body', role: 'tabpanel', id: 'dlan-panel', 'aria-labelledby': 'dlan-tab-' + tab },
+                { className: 'dlan-body', role: 'tabpanel', id: panelBodyId, 'aria-labelledby': idBase + '-tab-' + tab, ref: bodyRef },
                 tab === 'service' ? renderServiceBody() : renderSettingsBody(),
               ),
             )
-          : null,
-      )
+          : null
+      if (isEmbedded) {
+        return h('div', { className: 'dlan-view' }, h('div', { className: 'dlan-view-inner' }, panel))
+      }
+      return h(React.Fragment, null, launcher, panel)
     }
 
     return {
@@ -1313,9 +1343,24 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => installStyles(), 'lan: styles')
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'lan: locale')
+        const tSlot = typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : null
         ctx.slots.inject('shell.overlay', () =>
           ctx.slots.register({ name: 'shell.overlay', id: 'dsh-lan-chat', order: 60 }, function LanPanelEntry() {
             return h(LanApp, { ctx })
+          }),
+        )
+        // 顶栏 View：对话 / 轨迹 / 统计 之后的「局域网」标签。
+        // 只注册 conversation.view 槽位即可出现标签；面板内容复用 LanApp 的嵌入式模式。
+        ctx.slots.inject('conversation.view', () =>
+          ctx.slots.register({
+            name: 'conversation.view',
+            id: 'lan-service',
+            order: 50,
+            locale: NS,
+            label: () => (tSlot ? tSlot('viewTab') : (isZh(readLocale(ctx)) ? ZH.viewTab : EN.viewTab)),
+            inject: () => ({}),
+          }, function LanConversationView() {
+            return h(LanApp, { ctx, embedded: true })
           }),
         )
       },

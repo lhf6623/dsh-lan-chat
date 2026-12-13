@@ -1,33 +1,33 @@
-// 双节点自测：不需要 DSH、不需要浏览器、不碰真实 $DSH_HOME。
+// Hub 自测：不需要 DSH、不需要浏览器、不碰真实 $DSH_HOME。
 //
 //   node scripts/smoke.mjs
 //
-// 覆盖：UDP 发现（单播通路）→ 身份核对 → 在线状态 → 聊天投递 → 房间口令拦截。
-import { LanNode } from '../src/host/node.js'
-import { PROTOCOL_VERSION } from '../src/host/constants.js'
+// 覆盖：启动/停止/重启、加入、在线、聊天、SSE、WebRTC 信令、同源围栏、
+// 以及“服务器不落聊天/文件内容”的目录断言。
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { HubServer } from '../src/host/hub-server.js'
+import { HubService } from '../src/host/service.js'
+import { loadSettings, saveSettings } from '../src/host/store.js'
 
-function settings(overrides = {}) {
-  return {
-    enabled: true,
-    port: 0,
-    discoveryPort: 0,
-    autoDiscover: true,
-    seeds: [],
-    roomSecret: '',
-    acceptFiles: true,
-    maxFileBytes: 1024 * 1024,
-    allowRemoteControl: false,
-    screenFps: 10,
-    screenQuality: 65,
-    ...overrides,
-  }
+const tempHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-lan-chat-'))
+process.env.DSH_HOME = tempHome
+
+const cleanups = []
+let failures = 0
+
+function check(label, fn) {
+  return Promise.resolve()
+    .then(fn)
+    .then(() => console.log(`  ✓ ${label}`))
+    .catch((error) => {
+      failures += 1
+      console.error(`  ✗ ${label}: ${error?.message ?? error}`)
+    })
 }
 
-function identity(id, name) {
-  return { id, name }
-}
-
-function waitFor(predicate, { timeoutMs = 5000, label = 'condition', intervalMs = 50 } = {}) {
+function waitFor(predicate, { timeoutMs = 4000, label = 'condition' } = {}) {
   const started = Date.now()
   return new Promise((resolve, reject) => {
     const tick = () => {
@@ -38,145 +38,264 @@ function waitFor(predicate, { timeoutMs = 5000, label = 'condition', intervalMs 
         reject(error)
         return
       }
-      if (value) {
-        resolve(value)
-        return
-      }
-      if (Date.now() - started > timeoutMs) {
-        reject(new Error(`timeout waiting for ${label}`))
-        return
-      }
-      setTimeout(tick, intervalMs)
+      if (value) return resolve(value)
+      if (Date.now() - started > timeoutMs) return reject(new Error(`timeout waiting for ${label}`))
+      setTimeout(tick, 25)
     }
     tick()
   })
 }
 
-function onceMessage(node, predicate) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      unsubscribe()
-      reject(new Error('timeout waiting for message'))
-    }, 4000)
-    const unsubscribe = node.subscribe((payload) => {
-      if (payload.type !== 'message') return
-      if (!predicate(payload.message)) return
-      clearTimeout(timer)
-      unsubscribe()
-      resolve(payload.message)
-    })
+async function startHub(settings = {}) {
+  const hub = new HubServer({
+    settings: {
+      port: 0,
+      roomName: '测试房间',
+      maxClients: 10,
+      maxFileBytes: 1024 * 1024,
+      ...settings,
+    },
   })
+  const status = await hub.start()
+  cleanups.push(() => hub.stop().catch(() => {}))
+  return { hub, base: `http://127.0.0.1:${status.port}`, status }
 }
 
-const cleanups = []
-let failures = 0
+async function join(base, name) {
+  const response = await fetch(`${base}/api/chat/join`, {
+    method: 'POST',
+    headers: { origin: base, 'content-type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  if (!response.ok) throw new Error(`join HTTP ${response.status}`)
+  const body = await response.json()
+  const setCookie = response.headers.get('set-cookie') ?? ''
+  const cookie = setCookie.split(';')[0]
+  if (!cookie) throw new Error('join did not set cookie')
+  return { cookie, self: body.self, body }
+}
 
-async function check(label, fn) {
-  try {
-    await fn()
-    console.log(`  ✓ ${label}`)
-  } catch (error) {
-    failures += 1
-    console.error(`  ✗ ${label}: ${error?.message ?? error}`)
+async function openSse(base, cookie) {
+  const controller = new AbortController()
+  const response = await fetch(`${base}/api/chat/events`, {
+    headers: { cookie, accept: 'text/event-stream' },
+    signal: controller.signal,
+  })
+  if (!response.ok) throw new Error(`SSE HTTP ${response.status}`)
+  const events = []
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  const pump = (async () => {
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let index
+      while ((index = buffer.indexOf('\n\n')) >= 0) {
+        const chunk = buffer.slice(0, index)
+        buffer = buffer.slice(index + 2)
+        const data = chunk
+          .split('\n')
+          .filter((line) => line.startsWith('data: '))
+          .map((line) => line.slice(6))
+          .join('\n')
+        if (!data) continue
+        try {
+          events.push(JSON.parse(data))
+        } catch {
+          /* 忽略坏帧 */
+        }
+      }
+    }
+  })().catch(() => {})
+  return {
+    events,
+    close: async () => {
+      controller.abort()
+      await pump
+    },
   }
 }
 
-async function makeNode(id, name, overrides) {
-  const node = new LanNode({ identity: identity(id, name), settings: settings(overrides) })
-  cleanups.push(() => node.stop().catch(() => {}))
-  await node.start()
-  return node
-}
-
 async function main() {
-  console.log('lan smoke test')
-  console.log(`protocol v${PROTOCOL_VERSION}\n`)
+  console.log('lan-chat hub smoke test')
+  console.log(`DSH_HOME=${tempHome}\n`)
 
-  const alice = await makeNode('11111111-1111-4111-8111-111111111111', 'Alice', {})
-  const bob = await makeNode('22222222-2222-4222-8222-222222222222', 'Bob', {})
-  console.log(`  node A: http ${alice.port}, discovery ${alice.discoveryPort}`)
-  console.log(`  node B: http ${bob.port}, discovery ${bob.discoveryPort}\n`)
+  const { base } = await startHub()
 
-  await check('两个节点各自监听随机端口', async () => {
-    if (!alice.port || !bob.port || alice.port === bob.port) throw new Error(`ports ${alice.port}/${bob.port}`)
+  await check('健康检查可达', async () => {
+    const response = await fetch(`${base}/healthz`)
+    const body = await response.json()
+    if (!body.ok) throw new Error('health not ok')
   })
 
-  await check('UDP 发现后互相标记 online', async () => {
-    alice.announce('127.0.0.1', bob.discoveryPort)
-    bob.announce('127.0.0.1', alice.discoveryPort)
-    await waitFor(() => alice.state().peers.some((peer) => peer.online) && bob.state().peers.some((peer) => peer.online), {
-      label: 'both peers online',
-    })
-    const peerOfAlice = alice.state().peers.find((peer) => peer.online)
-    if (peerOfAlice?.name !== 'Bob') throw new Error(`unexpected peer name ${peerOfAlice?.name}`)
+  await check('聊天页与静态资源可访问，并带 CSP', async () => {
+    const page = await fetch(`${base}/`)
+    if (!page.ok) throw new Error(`GET / HTTP ${page.status}`)
+    const html = await page.text()
+    if (!html.includes('局域网聊天')) throw new Error('missing page title')
+    if (!page.headers.get('content-security-policy')) throw new Error('missing CSP')
+    const css = await fetch(`${base}/app.css`)
+    if (!css.ok || !String(css.headers.get('content-type')).includes('text/css')) throw new Error('css not served')
+    const js = await fetch(`${base}/app.js`)
+    if (!js.ok || !String(js.headers.get('content-type')).includes('javascript')) throw new Error('js not served')
   })
 
-  await check('聊天消息投递到对端并带正确来源', async () => {
-    const received = onceMessage(bob, (message) => message.text === 'hello from alice')
-    const sent = alice.sendText('hello from alice')
-    if (sent?.kind !== 'text') throw new Error('sendText returned no event')
-    const message = await received
-    if (message.from.id !== alice.identity.id) throw new Error(`from.id ${message.from.id}`)
-    if (message.from.name !== 'Alice') throw new Error(`from.name ${message.from.name}`)
+  await check('未加入时 state 只返回房间名', async () => {
+    const response = await fetch(`${base}/api/chat/state`)
+    const body = await response.json()
+    if (!body.ok || body.self !== null) throw new Error('expected anonymous state')
+    if (!body.room || !body.room.name) throw new Error('missing room name')
   })
 
-  await check('本机面板能读到消息历史', async () => {
-    const state = alice.state()
-    if (!state.messages.some((message) => message.text === 'hello from alice')) throw new Error('missing local history')
-    if (state.self.name !== 'Alice') throw new Error('self name wrong')
+  const alice = await join(base, 'Alice')
+  const bob = await join(base, 'Bob')
+  const aliceSse = await openSse(base, alice.cookie)
+  const bobSse = await openSse(base, bob.cookie)
+  cleanups.push(() => aliceSse.close())
+  cleanups.push(() => bobSse.close())
+
+  await check('两个客户端都拿到 ready 快照', async () => {
+    await waitFor(() => aliceSse.events.some((event) => event.type === 'ready'), { label: 'alice ready' })
+    await waitFor(() => bobSse.events.some((event) => event.type === 'ready'), { label: 'bob ready' })
+    const ready = bobSse.events.find((event) => event.type === 'ready')
+    if (ready.self.name !== 'Bob') throw new Error('self name wrong')
+    if (!ready.clients.some((client) => client.name === 'Alice')) throw new Error('missing Alice in presence')
   })
 
-  await check('不可达 peer 不会把节点拖死', async () => {
-    const ghost = await makeNode('33333333-3333-4333-8333-333333333333', 'Ghost', {})
-    const survivor = await makeNode('44444444-4444-4444-8444-444444444444', 'Survivor', {})
-    await ghost.addPeer('127.0.0.1', survivor.port).catch(() => {})
-    await survivor.addPeer('127.0.0.1', 1).catch(() => {})
-    if (!survivor.state().peers.every((peer) => typeof peer.online === 'boolean')) throw new Error('peer state malformed')
-  })
-
-  await check('房间口令：错误 token 被 403 拒绝', async () => {
-    const secret = 'room-secret-for-test'
-    const guarded = await makeNode('55555555-5555-4555-8555-555555555555', 'Guarded', { roomSecret: secret })
-    const response = await fetch(`http://127.0.0.1:${guarded.port}/v1/message`, {
+  await check('群聊消息推送到对端且来源正确', async () => {
+    const response = await fetch(`${base}/api/chat/send`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-lan-token': 'nope' },
-      body: JSON.stringify({ id: 'x', kind: 'text', text: 'hi', from: { id: 'evil-evil-evil', name: 'Eve' } }),
+      headers: { origin: base, 'content-type': 'application/json', cookie: alice.cookie },
+      body: JSON.stringify({ text: 'hello from alice' }),
+    })
+    if (!response.ok) throw new Error(`send HTTP ${response.status}`)
+    const message = await waitFor(
+      () => bobSse.events.find((event) => event.type === 'message' && event.message.text === 'hello from alice'),
+      { label: 'bob message' },
+    ).then((event) => event.message)
+    if (message.from.id !== alice.self.id) throw new Error('wrong from.id')
+    if (message.from.name !== 'Alice') throw new Error('wrong from.name')
+  })
+
+  await check('状态接口返回最近消息与在线列表', async () => {
+    const response = await fetch(`${base}/api/chat/state`, { headers: { cookie: alice.cookie } })
+    const body = await response.json()
+    if (!body.ok) throw new Error('state not ok')
+    if (!body.messages.some((message) => message.text === 'hello from alice')) throw new Error('missing message')
+    if (!body.clients.some((client) => client.name === 'Bob')) throw new Error('missing Bob')
+  })
+
+  await check('WebRTC 信令点对点转发', async () => {
+    const response = await fetch(`${base}/api/chat/signal`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json', cookie: alice.cookie },
+      body: JSON.stringify({ to: bob.self.id, data: { type: 'file-offer', transferId: 't1', name: 'a.txt', size: 3 } }),
+    })
+    const body = await response.json()
+    if (!body.delivered) throw new Error('not delivered')
+    const signal = await waitFor(
+      () => bobSse.events.find((event) => event.type === 'signal' && event.signal.data.transferId === 't1'),
+      { label: 'bob signal' },
+    ).then((event) => event.signal)
+    if (signal.from.id !== alice.self.id) throw new Error('wrong signal source')
+    if (signal.data.type !== 'file-offer') throw new Error('wrong signal data')
+  })
+
+  await check('发给离线客户端返回 delivered=false', async () => {
+    const response = await fetch(`${base}/api/chat/signal`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json', cookie: alice.cookie },
+      body: JSON.stringify({ to: '99999999-9999-4999-8999-999999999999', data: { type: 'file-offer' } }),
+    })
+    const body = await response.json()
+    if (body.delivered !== false) throw new Error('expected delivered=false')
+  })
+
+  await check('跨站 Origin 被拒绝', async () => {
+    const response = await fetch(`${base}/api/chat/state`, {
+      headers: { origin: 'http://evil.example' },
     })
     if (response.status !== 403) throw new Error(`expected 403, got ${response.status}`)
-    const info = await fetch(`http://127.0.0.1:${guarded.port}/v1/info`)
-    if (!info.ok) throw new Error('info should stay reachable')
   })
 
-  await check('同端口真实广播发现（公司网段实际走的路径）', async () => {
-    const a = new LanNode({
-      identity: identity('66666666-6666-4666-8666-666666666666', 'BcastA'),
-      settings: settings({ discoveryPort: 47111 }),
+  await check('非 JSON 的无 Origin POST 被拒绝', async () => {
+    const response = await fetch(`${base}/api/chat/send`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'hello',
     })
-    const b = new LanNode({
-      identity: identity('77777777-7777-4777-8777-777777777777', 'BcastB'),
-      settings: settings({ discoveryPort: 47111 }),
-    })
-    cleanups.push(() => a.stop().catch(() => {}))
-    cleanups.push(() => b.stop().catch(() => {}))
+    if (response.status !== 403) throw new Error(`expected 403, got ${response.status}`)
+  })
+
+  await check('路径穿越被拒绝', async () => {
+    const response = await fetch(`${base}/%2e%2e/%2e%2e/package.json`)
+    if (response.status === 200) throw new Error('path traversal served')
+  })
+
+  await check('服务停止后端口不再可用', async () => {
+    const { hub, base: localBase } = await startHub()
+    const portResponse = await fetch(`${localBase}/healthz`)
+    if (!portResponse.ok) throw new Error('health before stop failed')
+    await hub.stop()
+    let failed = false
     try {
-      await a.start()
-      await b.start()
-    } catch (error) {
-      if (error?.code === 'EADDRINUSE') {
-        console.log('    (跳过：47111 已被占用，本机可能已装了本插件)')
-        return
-      }
-      throw error
+      await fetch(`${localBase}/healthz`)
+    } catch {
+      failed = true
     }
-    await waitFor(() => a.state().peers.some((peer) => peer.online) && b.state().peers.some((peer) => peer.online), {
-      timeoutMs: 6000,
-      label: 'broadcast discovery',
+    if (!failed) throw new Error('server still reachable after stop')
+  })
+
+  await check('HubService 可以启动/停止/重启', async () => {
+    const service = new HubService({
+      identity: { id: 'id', name: 'Hub' },
+      settings: { port: 0, autoStart: true, roomName: 'Svc', maxClients: 5, maxFileBytes: 1024 },
     })
+    const events = []
+    const unsubscribe = service.subscribe((event) => events.push(event))
+    await service.start()
+    if (!service.status().running) throw new Error('not running')
+    const servicePort = service.status().port
+    const base = `http://127.0.0.1:${servicePort}`
+    const join = await fetch(`${base}/api/chat/join`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Watched' }),
+    })
+    if (!join.ok) throw new Error(`watched join HTTP ${join.status}`)
+    await waitFor(() => events.some((event) => event.type === 'service' && event.service.online === 1), {
+      timeoutMs: 5000,
+      label: 'service status with online client',
+    })
+    const firstPort = service.status().port
+    await service.restart()
+    if (!service.status().running) throw new Error('not running after restart')
+    if (!service.status().port) throw new Error('no port after restart')
+    await service.stop()
+    unsubscribe()
+    if (service.status().running) throw new Error('still running after stop')
+    if (firstPort && service.status().port) throw new Error('port should clear after stop')
+  })
+
+  await check('设置能持久化，且只写配置', async () => {
+    const dir = path.join(tempHome, 'lan')
+    saveSettings({ port: 47123, roomName: '新房间', autoStart: false }, dir)
+    const settings = loadSettings({}, dir)
+    if (settings.port !== 47123) throw new Error('port not saved')
+    if (settings.roomName !== '新房间') throw new Error('room not saved')
+    if (settings.autoStart !== false) throw new Error('autoStart not saved')
+    const files = fs.readdirSync(dir).sort()
+    if (files.some((file) => /message|chat|inbox|upload|file/i.test(file))) {
+      throw new Error(`unexpected content files: ${files.join(',')}`)
+    }
   })
 
   console.log('')
   if (failures > 0) {
-    console.error(`FAILED: ${failures} check(s)`)
+    console.error(`FAILED: ${failures} check(s)`,
+    )
     await Promise.allSettled(cleanups.map((fn) => fn()))
     process.exitCode = 1
     return
@@ -185,8 +304,16 @@ async function main() {
   await Promise.allSettled(cleanups.map((fn) => fn()))
 }
 
-main().catch(async (error) => {
-  console.error('smoke test crashed:', error)
-  await Promise.allSettled(cleanups.map((fn) => fn()))
-  process.exitCode = 1
-})
+main()
+  .catch(async (error) => {
+    console.error('smoke test crashed:', error)
+    await Promise.allSettled(cleanups.map((fn) => fn()))
+    process.exitCode = 1
+  })
+  .finally(() => {
+    try {
+      fs.rmSync(tempHome, { recursive: true, force: true })
+    } catch {
+      /* 忽略清理失败 */
+    }
+  })

@@ -1,11 +1,10 @@
-// $DSH_HOME/lan 下的持久化：身份（peerId + 显示名）和用户设置。
-// 注意：这里只存插件自己的运行期状态；可调默认值仍然走插件的 Config（cordis.patch.yml），
-// 用户在面板里改的值写进 settings.json，覆盖 config。
+// $DSH_HOME/lan 下的持久化：只存身份（peerId + 显示名）和可调配置。
+// 聊天消息、文件内容、文件列表都不写盘；服务端只在内存里转发。
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { DEFAULT_PORT, DEFAULT_DISCOVERY_PORT } from './constants.js'
+import { DEFAULT_PORT, MAX_CLIENTS, DEFAULT_MAX_FILE_BYTES } from './constants.js'
 
 export function dshHome() {
   return process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
@@ -32,7 +31,7 @@ function writeJson(file, value) {
   fs.renameSync(tmp, file)
 }
 
-/** 默认显示名：user@host，同网段重名时 UI 里还能靠 IP 区分。 */
+/** 默认显示名：user@host；服务端模式下这个值只作为浏览器默认昵称。 */
 function defaultName() {
   let user = ''
   try {
@@ -44,9 +43,6 @@ function defaultName() {
   return user ? `${user}@${host}` : host || 'lan'
 }
 
-/**
- * 读取（必要时创建）本机身份。peerId 一旦生成就不再变化——它是同事眼里"你是谁"的主键。
- */
 export function loadIdentity(dir = lanDir()) {
   const file = path.join(dir, 'identity.json')
   const saved = readJson(file, null)
@@ -62,22 +58,32 @@ export function saveIdentity(identity, dir = lanDir()) {
   writeJson(path.join(dir, 'identity.json'), { id: identity.id, name: identity.name })
 }
 
-/** config 里的默认值 + settings.json 的覆盖值合并成运行期设置。 */
+function portOf(value, fallback) {
+  const number = Number.parseInt(value, 10)
+  return Number.isInteger(number) && number > 0 && number < 65536 ? number : fallback
+}
+
+function clampInt(value, fallback, min, max) {
+  const number = Number.parseInt(value, 10)
+  if (!Number.isInteger(number)) return fallback
+  return Math.min(max, Math.max(min, number))
+}
+
+function cleanRoomName(value, fallback) {
+  const text = String(value ?? '').trim().slice(0, 60)
+  return text || fallback
+}
+
+/** config 默认值 + settings.json 覆盖值，合并成运行期设置。 */
 export function loadSettings(config = {}, dir = lanDir()) {
   const saved = readJson(path.join(dir, 'settings.json'), {})
-  const number = (value, fallback) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback)
   return {
     enabled: typeof saved.enabled === 'boolean' ? saved.enabled : config.enabled !== false,
-    port: number(saved.port, number(config.port, DEFAULT_PORT)),
-    discoveryPort: number(saved.discoveryPort, number(config.discoveryPort, DEFAULT_DISCOVERY_PORT)),
-    autoDiscover: typeof saved.autoDiscover === 'boolean' ? saved.autoDiscover : config.autoDiscover !== false,
-    seeds: normaliseSeeds(saved.seeds ?? config.seeds ?? []),
-    roomSecret: typeof saved.roomSecret === 'string' ? saved.roomSecret : typeof config.roomSecret === 'string' ? config.roomSecret : '',
-    acceptFiles: typeof saved.acceptFiles === 'boolean' ? saved.acceptFiles : config.acceptFiles !== false,
-    maxFileBytes: number(saved.maxFileBytes, number(config.maxFileBytes, 512 * 1024 * 1024)),
-    allowRemoteControl: saved.allowRemoteControl === true,
-    screenFps: number(saved.screenFps, number(config.screenFps, 10)),
-    screenQuality: number(saved.screenQuality, number(config.screenQuality, 65)),
+    port: portOf(saved.port ?? config.port, DEFAULT_PORT),
+    autoStart: typeof saved.autoStart === 'boolean' ? saved.autoStart : config.autoStart !== false,
+    roomName: cleanRoomName(saved.roomName ?? config.roomName, '局域网聊天'),
+    maxClients: clampInt(saved.maxClients ?? config.maxClients, MAX_CLIENTS, 1, 500),
+    maxFileBytes: clampInt(saved.maxFileBytes ?? config.maxFileBytes, DEFAULT_MAX_FILE_BYTES, 1, 4 * 1024 * 1024 * 1024),
   }
 }
 
@@ -85,32 +91,16 @@ export function saveSettings(patch, dir = lanDir()) {
   const file = path.join(dir, 'settings.json')
   const current = readJson(file, {})
   const next = { ...current, ...patch }
-  if (Array.isArray(next.seeds)) next.seeds = normaliseSeeds(next.seeds)
+  if (next.port !== undefined) next.port = portOf(next.port, DEFAULT_PORT)
+  if (next.autoStart !== undefined) next.autoStart = next.autoStart !== false
+  if (next.roomName !== undefined) next.roomName = cleanRoomName(next.roomName, '局域网聊天')
+  if (next.maxClients !== undefined) next.maxClients = clampInt(next.maxClients, MAX_CLIENTS, 1, 500)
+  if (next.maxFileBytes !== undefined) next.maxFileBytes = clampInt(next.maxFileBytes, DEFAULT_MAX_FILE_BYTES, 1, 4 * 1024 * 1024 * 1024)
   writeJson(file, next)
   return next
 }
 
-/** seeds 允许 "1.2.3.4:47110" 或 { host, port }。 */
-export function normaliseSeeds(value) {
-  if (!Array.isArray(value)) return []
-  const out = []
-  for (const entry of value.slice(0, 50)) {
-    if (typeof entry === 'string') {
-      const [host, rawPort] = entry.trim().split(':')
-      const port = Number.parseInt(rawPort ?? '', 10)
-      if (host && Number.isInteger(port) && port > 0 && port < 65536) out.push({ host, port })
-      continue
-    }
-    if (entry && typeof entry === 'object') {
-      const host = String(entry.host ?? '').trim()
-      const port = Number.parseInt(entry.port, 10)
-      if (host && Number.isInteger(port) && port > 0 && port < 65536) out.push({ host, port })
-    }
-  }
-  return out
-}
-
-/** 面板里展示本机可达地址时用；只挑私有网段的 IPv4。 */
+/** 面板里展示本机可达地址时用；只挑非内部 IPv4。 */
 export function localAddresses() {
   const out = []
   const interfaces = os.networkInterfaces()

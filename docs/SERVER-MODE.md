@@ -26,11 +26,12 @@ HubServer（插件 Host 半边，0.0.0.0:<port>）
 - 服务器日志：不记录消息正文，只记录连接数、启停、错误。
 
 ### 文件
-- 默认走 **WebRTC DataChannel 浏览器直传**：文件字节不经过 Hub，Hub 只转发 SDP/ICE/文件报价信令。
+- 优先走 **WebRTC DataChannel 浏览器直传**：文件字节不经过 Hub，Hub 只转发 SDP/ICE/文件报价信令。
+- 直连失败（常见于手机/企业 WiFi/AP 隔离）时自动改用 **Hub 内存中转**：文件只放在 Hub 内存，不写磁盘，有单文件、总内存和 TTL 上限；也可以用 `?relay=1` 强制中转。
 - 发送方和接收方都必须在线，且发送方页面要一直开着直到传完。
 - 接收方保存到本机（File System Access API 或浏览器下载）；浏览器 IndexedDB 只存文件元数据（名字、大小、方向、时间、状态），不存文件字节。
 - 注意：局域网 `http://IP` 下 Chrome 不提供 File System Access API，接收端只能先收进内存再 Blob 下载；默认上限 64MB，可在设置里调大但会吃内存。
-- 如果 WebRTC 因网络策略失败：v1 明确报错并提示；后续可加“Hub 内存中转（不落盘）”开关，但那会让服务器经手文件字节。
+- 如果 WebRTC 因网络策略失败：自动改用 Hub 内存中转（不落盘），因此接受方需要能访问 Hub；服务器会短暂经手文件字节。
 
 ### 不落盘检查
 - `$DSH_HOME/lan/` 只允许出现 `identity.json`、`settings.json`、可选日志；不允许 `messages.json`、`inbox/`、`uploads/` 等。

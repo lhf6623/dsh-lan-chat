@@ -1,12 +1,16 @@
-// WebRTC DataChannel 文件直传。文件字节只在两个浏览器之间流动，Hub 只转发信令。
+// 文件传输：优先 WebRTC DataChannel 直传；直连失败时自动退回 Hub 内存中转。
+// 中转只占 Hub 内存、不写磁盘，并有大小上限和 TTL。
 import { createId, downloadBlob, safeFileName } from './util.js';
 
 const CHUNK_SIZE = 32 * 1024;
 const HIGH_WATER = 1024 * 1024;
 const LOW_WATER = 256 * 1024;
-const CONNECT_TIMEOUT = 45000;
+const CONNECT_TIMEOUT = 60000;
 const FINISH_TIMEOUT = 60000;
 const DISCONNECT_GRACE = 10000;
+const P2P_FALLBACK_MS = 15000;
+const RELAY_CHUNK = 1024 * 1024;
+const RELAY_WAIT_MS = 5 * 60 * 1000;
 const ACTIVE_STATUS = new Set(['offered', 'accepted', 'connecting', 'transferring', 'finishing']);
 
 function isActive(status) {
@@ -20,6 +24,53 @@ function asMessage(error) {
   return String(error);
 }
 
+function sleep(milliseconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+async function relayJson(response) {
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload || payload.ok === false) {
+    const error = new Error((payload && typeof payload.error === 'string' && payload.error) || ('relay-http-' + response.status));
+    error.status = response.status;
+    throw error;
+  }
+  return payload;
+}
+
+async function createRelayFile(meta) {
+  const response = await fetch('/api/files', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(meta),
+  });
+  const payload = await relayJson(response);
+  return payload.file;
+}
+
+async function uploadRelayChunk(id, blob) {
+  const response = await fetch('/api/files/' + encodeURIComponent(id) + '/chunk', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: blob,
+  });
+  return relayJson(response);
+}
+
+function deleteRelayFile(id) {
+  return fetch('/api/files/' + encodeURIComponent(id), {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  }).catch(() => {});
+}
+
+function relayDownloadUrl(id) {
+  return '/api/files/' + encodeURIComponent(id);
+}
+
 export class FileTransferManager {
   constructor(options) {
     const opts = options || {};
@@ -31,12 +82,15 @@ export class FileTransferManager {
     this.onNew = opts.onNew || (() => {});
     this.onUpdate = opts.onUpdate || (() => {});
     this.onError = opts.onError || (() => {});
+    this.onNotice = opts.onNotice || (() => {});
+    this.forceRelay = opts.forceRelay === true;
     this.records = new Map();
     this.internals = new Map();
   }
 
   get supported() {
-    return typeof RTCPeerConnection === 'function';
+    // 即使浏览器没有 WebRTC，也还能走 Hub 内存中转。
+    return true;
   }
 
   get(transferId) {
@@ -60,6 +114,7 @@ export class FileTransferManager {
       name: safeFileName(file.name),
       size: file.size,
       mime: file.type || 'application/octet-stream',
+      transport: 'p2p',
       status: 'offered',
       transferred: 0,
       speed: 0,
@@ -74,6 +129,9 @@ export class FileTransferManager {
       pendingIce: [],
       chunks: null,
       queue: null,
+      relayStarted: false,
+      relayId: null,
+      fallbackTimer: null,
     });
     this.emitNew(record);
     this.sendSignal(record.peerId, {
@@ -109,6 +167,7 @@ export class FileTransferManager {
       name: safeFileName(data.name),
       size,
       mime: typeof data.mime === 'string' && data.mime ? data.mime.slice(0, 200) : 'application/octet-stream',
+      transport: 'p2p',
       status: 'offered',
       transferred: 0,
       speed: 0,
@@ -126,6 +185,9 @@ export class FileTransferManager {
       canceled: false,
       pendingIce: [],
       queue: Promise.resolve(),
+      relayStarted: false,
+      relayPending: false,
+      relayId: null,
     });
     this.emitNew(record);
   }
@@ -196,6 +258,10 @@ export class FileTransferManager {
 
     if (type === 'file-accept') {
       this.handleAccept(record);
+    } else if (type === 'file-relay') {
+      this.handleRelaySignal(record, data).catch((error) => {
+        this.fail(transferId, '服务器中转接收失败：' + asMessage(error));
+      });
     } else if (type === 'file-reject') {
       if (record.direction === 'out' && isActive(record.status)) {
         record.status = 'rejected';
@@ -244,7 +310,7 @@ export class FileTransferManager {
     this.touch(record, true);
     internals.started = true;
     this.startSender(record.id).catch((error) => {
-      this.fail(record.id, '建立连接失败：' + asMessage(error));
+      this.fallbackToRelay(record.id, '建立连接失败：' + asMessage(error));
     });
   }
 
@@ -252,6 +318,10 @@ export class FileTransferManager {
     const record = this.records.get(transferId);
     const internals = this.internals.get(transferId);
     if (!record || !internals || internals.canceled) return;
+    if (this.forceRelay) {
+      this.fallbackToRelay(transferId, 'forced');
+      return;
+    }
     const pc = new RTCPeerConnection({ iceServers: [] });
     internals.pc = pc;
     const channel = pc.createDataChannel('lan-file', { ordered: true });
@@ -261,6 +331,7 @@ export class FileTransferManager {
     channel.onopen = () => {
       if (internals.canceled) return;
       this.clearTimer(internals);
+      this.clearFallbackTimer(internals);
       record.status = 'transferring';
       record.error = '';
       this.touch(record, true);
@@ -276,7 +347,7 @@ export class FileTransferManager {
       this.sendSignal(record.peerId, { type: 'webrtc-ice', transferId, candidate }).catch(() => {});
     };
     pc.onconnectionstatechange = () => this.onConnectionState(transferId);
-    this.armTimer(transferId, CONNECT_TIMEOUT, '等待对方建立 P2P 连接超时');
+    this.armFallbackTimer(transferId, P2P_FALLBACK_MS);
 
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
@@ -337,6 +408,181 @@ export class FileTransferManager {
     record.speed = 0;
     this.touch(record, true);
     this.armTimer(transferId, FINISH_TIMEOUT, '等待对方保存文件超时');
+  }
+
+  /** P2P 失败/超时后切到 Hub 内存中转。 */
+  fallbackToRelay(transferId, reason) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || record.direction !== 'out' || !isActive(record.status) || internals.relayStarted) return;
+    internals.relayStarted = true;
+    this.clearTimer(internals);
+    this.clearFallbackTimer(internals);
+    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
+    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
+    internals.dc = null;
+    internals.pc = null;
+    record.transport = 'relay';
+    record.transferred = 0;
+    record.speed = 0;
+    record.error = '';
+    record.status = 'transferring';
+    this.touch(record, true);
+    this.onNotice('P2P 直连失败，已改用服务器中转（不落盘）');
+    this.startRelay(transferId).catch((error) => {
+      this.fail(transferId, '服务器中转失败：' + asMessage(error));
+    });
+  }
+
+  async startRelay(transferId) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || !internals.file) throw new Error('文件已不可用');
+    const created = await createRelayFile({
+      name: record.name,
+      size: record.size,
+      mime: record.mime,
+    });
+    if (internals.canceled) {
+      deleteRelayFile(created.id).catch(() => {});
+      return;
+    }
+    internals.relayId = created.id;
+    await this.sendSignal(record.peerId, {
+      type: 'file-relay',
+      transferId,
+      relayId: created.id,
+      name: record.name,
+      size: record.size,
+      mime: record.mime,
+    });
+    this.armTimer(transferId, RELAY_WAIT_MS, '服务器中转超时');
+    let offset = 0;
+    let tickAt = performance.now();
+    let tickBytes = 0;
+    while (offset < record.size) {
+      if (internals.canceled) return;
+      const end = Math.min(offset + RELAY_CHUNK, record.size);
+      await uploadRelayChunk(created.id, internals.file.slice(offset, end));
+      offset = end;
+      record.transferred = offset;
+      const now = performance.now();
+      if (now - tickAt >= 250) {
+        record.speed = Math.max(0, ((offset - tickBytes) * 1000) / (now - tickAt));
+        tickAt = now;
+        tickBytes = offset;
+      }
+      this.touch(record);
+    }
+    if (internals.canceled) return;
+    record.status = 'finishing';
+    record.transferred = record.size;
+    record.speed = 0;
+    this.touch(record, true);
+    this.armTimer(transferId, RELAY_WAIT_MS, '等待对方保存文件超时');
+  }
+
+  /** 接收端在 P2P 失败后先保持等待，收到 file-relay 信令再下载。 */
+  prepareRelayReceiver(transferId) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || record.direction !== 'in' || !isActive(record.status)) return;
+    if (internals.relayStarted || internals.relayPending) return;
+    internals.relayPending = true;
+    this.clearTimer(internals);
+    this.clearFallbackTimer(internals);
+    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
+    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
+    internals.dc = null;
+    internals.pc = null;
+    record.transport = 'relay';
+    record.status = 'transferring';
+    record.transferred = 0;
+    record.speed = 0;
+    this.touch(record, true);
+    this.onNotice('P2P 直连失败，等待服务器中转…');
+    this.armTimer(transferId, RELAY_WAIT_MS, '等待服务器中转超时');
+  }
+
+  async handleRelaySignal(record, data) {
+    const internals = this.internals.get(record.id);
+    if (!record || !internals || record.direction !== 'in') return;
+    const relayId = typeof data.relayId === 'string' ? data.relayId : '';
+    if (!relayId) throw new Error('missing relay id');
+    internals.relayId = relayId;
+    internals.relayStarted = true;
+    internals.relayPending = false;
+    this.clearTimer(internals);
+    this.clearFallbackTimer(internals);
+    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
+    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
+    internals.dc = null;
+    internals.pc = null;
+    if (internals.writable) {
+      try { Promise.resolve(internals.writable.abort()).catch(() => {}); } catch { /* 忽略 */ }
+    }
+    internals.writable = null;
+    internals.received = 0;
+    internals.chunks = [];
+    internals.finishing = false;
+    record.transport = 'relay';
+    record.status = 'transferring';
+    record.transferred = 0;
+    record.speed = 0;
+    record.error = '';
+    this.touch(record, true);
+    this.onNotice('正在通过服务器中转接收（不落盘）');
+    this.armTimer(record.id, RELAY_WAIT_MS, '服务器中转接收超时');
+    await this.downloadRelay(record, internals);
+  }
+
+  async downloadRelay(record, internals) {
+    const deadline = Date.now() + RELAY_WAIT_MS;
+    let response = null;
+    while (Date.now() < deadline) {
+      if (internals.canceled) return;
+      response = await fetch(relayDownloadUrl(internals.relayId), { cache: 'no-store' });
+      if (response.status === 409) {
+        await sleep(400);
+        continue;
+      }
+      if (!response.ok) throw new Error('relay-download-' + response.status);
+      break;
+    }
+    if (!response || !response.ok) throw new Error('relay-timeout');
+    if (response.body && typeof response.body.getReader === 'function') {
+      const reader = response.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (internals.canceled) return;
+        await this.receiveData(record.id, value);
+      }
+    } else {
+      const buffer = await response.arrayBuffer();
+      if (internals.canceled) return;
+      await this.receiveData(record.id, buffer);
+    }
+    if (internals.canceled) return;
+    await this.finalizeReceiver(record.id);
+  }
+
+  armFallbackTimer(transferId, milliseconds) {
+    const internals = this.internals.get(transferId);
+    if (!internals) return;
+    this.clearFallbackTimer(internals);
+    internals.fallbackTimer = setTimeout(() => {
+      const record = this.records.get(transferId);
+      if (record && isActive(record.status) && !internals.relayStarted) {
+        this.fallbackToRelay(transferId, 'P2P timeout');
+      }
+    }, milliseconds);
+  }
+
+  clearFallbackTimer(internals) {
+    if (!internals) return;
+    if (internals.fallbackTimer) clearTimeout(internals.fallbackTimer);
+    internals.fallbackTimer = null;
   }
 
   waitForDrain(channel, internals) {
@@ -495,6 +741,7 @@ export class FileTransferManager {
 
     let buffer = null;
     if (data instanceof ArrayBuffer) buffer = data;
+    else if (ArrayBuffer.isView(data)) buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
     else if (data && typeof data.arrayBuffer === 'function') buffer = await data.arrayBuffer();
     if (!buffer || !buffer.byteLength) return;
 
@@ -525,7 +772,7 @@ export class FileTransferManager {
     if (!record || !internals || internals.finishing) return;
     internals.finishing = true;
     if (internals.received !== record.size) {
-      this.fail(transferId, '接收到的字节数与文件大小不一致');
+      this.fail(transferId, `接收到的字节数与文件大小不一致（${internals.received}/${record.size}）`);
       return;
     }
     let saved = 'download';
@@ -567,28 +814,40 @@ export class FileTransferManager {
       return;
     }
     if (internals && internals.finishing) return;
-    if (isActive(record.status)) this.fail(transferId, '数据通道已关闭');
+    if (internals && (internals.relayStarted || internals.relayPending)) return;
+    if (!isActive(record.status)) return;
+    if (record.direction === 'out') this.fallbackToRelay(transferId, '数据通道已关闭');
+    else this.prepareRelayReceiver(transferId);
   }
 
   onConnectionState(transferId) {
     const record = this.records.get(transferId);
     const internals = this.internals.get(transferId);
     if (!record || !internals || !internals.pc || !isActive(record.status)) return;
+    if (internals.relayStarted || internals.relayPending) return;
     const state = internals.pc.connectionState;
     if (state === 'connected') {
       this.clearTimer(internals);
+      this.clearFallbackTimer(internals);
       if (internals.disconnectTimer) {
         clearTimeout(internals.disconnectTimer);
         internals.disconnectTimer = null;
       }
     } else if (state === 'failed') {
-      this.fail(transferId, 'P2P 连接失败（网络可能禁止了直连）');
+      if (record.transferred >= record.size && record.status === 'finishing') return;
+      if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接失败');
+      else this.prepareRelayReceiver(transferId);
     } else if (state === 'closed') {
-      this.fail(transferId, 'P2P 连接已关闭');
+      if (record.transferred >= record.size && record.status === 'finishing') return;
+      if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接已关闭');
+      else this.prepareRelayReceiver(transferId);
     } else if (state === 'disconnected' && !internals.disconnectTimer) {
       internals.disconnectTimer = setTimeout(() => {
         const current = this.records.get(transferId);
-        if (current && isActive(current.status)) this.fail(transferId, 'P2P 连接中断');
+        if (current && isActive(current.status)) {
+          if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接中断');
+          else this.prepareRelayReceiver(transferId);
+        }
       }, DISCONNECT_GRACE);
     }
   }
@@ -628,6 +887,7 @@ export class FileTransferManager {
     if (!internals) return;
     internals.canceled = true;
     this.clearTimer(internals);
+    this.clearFallbackTimer(internals);
     if (internals.disconnectTimer) {
       clearTimeout(internals.disconnectTimer);
       internals.disconnectTimer = null;
@@ -651,6 +911,7 @@ export class FileTransferManager {
     }
     internals.writable = null;
     if (Array.isArray(internals.chunks)) internals.chunks.length = 0;
+    if (internals.role === 'sender' && internals.relayId) deleteRelayFile(internals.relayId).catch(() => {});
     this.internals.delete(transferId);
   }
 

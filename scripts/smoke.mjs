@@ -203,6 +203,44 @@ async function main() {
     if (signal.data.type !== 'file-offer') throw new Error('wrong signal data')
   })
 
+  await check('文件内存中转：创建/上传/下载/删除', async () => {
+    const created = await fetch(`${base}/api/files`, {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'application/json', cookie: alice.cookie },
+      body: JSON.stringify({ name: 'relay.txt', size: 5, mime: 'text/plain' }),
+    })
+    const createdBody = await created.json()
+    if (!created.ok || !createdBody.file?.id) throw new Error('create failed')
+    const fileId = createdBody.file.id
+
+    const early = await fetch(`${base}/api/files/${fileId}`, { headers: { cookie: bob.cookie } })
+    if (early.status !== 409) throw new Error(`expected 409 before upload, got ${early.status}`)
+
+    const first = await fetch(`${base}/api/files/${fileId}/chunk`, {
+      method: 'PUT',
+      headers: { origin: base, 'content-type': 'application/octet-stream', cookie: alice.cookie },
+      body: 'he',
+    })
+    if (!first.ok) throw new Error(`chunk1 HTTP ${first.status}`)
+    const second = await fetch(`${base}/api/files/${fileId}/chunk`, {
+      method: 'PUT',
+      headers: { origin: base, 'content-type': 'application/octet-stream', cookie: alice.cookie },
+      body: 'llo',
+    })
+    if (!second.ok) throw new Error(`chunk2 HTTP ${second.status}`)
+
+    const download = await fetch(`${base}/api/files/${fileId}`, { headers: { cookie: bob.cookie } })
+    if (!download.ok) throw new Error(`download HTTP ${download.status}`)
+    if ((await download.text()) !== 'hello') throw new Error('download payload mismatch')
+
+    const deleted = await fetch(`${base}/api/files/${fileId}`, {
+      method: 'DELETE',
+      headers: { origin: base, 'content-type': 'application/json', cookie: alice.cookie },
+      body: '{}',
+    })
+    if (!deleted.ok) throw new Error(`delete HTTP ${deleted.status}`)
+  })
+
   await check('发给离线客户端返回 delivered=false', async () => {
     const response = await fetch(`${base}/api/chat/signal`, {
       method: 'POST',

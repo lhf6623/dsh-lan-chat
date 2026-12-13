@@ -79,6 +79,7 @@ function fileRecord(item) {
     size: Number(item.size) || 0,
     mime: String(item.mime == null ? 'application/octet-stream' : item.mime),
     status: String(item.status == null ? 'failed' : item.status),
+    transport: item.transport === 'relay' ? 'relay' : 'p2p',
     transferred: Number(item.transferred) || 0,
     saved: String(item.saved == null ? '' : item.saved),
     error: String(item.error == null ? '' : item.error),

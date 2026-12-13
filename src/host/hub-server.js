@@ -9,6 +9,7 @@
 import http from 'node:http'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { ChatRoom } from './chat-room.js'
 import { localAddresses } from './store.js'
@@ -16,12 +17,16 @@ import {
   HEARTBEAT_MS,
   MAX_SIGNAL_BYTES,
   MAX_MESSAGE_CHARS,
+  MAX_RELAY_BYTES,
+  RELAY_TTL_MS,
+  RELAY_CHUNK_LIMIT,
 } from './constants.js'
 import {
   checkFence,
   getCookie,
   mimeFor,
   newClientId,
+  readBody,
   readJson,
   sanitizeName,
   sendJson,
@@ -62,6 +67,9 @@ export class HubServer {
   #startedAt = 0
   #settings
   #logger
+  #files = new Map()
+  #relayBytes = 0
+  #fileTimer = null
 
   constructor({ settings = {}, logger } = {}) {
     this.#settings = settings
@@ -107,6 +115,8 @@ export class HubServer {
       logger: this.#logger,
     })
     this.#startedAt = Date.now()
+    this.#fileTimer = setInterval(() => this.#sweepFiles(), 60_000)
+    this.#fileTimer.unref?.()
     this.#logger?.info?.(`[lan-chat] Hub 已启动：http://0.0.0.0:${this.#port}`)
     return this.status()
   }
@@ -114,6 +124,10 @@ export class HubServer {
   async stop() {
     const server = this.#server
     this.#server = null
+    if (this.#fileTimer) clearInterval(this.#fileTimer)
+    this.#fileTimer = null
+    this.#files.clear()
+    this.#relayBytes = 0
     this.#room?.close()
     this.#room = null
     this.#startedAt = 0
@@ -217,6 +231,27 @@ export class HubServer {
     }
     if (pathname === '/api/chat/events' && req.method === 'GET') {
       this.#events(req, res, url)
+      return
+    }
+    if (pathname === '/api/files' && req.method === 'POST') {
+      await this.#fileCreate(req, res)
+      return
+    }
+    const fileMatch = pathname.match(/^\/api\/files\/([a-zA-Z0-9-]+)(\/chunk)?$/)
+    if (fileMatch && req.method === 'PUT' && fileMatch[2] === '/chunk') {
+      await this.#fileChunk(req, res, fileMatch[1])
+      return
+    }
+    if (fileMatch && req.method === 'GET' && !fileMatch[2]) {
+      this.#fileDownload(req, res, fileMatch[1])
+      return
+    }
+    if (fileMatch && req.method === 'DELETE' && !fileMatch[2]) {
+      this.#fileDelete(req, res, fileMatch[1])
+      return
+    }
+    if (pathname.startsWith('/api/files/')) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
       return
     }
     if (pathname.startsWith(LOCAL_API + '/')) {
@@ -353,6 +388,171 @@ export class HubServer {
       clearInterval(heartbeat)
       unsubscribe()
     })
+  }
+
+  // ---------------------------------------------------------------- 文件内存中转
+  // WebRTC 直连失败时的兜底：文件只放 Hub 内存，不写磁盘。
+
+  async #fileCreate(req, res) {
+    const clientId = this.#clientId(req)
+    if (!clientId || !this.#room.hasClient(clientId)) {
+      sendJson(res, 401, { ok: false, error: 'not-joined' })
+      return
+    }
+    let body
+    try {
+      body = await readJson(req, 8 * 1024)
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'bad-json' })
+      return
+    }
+    const size = Number(body.size)
+    if (!Number.isSafeInteger(size) || size < 0) {
+      sendJson(res, 400, { ok: false, error: 'bad-size' })
+      return
+    }
+    const maxFile = this.#settings.maxFileBytes || 64 * 1024 * 1024
+    if (size > maxFile) {
+      sendJson(res, 413, { ok: false, error: 'too-large' })
+      return
+    }
+    if (this.#relayBytes + size > MAX_RELAY_BYTES) {
+      sendJson(res, 429, { ok: false, error: 'relay-full' })
+      return
+    }
+    const file = {
+      id: crypto.randomUUID(),
+      senderId: clientId,
+      name: this.#safeFileName(body.name),
+      size,
+      mime: typeof body.mime === 'string' && body.mime ? body.mime.slice(0, 200) : 'application/octet-stream',
+      chunks: [],
+      received: 0,
+      complete: false,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + RELAY_TTL_MS,
+    }
+    this.#files.set(file.id, file)
+    this.#relayBytes += size
+    this.#logger?.info?.(`[lan-chat] 内存中转已创建：${size} 字节`)
+    sendJson(res, 200, {
+      ok: true,
+      file: { id: file.id, name: file.name, size: file.size, mime: file.mime },
+    })
+  }
+
+  async #fileChunk(req, res, fileId) {
+    const clientId = this.#clientId(req)
+    if (!clientId || !this.#room.hasClient(clientId)) {
+      sendJson(res, 401, { ok: false, error: 'not-joined' })
+      return
+    }
+    const file = this.#files.get(fileId)
+    if (!file) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+      return
+    }
+    if (file.senderId !== clientId) {
+      sendJson(res, 403, { ok: false, error: 'forbidden' })
+      return
+    }
+    if (file.complete) {
+      sendJson(res, 409, { ok: false, error: 'complete' })
+      return
+    }
+    const remaining = file.size - file.received
+    if (remaining <= 0) {
+      sendJson(res, 409, { ok: false, error: 'complete' })
+      return
+    }
+    const limit = Math.min(RELAY_CHUNK_LIMIT, remaining)
+    let raw
+    try {
+      raw = await readBody(req, limit + 1)
+    } catch {
+      sendJson(res, 413, { ok: false, error: 'chunk-too-large' })
+      return
+    }
+    if (!raw.length) {
+      sendJson(res, 400, { ok: false, error: 'empty-chunk' })
+      return
+    }
+    if (raw.length > remaining) {
+      sendJson(res, 413, { ok: false, error: 'too-large' })
+      return
+    }
+    file.chunks.push(raw)
+    file.received += raw.length
+    if (file.received >= file.size) {
+      file.complete = true
+      file.expiresAt = Date.now() + RELAY_TTL_MS
+    }
+    sendJson(res, 200, { ok: true, received: file.received, complete: file.complete })
+  }
+
+  #fileDownload(req, res, fileId) {
+    const clientId = this.#clientId(req)
+    if (!clientId || !this.#room.hasClient(clientId)) {
+      sendJson(res, 401, { ok: false, error: 'not-joined' })
+      return
+    }
+    const file = this.#files.get(fileId)
+    if (!file) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+      return
+    }
+    if (!file.complete) {
+      sendJson(res, 409, { ok: false, error: 'uploading' })
+      return
+    }
+    const fallback = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'file'
+    res.writeHead(200, {
+      'content-type': file.mime || 'application/octet-stream',
+      'content-length': file.size,
+      'content-disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    })
+    for (const chunk of file.chunks) res.write(chunk)
+    res.end()
+  }
+
+  #fileDelete(req, res, fileId) {
+    const clientId = this.#clientId(req)
+    if (!clientId || !this.#room.hasClient(clientId)) {
+      sendJson(res, 401, { ok: false, error: 'not-joined' })
+      return
+    }
+    const file = this.#files.get(fileId)
+    if (!file) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+      return
+    }
+    if (file.senderId !== clientId) {
+      sendJson(res, 403, { ok: false, error: 'forbidden' })
+      return
+    }
+    this.#files.delete(file.id)
+    this.#relayBytes = Math.max(0, this.#relayBytes - file.size)
+    sendJson(res, 200, { ok: true })
+  }
+
+  #sweepFiles() {
+    const now = Date.now()
+    for (const [id, file] of this.#files) {
+      if (now <= file.expiresAt) continue
+      this.#files.delete(id)
+      this.#relayBytes = Math.max(0, this.#relayBytes - file.size)
+    }
+  }
+
+  #safeFileName(value) {
+    const text = String(value ?? '')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200)
+    return text || 'file'
   }
 
   async #static(req, res, pathname) {

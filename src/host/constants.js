@@ -32,3 +32,12 @@ export const FILE_CHUNK_SIZE = 32 * 1024
 /** 单次文件传输的默认上限。
  * 局域网 HTTP 下浏览器只能用 Blob 收文件，太大容易吃内存；默认 64MB，可在设置里调。 */
 export const DEFAULT_MAX_FILE_BYTES = 64 * 1024 * 1024
+
+/** 服务器内存中转的总预算；只占内存，不写磁盘，超时自动释放。 */
+export const MAX_RELAY_BYTES = 256 * 1024 * 1024
+
+/** 内存中转文件的保留时间（从创建/完成起算）。 */
+export const RELAY_TTL_MS = 10 * 60 * 1000
+
+/** 单次中转分块上限。 */
+export const RELAY_CHUNK_LIMIT = 2 * 1024 * 1024

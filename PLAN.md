@@ -91,10 +91,10 @@ dsh-lan-chat/
 |---|---|
 | 服务器机休眠/DSH 退出 | 面板状态提示；用常开机；后续独立 daemon |
 | IP 变化 | 面板显示所有网卡地址；路由器 DHCP 保留；后续 mDNS/二维码 |
-| 企业 WiFi AP 隔离/禁 UDP | Hub 模式只需访问服务器；WebRTC 失败时明确报错，后续可加内存中转 |
+| 企业 WiFi AP 隔离/禁 UDP | Hub 模式只需访问服务器；P2P 失败自动改用 Hub 内存中转（不落盘） |
 | 端口暴露 | 只暴露聊天页 + `/api/chat/*`；Host/Origin 校验；限速；可选口令 |
 | 文件直传要求双方在线 | UI 明确提示；不做离线/断点续传（v1） |
-| 浏览器兼容 | 原生 SSE/fetch 兼容面广；WebRTC 失败有提示；大文件依赖 File System Access API |
+| 浏览器兼容 | 原生 SSE/fetch 兼容面广；WebRTC 失败自动转内存中转；大文件依赖 File System Access API |
 | DSH 升级 | 只用 `ctx.webServer` / `ctx.connection` / `ctx.effect` / `ctx.locale` / `ctx.slots` |
 
 ## 7. 验证

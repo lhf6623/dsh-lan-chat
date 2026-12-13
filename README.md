@@ -5,7 +5,7 @@
 - 服务器：一台常开的电脑装 DeepSeek Harness + 本插件，插件在 `0.0.0.0:47110` 起一个 Hub。
 - 同事：浏览器打开 `http://服务器IP:47110`，首次填个昵称即可，不用装 DSH、不用登录。
 - 聊天记录：只在各自浏览器 IndexedDB 里；服务器只保留内存里的最近消息，重启即清空。
-- 文件：浏览器之间 WebRTC DataChannel 直传，服务器只转发信令，不存文件。
+- 文件：优先 WebRTC DataChannel 直传；直连被网络挡住时自动改用 Hub 内存中转，**不写磁盘**。
 
 设计与取舍见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)；功能/用法/限制见 [docs/DETAIL.md](docs/DETAIL.md)。
 

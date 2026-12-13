@@ -21,6 +21,13 @@ const CLEARED_KEY = 'lan-chat:clearedAt';
 const DEFAULT_MAX_FILE = 64 * 1024 * 1024;
 const DEFAULT_MAX_TEXT = MAX_TEXT;
 const MEMORY_WARN_BYTES = 64 * 1024 * 1024;
+const FORCE_RELAY = (() => {
+  try {
+    return new URLSearchParams(location.search).has('relay');
+  } catch {
+    return false;
+  }
+})();
 const FILE_STATUSES = new Set([
   'offered',
   'accepted',
@@ -302,6 +309,7 @@ function normalizeFile(raw) {
     size: Number.isFinite(size) && size >= 0 ? size : 0,
     mime: typeof raw.mime === 'string' && raw.mime ? raw.mime.slice(0, 200) : 'application/octet-stream',
     status,
+    transport: raw.transport === 'relay' ? 'relay' : 'p2p',
     transferred: Number.isFinite(Number(raw.transferred)) ? Math.max(0, Number(raw.transferred)) : 0,
     speed: Number.isFinite(Number(raw.speed)) ? Math.max(0, Number(raw.speed)) : 0,
     saved: typeof raw.saved === 'string' ? raw.saved : '',
@@ -825,14 +833,15 @@ function isActiveFileStatus(status) {
 
 function fileStatusText(item) {
   const percent = item.size > 0 ? Math.min(100, Math.floor((item.transferred / item.size) * 100)) : 0;
+  const relay = item.transport === 'relay' ? '服务器中转（不落盘） · ' : '';
   if (item.status === 'offered') return item.direction === 'in' ? '等待你接收' : '等待对方接收…';
   if (item.status === 'accepted') return '已接受，正在建立点对点连接…';
   if (item.status === 'connecting') return '正在建立点对点连接…';
   if (item.status === 'transferring') {
     const speed = formatSpeed(item.speed);
-    return '传输中 ' + percent + '%' + (speed ? ' · ' + speed : '');
+    return relay + '传输中 ' + percent + '%' + (speed ? ' · ' + speed : '');
   }
-  if (item.status === 'finishing') return '已发送，等待对方保存…';
+  if (item.status === 'finishing') return relay + (item.direction === 'in' ? '正在保存…' : '已上传，等待对方保存…');
   if (item.status === 'completed') {
     if (item.direction === 'in') return item.saved === 'fs' ? '已保存到所选位置' : '已完成，浏览器正在下载';
     return '已完成';
@@ -851,6 +860,7 @@ function updateFileCard(row, item) {
   card.dataset.status = item.status;
   setText(row.querySelector('.file-name'), item.name);
   let meta = formatBytes(item.size) + ' · ' + (isOut ? '发给 ' : '来自 ') + item.peerName;
+  if (item.transport === 'relay') meta += ' · 服务器中转';
   if (item.direction === 'in' && item.size > MEMORY_WARN_BYTES && !hasFileSystemAccess()) {
     meta += ' · 大文件会占用较多内存';
   }
@@ -911,10 +921,11 @@ function handleRtcUpdate(record) {
     return;
   }
   const before = existing.status;
+  const beforeTransport = existing.transport;
   Object.assign(existing, item);
   const row = state.cardEls.get(existing.id);
   if (row) updateFileCard(row, existing);
-  if (state.fileStatusPersisted.get(existing.id) !== existing.status) {
+  if (state.fileStatusPersisted.get(existing.id) !== existing.status || beforeTransport !== existing.transport) {
     state.fileStatusPersisted.set(existing.id, existing.status);
     store.saveFile(existing).catch(reportDbError);
     if (before !== existing.status) announceFileStatus(existing);
@@ -944,6 +955,8 @@ function createRtc() {
     onNew: handleRtcNew,
     onUpdate: handleRtcUpdate,
     onError: (message) => toast(message, 'warn'),
+    onNotice: (message) => toast(message, 'warn'),
+    forceRelay: FORCE_RELAY,
   });
 }
 

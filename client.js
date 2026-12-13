@@ -58,6 +58,7 @@ window.__ModuleLoader__.load({
       openChatStopped: '服务未运行，无法打开聊天页。',
       openChatBlocked: '浏览器阻止了新窗口，请手动打开访问地址。',
       noAddresses: '还没有可用地址。',
+      scanQr: '手机扫码打开',
       noClients: '当前没有在线客户端。',
       noLogs: '暂无日志。',
       loading: '正在读取服务状态…',
@@ -135,6 +136,7 @@ window.__ModuleLoader__.load({
       openChatStopped: 'The service is not running, so the chat page cannot open.',
       openChatBlocked: 'The browser blocked the new window; open the address manually.',
       noAddresses: 'No address yet.',
+      scanQr: 'Scan to open',
       noClients: 'No clients online.',
       noLogs: 'No logs yet.',
       loading: 'Loading service status…',
@@ -241,9 +243,16 @@ window.__ModuleLoader__.load({
 .dlan-btn-small{height:26px;padding:0 9px;font-size:11px}
 .dlan-link-btn{cursor:pointer}
 .dlan-addr-list,.dlan-client-list{list-style:none;margin:0;padding:0}
-.dlan-addr-list{display:flex;flex-direction:column;gap:6px}
-.dlan-addr-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
-.dlan-addr-text{flex:1 1 140px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
+ .dlan-addr-list{display:flex;flex-direction:column;gap:10px}
+ .dlan-addr-row{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 0;
+   border-top:1px solid var(--dsw-alias-border-l1)}
+ .dlan-addr-row:first-child{border-top:0;padding-top:0}
+ .dlan-qr{flex:0 0 auto;width:104px;height:104px;padding:6px;box-sizing:border-box;border-radius:8px;
+   background:#fff;border:1px solid var(--dsw-alias-border-l1)}
+ .dlan-qr svg{display:block;width:100%;height:100%}
+ .dlan-addr-main{display:flex;flex:1 1 160px;min-width:0;flex-direction:column;gap:8px}
+ .dlan-addr-actions{display:flex;flex-wrap:wrap;gap:6px}
+ .dlan-addr-text{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
   overflow-wrap:anywhere;word-break:break-all}
 .dlan-client{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 0;
   border-top:1px solid var(--dsw-alias-border-l1)}
@@ -295,9 +304,10 @@ window.__ModuleLoader__.load({
   .dlan-panel-embedded{border-radius:10px}
   .dlan-panel-embedded .dlan-head{padding:10px 12px}
   .dlan-panel-embedded .dlan-body{padding:10px}
+  .dlan-qr{width:88px;height:88px;padding:4px}
+  .dlan-addr-row{gap:10px}
   .dlan-head{padding:8px 10px}
   .dlan-body{padding:8px}
-  .dlan-addr-text{flex-basis:100%}
 }
 @media (max-height:520px){.dlan-panel{height:calc(100vh - 84px)}}
 `
@@ -675,6 +685,216 @@ window.__ModuleLoader__.load({
       } catch {
         return false
       }
+    }
+
+    // ---------------------------------------------------------------- 二维码
+    // 纯 JS 的 QR 编码器：字节模式、版本 3-M（29×29）、固定 mask 0。
+    // 只用于把局域网访问地址画成 SVG，不联网、不依赖第三方库。
+    const QR_SIZE = 29
+    const QR_DATA_CODEWORDS = 44
+    const QR_ECC_CODEWORDS = 26
+    const QR_ALIGNMENT = [6, 22]
+    const QR_EXP = new Array(512)
+    const QR_LOG = new Array(256)
+    ;(() => {
+      let value = 1
+      for (let i = 0; i < 255; i += 1) {
+        QR_EXP[i] = value
+        QR_LOG[value] = i
+        value <<= 1
+        if (value & 0x100) value ^= 0x11d
+      }
+      for (let i = 255; i < 512; i += 1) QR_EXP[i] = QR_EXP[i - 255]
+    })()
+
+    function qrGfMul(a, b) {
+      if (!a || !b) return 0
+      return QR_EXP[QR_LOG[a] + QR_LOG[b]]
+    }
+
+    function qrRsGenerator(degree) {
+      let poly = [1]
+      for (let i = 0; i < degree; i += 1) {
+        const next = new Array(poly.length + 1).fill(0)
+        for (let j = 0; j < poly.length; j += 1) {
+          next[j] ^= poly[j]
+          next[j + 1] ^= qrGfMul(poly[j], QR_EXP[i])
+        }
+        poly = next
+      }
+      return poly
+    }
+
+    function qrRsEncode(data, degree) {
+      const gen = qrRsGenerator(degree)
+      const result = data.concat(new Array(degree).fill(0))
+      for (let i = 0; i < data.length; i += 1) {
+        const factor = result[i]
+        if (!factor) continue
+        for (let j = 0; j < gen.length; j += 1) result[i + j] ^= qrGfMul(gen[j], factor)
+      }
+      return result.slice(data.length)
+    }
+
+    function qrDataCodewords(bytes) {
+      if (bytes.length > QR_DATA_CODEWORDS - 2) return null
+      const bits = []
+      const push = (value, length) => {
+        for (let i = length - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1)
+      }
+      push(0b0100, 4)
+      push(bytes.length, 8)
+      for (const byte of bytes) push(byte, 8)
+      push(0, Math.min(4, QR_DATA_CODEWORDS * 8 - bits.length))
+      while (bits.length % 8) bits.push(0)
+      const out = []
+      for (let i = 0; i < bits.length; i += 8) {
+        let byte = 0
+        for (let j = 0; j < 8; j += 1) byte = (byte << 1) | bits[i + j]
+        out.push(byte)
+      }
+      const pads = [0xec, 0x11]
+      let pad = 0
+      while (out.length < QR_DATA_CODEWORDS) {
+        out.push(pads[pad])
+        pad ^= 1
+      }
+      return out
+    }
+
+    function qrSet(matrix, fn, row, col, value) {
+      if (row < 0 || col < 0 || row >= QR_SIZE || col >= QR_SIZE) return
+      matrix[row][col] = value
+      fn[row][col] = true
+    }
+
+    function qrFinder(matrix, fn, row, col) {
+      for (let r = -1; r <= 7; r += 1) {
+        for (let c = -1; c <= 7; c += 1) {
+          const rr = row + r
+          const cc = col + c
+          if (rr < 0 || cc < 0 || rr >= QR_SIZE || cc >= QR_SIZE) continue
+          const dark = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (
+            r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)
+          )
+          qrSet(matrix, fn, rr, cc, dark)
+        }
+      }
+    }
+
+    function qrAlignment(matrix, fn, row, col) {
+      for (let r = -2; r <= 2; r += 1) {
+        for (let c = -2; c <= 2; c += 1) {
+          qrSet(matrix, fn, row + r, col + c, Math.max(Math.abs(r), Math.abs(c)) !== 1)
+        }
+      }
+    }
+
+    function qrFormatBits(matrix, fn) {
+      const data = 0 // ECC level M, mask 0
+      let rem = data
+      for (let i = 0; i < 10; i += 1) rem = (rem << 1) ^ ((rem >>> 9) * 0x537)
+      const bits = ((data << 10) | rem) ^ 0x5412
+      const bit = (index) => ((bits >>> index) & 1) !== 0
+      for (let i = 0; i <= 5; i += 1) qrSet(matrix, fn, i, 8, bit(i))
+      qrSet(matrix, fn, 7, 8, bit(6))
+      qrSet(matrix, fn, 8, 8, bit(7))
+      qrSet(matrix, fn, 8, 7, bit(8))
+      for (let i = 9; i < 15; i += 1) qrSet(matrix, fn, 8, 14 - i, bit(i))
+      for (let i = 0; i < 8; i += 1) qrSet(matrix, fn, 8, QR_SIZE - 1 - i, bit(i))
+      for (let i = 8; i < 15; i += 1) qrSet(matrix, fn, QR_SIZE - 15 + i, 8, bit(i))
+      qrSet(matrix, fn, QR_SIZE - 8, 8, true)
+    }
+
+    function qrMatrix(text) {
+      if (typeof TextEncoder !== 'function') return null
+      const bytes = Array.from(new TextEncoder().encode(String(text)))
+      const data = qrDataCodewords(bytes)
+      if (!data) return null
+      const codewords = data.concat(qrRsEncode(data, QR_ECC_CODEWORDS))
+      const matrix = Array.from({ length: QR_SIZE }, () => new Array(QR_SIZE).fill(false))
+      const fn = Array.from({ length: QR_SIZE }, () => new Array(QR_SIZE).fill(false))
+
+      qrFinder(matrix, fn, 0, 0)
+      qrFinder(matrix, fn, 0, QR_SIZE - 7)
+      qrFinder(matrix, fn, QR_SIZE - 7, 0)
+      for (let i = 8; i < QR_SIZE - 8; i += 1) {
+        qrSet(matrix, fn, 6, i, i % 2 === 0)
+        qrSet(matrix, fn, i, 6, i % 2 === 0)
+      }
+      for (const row of QR_ALIGNMENT) {
+        for (const col of QR_ALIGNMENT) {
+          if ((row === 6 && col === 6) || (row === 6 && col === QR_SIZE - 7) || (row === QR_SIZE - 7 && col === 6)) continue
+          qrAlignment(matrix, fn, row, col)
+        }
+      }
+      qrFormatBits(matrix, fn)
+      qrSet(matrix, fn, 4 * 3 + 9, 8, true)
+
+      let bitIndex = 0
+      for (let right = QR_SIZE - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5
+        for (let vert = 0; vert < QR_SIZE; vert += 1) {
+          for (let j = 0; j < 2; j += 1) {
+            const col = right - j
+            const upward = ((right + 1) & 2) === 0
+            const row = upward ? QR_SIZE - 1 - vert : vert
+            if (fn[row][col]) continue
+            let value = false
+            if (bitIndex < codewords.length * 8) {
+              value = ((codewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) !== 0
+            }
+            bitIndex += 1
+            matrix[row][col] = value
+          }
+        }
+      }
+
+      for (let row = 0; row < QR_SIZE; row += 1) {
+        for (let col = 0; col < QR_SIZE; col += 1) {
+          if (!fn[row][col] && (row + col) % 2 === 0) matrix[row][col] = !matrix[row][col]
+        }
+      }
+      qrFormatBits(matrix, fn)
+      return matrix
+    }
+
+    const qrCache = new Map()
+    function qrFor(text) {
+      if (qrCache.has(text)) return qrCache.get(text)
+      const matrix = qrMatrix(text)
+      let value = null
+      if (matrix) {
+        let path = ''
+        for (let row = 0; row < QR_SIZE; row += 1) {
+          for (let col = 0; col < QR_SIZE; col += 1) {
+            if (matrix[row][col]) path += 'M' + col + ' ' + row + 'h1v1h-1z'
+          }
+        }
+        value = { size: QR_SIZE, path }
+      }
+      qrCache.set(text, value)
+      return value
+    }
+
+    function qrElement(url, label) {
+      const qr = qrFor(url)
+      if (!qr) return null
+      return h(
+        'div',
+        { className: 'dlan-qr', title: label },
+        h(
+          'svg',
+          {
+            viewBox: '-4 -4 ' + (qr.size + 8) + ' ' + (qr.size + 8),
+            role: 'img',
+            'aria-label': label,
+            shapeRendering: 'crispEdges',
+          },
+          h('rect', { x: '-4', y: '-4', width: String(qr.size + 8), height: String(qr.size + 8), fill: '#ffffff' }),
+          h('path', { d: qr.path, fill: '#000000' }),
+        ),
+      )
     }
 
     function LanApp(props) {
@@ -1067,21 +1287,30 @@ window.__ModuleLoader__.load({
                   urls.map((entry) => h(
                     'li',
                     { key: entry.url, className: 'dlan-addr-row' },
-                    h('span', { className: 'dlan-addr-text', title: entry.url }, entry.url),
+                    qrElement(entry.url, t('scanQr') + ' ' + entry.url),
                     h(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'dlan-btn dlan-btn-small',
-                        onClick: () => { copyAddress(entry.url) },
-                        'aria-label': t('copy') + ' ' + entry.url,
-                      },
-                      copiedUrl === entry.url ? t('copied') : t('copy'),
-                    ),
-                    h(
-                      'a',
-                      { className: 'dlan-btn dlan-btn-small dlan-link-btn', href: entry.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('openPage') + ' ' + entry.url },
-                      t('openPage'),
+                      'div',
+                      { className: 'dlan-addr-main' },
+                      h('span', { className: 'dlan-addr-text', title: entry.url }, entry.url),
+                      h(
+                        'div',
+                        { className: 'dlan-addr-actions' },
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'dlan-btn dlan-btn-small',
+                            onClick: () => { copyAddress(entry.url) },
+                            'aria-label': t('copy') + ' ' + entry.url,
+                          },
+                          copiedUrl === entry.url ? t('copied') : t('copy'),
+                        ),
+                        h(
+                          'a',
+                          { className: 'dlan-btn dlan-btn-small dlan-link-btn', href: entry.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('openPage') + ' ' + entry.url },
+                          t('openPage'),
+                        ),
+                      ),
                     ),
                   )),
                 ),

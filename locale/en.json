@@ -45,6 +45,7 @@
     "openChatStopped": "The service is not running, so the chat page cannot open.",
     "openChatBlocked": "The browser blocked the new window; open the address manually.",
     "noAddresses": "No address yet.",
+    "scanQr": "Scan to open",
     "noClients": "No clients online.",
     "noLogs": "No logs yet.",
     "loading": "Loading service status…",

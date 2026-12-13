@@ -45,6 +45,7 @@
     "openChatStopped": "服务未运行，无法打开聊天页。",
     "openChatBlocked": "浏览器阻止了新窗口，请手动打开访问地址。",
     "noAddresses": "还没有可用地址。",
+    "scanQr": "手机扫码打开",
     "noClients": "当前没有在线客户端。",
     "noLogs": "暂无日志。",
     "loading": "正在读取服务状态…",

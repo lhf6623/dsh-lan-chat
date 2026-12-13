@@ -7,7 +7,7 @@
   "ui": {
     "title": "LAN service",
     "launcher": "LAN service",
-    "viewTab": "LAN",
+    "viewTab": "LAN chat service",
     "open": "Open the LAN service manager",
     "close": "Close",
     "service": "Service",

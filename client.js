@@ -1,8 +1,7 @@
 // dsh-lan-chat —— Client 半边（浏览器）。
 //
-// 单文件、无构建：React 由宿主模块表提供。入口有两处：
-//   · shell.overlay 右下角胶囊（快捷状态/面板）
-//   · conversation.view 顶部「对话 / 轨迹 / 统计」之后的「局域网」标签
+// 单文件、无构建：React 由宿主模块表提供。
+// 入口只有一处：conversation.view 顶部「对话 / 轨迹 / 统计」之后的插件标签。
 // 面板只管理 Hub 服务：GET /api/lan/service、GET/POST /api/lan/settings，
 // SSE /api/lan/events；启动/停止/重启走 POST /api/lan/service。
 // 不读取、不显示任何聊天正文。
@@ -21,7 +20,7 @@ window.__ModuleLoader__.load({
     const ZH = {
       title: '局域网服务',
       launcher: '局域网服务',
-      viewTab: '局域网',
+      viewTab: '局域网聊天服务',
       open: '打开局域网服务管理面板',
       close: '关闭',
       service: '服务',
@@ -98,7 +97,7 @@ window.__ModuleLoader__.load({
     const EN = {
       title: 'LAN service',
       launcher: 'LAN service',
-      viewTab: 'LAN',
+      viewTab: 'LAN chat service',
       open: 'Open the LAN service manager',
       close: 'Close',
       service: 'Service',
@@ -285,6 +284,9 @@ window.__ModuleLoader__.load({
 .dlan-switch[aria-checked="true"] .dlan-switch-knob{transform:translateX(16px)}
 .dlan-save-note{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-success-primary);margin-bottom:8px;overflow-wrap:anywhere}
 .dlan-save-error{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary);margin-bottom:8px;overflow-wrap:anywhere}
+/* 顶栏标签默认会被宿主截到 88px；我们的插件名较长，放开这一格，完整显示。
+   只影响 View 标签的文本宽度，不改变按钮/布局。 */
+[data-conversation-tabs] [role="tab"] [class*="tabLabel"]{max-width:none}
 @media (prefers-reduced-motion:reduce){.dlan-switch-knob{transition:none}}
 @media (max-width:520px){
   .dlan-launcher{right:12px;bottom:12px;height:36px;padding:0 12px}
@@ -1344,12 +1346,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => installStyles(), 'lan: styles')
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'lan: locale')
         const tSlot = typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : null
-        ctx.slots.inject('shell.overlay', () =>
-          ctx.slots.register({ name: 'shell.overlay', id: 'dsh-lan-chat', order: 60 }, function LanPanelEntry() {
-            return h(LanApp, { ctx })
-          }),
-        )
-        // 顶栏 View：对话 / 轨迹 / 统计 之后的「局域网」标签。
+        // 顶栏 View：对话 / 轨迹 / 统计 之后的插件标签。
         // 只注册 conversation.view 槽位即可出现标签；面板内容复用 LanApp 的嵌入式模式。
         ctx.slots.inject('conversation.view', () =>
           ctx.slots.register({

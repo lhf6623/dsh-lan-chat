@@ -83,14 +83,13 @@ const ctx = {
 module.apply(ctx)
 
 const failures = []
-const overlay = registered.find((entry) => entry.name === 'shell.overlay')
 const view = registered.find((entry) => entry.name === 'conversation.view')
-if (!overlay) failures.push('缺少 shell.overlay 槽位')
+if (registered.some((entry) => entry.name === 'shell.overlay')) failures.push('不应再注册 shell.overlay（右下角胶囊已移除）')
 if (!view) failures.push('缺少 conversation.view 槽位')
-if (overlay?.id !== 'dsh-lan-chat') failures.push(`overlay 槽位 id 应为 dsh-lan-chat，实际 ${overlay?.id}`)
 if (view?.id !== 'lan-service') failures.push(`view 槽位 id 应为 lan-service，实际 ${view?.id}`)
 if (view?.order !== 50) failures.push(`view 槽位 order 应为 50，实际 ${view?.order}`)
 if (typeof view?.label !== 'function') failures.push('view 槽位缺少 label thunk')
+if (view?.label?.() !== '局域网聊天服务') failures.push(`view 标签应为「局域网聊天服务」，实际 ${view?.label?.()}`)
 if (styleTags.length !== 1) failures.push(`应注入 1 个 style，实际 ${styleTags.length}`)
 if (!styleTags[0]?.textContent?.includes('.dlan-panel')) failures.push('样式里缺少 .dlan-panel')
 if (localeRegistrations[0]?.namespace !== 'dsh-lan-chat') failures.push('locale 命名空间不对')
@@ -102,5 +101,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  ✗ ${failure}`)
   process.exitCode = 1
 } else {
-  console.log('client harness ok: shell.overlay(dsh-lan-chat) + conversation.view(lan-service) + styles + locale(zh/en)')
+  console.log('client harness ok: conversation.view(lan-service, 局域网聊天服务) + styles + locale(zh/en); no shell.overlay')
 }

@@ -7,7 +7,7 @@
   "ui": {
     "title": "局域网服务",
     "launcher": "局域网服务",
-    "viewTab": "局域网",
+    "viewTab": "局域网聊天服务",
     "open": "打开局域网服务管理面板",
     "close": "关闭",
     "service": "服务",

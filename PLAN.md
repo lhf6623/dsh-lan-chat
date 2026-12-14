@@ -147,7 +147,7 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 
 UI 重设计（Direct Line）：`npm run typecheck`（frontend + src/client）与完整 `npm test` 通过；20 项无头 Chrome E2E 全过；390×844 / 1280×900 无横向溢出，390 宽度下所有可见交互控件（含在线成员抽屉关闭）≥44px；Instrument Sans 本地加载成功。说明见 `docs/DESIGN.md`，截图见 `docs/screenshots/`。
 
-DSH 面板：`src/client` 全量迁到 TS/TSX（共 16 个 .ts/.tsx 文件、无 .jsx），严格类型检查通过；`client.js` 仍走宿主 external React + classic h；真实 DSH 页面重载后验证了深松绿品牌头、状态 hero、远程授权双列卡、设置表单与地址/在线客户端两栏；client-harness 校验 `.dlan-brand-mark`、`.dlan-card-status`、`.dlan-columns`、`.dlan-perm-grid` 样式与旧 DOM 契约。截图：`docs/screenshots/dsh-panel-service.png`。
+DSH 面板：`src/client` 全量迁到 TS/TSX（15 个旧 .js/.jsx 全迁为 .ts/.tsx，连同新增类型共 18 个 .ts/.tsx、无 .js/.jsx），严格类型检查通过；`client.js` 仍走宿主 external React + classic h；真实 DSH 页面重载后验证了深松绿品牌头、状态 hero、远程授权双列卡、设置表单与地址/在线客户端两栏；client-harness 校验 `.dlan-brand-mark`、`.dlan-card-status`、`.dlan-columns`、`.dlan-perm-grid` 样式与旧 DOM 契约。截图：`docs/screenshots/dsh-panel-service.png`。
 
 ## 8. 已确认的决定
 

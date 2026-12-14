@@ -62,7 +62,7 @@
 - 远程授权卡里，系统权限变成**两张可换行的权限 tile**，待批准请求、进行中会话各自分组；真正有会话时卡片边框用橙色强调并保留红色警示。
 - 访问地址和在线客户端在 600px 以上容器并排（1.15fr / 0.85fr），窄时自动叠成一列；客户端头像用名字首字，不再只有名字 + IP + 时间三列。设置页输入框、开关、保存按钮和日志都换成新的间距和圆角层级。
 - 颜色优先沿用 DSH 的 `--dsw-alias-*` tokens 来兼容宿主浅/深主题；只有品牌头、状态 hero、信号橙 `#c2451c` 和少量状态色是局部固定值。
-- `src/client/` 原来 13 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
+- `src/client/` 原来 15 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）；连同新增的 `BrandMark.tsx`、`types.ts`、`env.d.ts` 共 18 个 `.ts/.tsx`。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
 
 ## 界面约定
 
@@ -109,5 +109,5 @@
 - `npm run typecheck`（frontend + src/client 两套 tsconfig）与 `npm test`（含 Vite 构建、client 装配、远程控制与 Hub 测试）通过。
 - 20 项 React 浏览器 E2E 通过：加入、消息、改名、清空、远程授权/切屏/1×2×/拖动/刷新恢复/native fullscreen stub。
 - 390×844 和 1280×900 下无横向溢出；390 宽度的所有可见交互控件（含在线成员抽屉关闭）≥44px；字体已加载。
-- DSH 面板：`src/client/` 16 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重载真实 DSH 页面后，深松绿品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
+- DSH 面板：`src/client/` 18 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重载真实 DSH 页面后，深松绿品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
 - 截图里的测试数据来自 tmp Hub 的假 provider；“远程控制”画面是测试帧，不是真实桌面。

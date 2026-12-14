@@ -3,7 +3,7 @@ import { SHOWN_LOGS } from './model'
 import { formatTime } from './format'
 import { QrCode } from './QrCode'
 import { RemoteControlCard } from './RemoteControlCard'
-import type { LogEntry, RemoteState, ServiceClient, ServiceState, ServiceStatus, ServiceUrl, Translator } from './types'
+import type { LogEntry, RemotePasswordForm, RemoteState, ServiceClient, ServiceState, ServiceStatus, ServiceUrl, Translator } from './types'
 
 interface ServicePanelProps {
   t: Translator
@@ -19,10 +19,9 @@ interface ServicePanelProps {
   runAction: (action: string) => void
   remote: RemoteState
   remoteError: string
+  remotePassword: RemotePasswordForm
   remotePendingAction: string
   toggleRemote: () => void
-  respondRemoteRequest: (requestId: string, control: boolean) => void
-  denyRemoteRequest: (requestId: string) => void
   stopRemote: () => void
   urls: ServiceUrl[]
   clients: ServiceClient[]
@@ -45,10 +44,9 @@ export function ServicePanel({
   runAction,
   remote,
   remoteError,
+  remotePassword,
   remotePendingAction,
   toggleRemote,
-  respondRemoteRequest,
-  denyRemoteRequest,
   stopRemote,
   urls,
   clients,
@@ -106,9 +104,8 @@ export function ServicePanel({
         status={status}
         pendingAction={remotePendingAction}
         error={remoteError}
+        password={remotePassword}
         onToggle={toggleRemote}
-        onRespond={respondRemoteRequest}
-        onDeny={denyRemoteRequest}
         onStop={stopRemote}
       />
       <div className="dlan-columns">

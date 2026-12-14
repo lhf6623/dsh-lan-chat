@@ -15,6 +15,7 @@ import { networkInterfaces } from 'node:os'
 import { ChatRoom } from './chat-room.js'
 import { StunServer } from './stun.js'
 import { RemoteControlManager } from './remote-control.js'
+import { verifyRemotePassword } from './remote-password.js'
 import { localAddresses } from './store.js'
 import {
   HEARTBEAT_MS,
@@ -54,13 +55,16 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ')
 
+const REMOTE_PASSWORD_MAX_ATTEMPTS = 5
+const REMOTE_PASSWORD_FAILURE_WINDOW_MS = 60_000
+
 function normalizeAddress(value) {
   const raw = String(value ?? '').trim().toLowerCase()
   return (raw.startsWith('::ffff:') ? raw.slice(7) : raw).replace(/%.+$/, '')
 }
 
 // 一个请求是否来自 Hub 所在的这台机器：loopback 或本机的任意一块网卡地址。
-// 浏览器就开在主机上时不能申请控制它自己：远程画面会把正在显示画面的屏幕再拍进去，形成镜像循环。
+// 浏览器就开在主机上时不能控制它自己：远程画面会把正在显示画面的屏幕再拍进去，形成镜像循环。
 export function isHostAddress(value, interfaces = networkInterfaces()) {
   const ip = normalizeAddress(value)
   if (!ip) return false
@@ -94,6 +98,9 @@ export class HubServer {
   #onRemoteChange
   #remoteAbortGraceMs
   #remoteAddressOf
+  #remotePasswordHash = ''
+  #remotePasswordSalt = ''
+  #remoteAuthFailures = new Map()
   #remotePollGeneration = new Map()
 
   constructor({ settings = {}, logger, remoteProvider, onRemoteChange, remoteAbortGraceMs, remoteAddressOf } = {}) {
@@ -103,6 +110,7 @@ export class HubServer {
     this.#onRemoteChange = onRemoteChange
     this.#remoteAbortGraceMs = Number.isFinite(remoteAbortGraceMs) ? Math.max(0, remoteAbortGraceMs) : 4_000
     this.#remoteAddressOf = typeof remoteAddressOf === 'function' ? remoteAddressOf : null
+    this.setRemotePasswordCredentials(settings.remotePasswordHash, settings.remotePasswordSalt)
   }
 
   get port() {
@@ -216,28 +224,35 @@ export class HubServer {
   }
 
   remoteState() {
-    if (this.#remote) return this.#remote.state()
-    return {
+    const state = this.#remote ? this.#remote.state() : {
       enabled: this.#settings.remoteControl === true,
       supported: typeof this.#remoteProvider?.supported === 'boolean' ? this.#remoteProvider.supported : false,
       platform: this.#remoteProvider?.platform || process.platform,
       active: false,
-      pending: [],
       sessions: [],
       permissions: { screen: null, accessibility: null },
       error: '',
     }
+    return { ...state, passwordSet: this.#hasRemotePassword() }
   }
 
   setRemoteControlEnabled(enabled) {
     if (this.#remote) this.#remote.setEnabled(enabled === true)
   }
 
+  setRemotePasswordCredentials(hash, salt) {
+    this.#remotePasswordHash = typeof hash === 'string' ? hash : ''
+    this.#remotePasswordSalt = typeof salt === 'string' ? salt : ''
+    this.#remoteAuthFailures.clear()
+  }
+
+  #hasRemotePassword() {
+    return Boolean(this.#remotePasswordHash && this.#remotePasswordSalt)
+  }
+
   async remoteAction(body = {}) {
     if (!this.#remote) throw Object.assign(new Error('service-stopped'), { code: 'service-stopped' })
     const action = String(body.action ?? '')
-    if (action === 'approve') return await this.#remote.approve(body.requestId, { control: body.control === true })
-    if (action === 'deny') return this.#remote.deny(body.requestId)
     if (action === 'stop') return this.#remote.stop(body.sessionId)
     throw Object.assign(new Error('bad-action'), { code: 'bad-action' })
   }
@@ -537,7 +552,29 @@ export class HubServer {
       return
     }
     const host = isHostAddress(this.#clientAddress(req))
-    sendJson(res, 200, { ok: true, host, ...this.#remote.viewerStatus(client.id) })
+    sendJson(res, 200, {
+      ok: true,
+      host,
+      passwordSet: this.#hasRemotePassword(),
+      ...this.#remote.viewerStatus(client.id),
+    })
+  }
+
+  #remoteAuthWaitMs(key) {
+    const entry = this.#remoteAuthFailures.get(key)
+    if (!entry) return 0
+    const remaining = entry.resetAt - Date.now()
+    if (remaining <= 0) { this.#remoteAuthFailures.delete(key); return 0 }
+    return entry.failures >= REMOTE_PASSWORD_MAX_ATTEMPTS ? remaining : 0
+  }
+
+  #recordRemoteAuthFailure(key) {
+    const now = Date.now()
+    let entry = this.#remoteAuthFailures.get(key)
+    if (!entry || entry.resetAt <= now) entry = { failures: 0, resetAt: now + REMOTE_PASSWORD_FAILURE_WINDOW_MS }
+    entry.failures += 1
+    this.#remoteAuthFailures.set(key, entry)
+    return entry.failures >= REMOTE_PASSWORD_MAX_ATTEMPTS ? entry.resetAt - now : 0
   }
 
   async #remoteRequest(req, res) {
@@ -547,16 +584,36 @@ export class HubServer {
       sendJson(res, 503, { ok: false, error: 'service-stopped' })
       return
     }
-    await readBody(req, 2 * 1024).catch(() => null)
     if (isHostAddress(this.#clientAddress(req))) {
+      await readBody(req, 2 * 1024).catch(() => null)
       sendJson(res, 403, { ok: false, error: 'remote-self' })
       return
     }
+    let body
+    try { body = await readJson(req, 8 * 1024) } catch { sendJson(res, 400, { ok: false, error: 'bad-json' }); return }
+    if (!this.#remote.enabled) { sendJson(res, 403, { ok: false, error: 'remote-disabled' }); return }
+    if (!this.#remote.supported) { sendJson(res, 403, { ok: false, error: 'remote-unsupported' }); return }
+    if (!this.#hasRemotePassword()) { sendJson(res, 403, { ok: false, error: 'remote-password-unset' }); return }
+    const password = body && typeof body.password === 'string' ? body.password : ''
+    if (!password) { sendJson(res, 400, { ok: false, error: 'remote-password-required' }); return }
+    const authKey = this.#clientAddress(req) || client.id
+    const waiting = this.#remoteAuthWaitMs(authKey)
+    if (waiting > 0) {
+      sendJson(res, 429, { ok: false, error: 'remote-password-rate-limited', retryAfterMs: waiting })
+      return
+    }
+    if (!verifyRemotePassword(password, this.#remotePasswordSalt, this.#remotePasswordHash)) {
+      const blocked = this.#recordRemoteAuthFailure(authKey)
+      if (blocked > 0) sendJson(res, 429, { ok: false, error: 'remote-password-rate-limited', retryAfterMs: blocked })
+      else sendJson(res, 403, { ok: false, error: 'remote-password-wrong' })
+      return
+    }
+    this.#remoteAuthFailures.delete(authKey)
     try {
-      const result = this.#remote.request(client.id, client.name)
+      const result = await this.#remote.claim(client.id, client.name)
       sendJson(res, 200, { ok: true, ...result })
     } catch (error) {
-      const status = error?.code === 'remote-disabled' ? 403 : error?.code === 'remote-busy' ? 409 : error?.code === 'too-many-requests' ? 429 : 400
+      const status = error?.code === 'remote-disabled' || error?.code === 'remote-unsupported' ? 403 : error?.code === 'remote-busy' ? 409 : 400
       sendJson(res, status, { ok: false, error: error?.code || 'remote-request-failed' })
     }
   }

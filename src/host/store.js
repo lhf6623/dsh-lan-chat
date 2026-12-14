@@ -85,6 +85,8 @@ export function loadSettings(config = {}, dir = lanDir()) {
     maxClients: clampInt(saved.maxClients ?? config.maxClients, MAX_CLIENTS, 1, 500),
     maxFileBytes: clampInt(saved.maxFileBytes ?? config.maxFileBytes, DEFAULT_MAX_FILE_BYTES, 1, 4 * 1024 * 1024 * 1024),
     remoteControl: typeof saved.remoteControl === 'boolean' ? saved.remoteControl : config.remoteControl === true,
+    remotePasswordHash: typeof saved.remotePasswordHash === 'string' ? saved.remotePasswordHash : '',
+    remotePasswordSalt: typeof saved.remotePasswordSalt === 'string' ? saved.remotePasswordSalt : '',
   }
 }
 

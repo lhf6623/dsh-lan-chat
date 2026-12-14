@@ -58,7 +58,7 @@ var service_default = '/* Address ticket, online clients, and logs. */\n.dlan-ad
 var forms_default = '/* Settings form and switches. */\n.dlan-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }\n.dlan-field:last-child { margin-bottom: 0; }\n.dlan-field label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-input {\n  width: 100%;\n  height: 40px;\n  padding: 0 12px;\n  border: 1px solid var(--dlan-border-strong);\n  border-radius: 10px;\n  background: var(--dlan-field);\n  color: var(--dlan-text);\n  font: inherit;\n  font-size: 13.5px;\n  line-height: 1.4;\n}\n.dlan-input::placeholder { color: var(--dlan-text-3); }\n.dlan-input:focus { border-color: var(--dlan-accent); outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }\n.dlan-hint { color: var(--dlan-text-3); font-size: 11.5px; line-height: 1.55; }\n.dlan-switch-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }\n.dlan-switch-copy { flex: 1 1 auto; min-width: 0; }\n.dlan-switch-copy strong { display: block; color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.45; }\n.dlan-switch {\n  flex: 0 0 auto;\n  position: relative;\n  width: 42px;\n  height: 26px;\n  padding: 0;\n  border: 1px solid var(--dlan-border-strong);\n  border-radius: 13px;\n  background: var(--dsw-alias-bg-overlay);\n  cursor: pointer;\n}\n.dlan-switch[aria-checked="true"] { background: var(--dlan-accent); border-color: transparent; }\n.dlan-switch[disabled] { opacity: 0.5; cursor: default; pointer-events: none; }\n.dlan-switch-knob {\n  position: absolute;\n  top: 3px;\n  left: 3px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: #fff;\n  transition: transform 0.15s ease;\n  box-shadow: 0 1px 2px rgba(15, 37, 28, 0.25);\n}\n.dlan-switch[aria-checked="true"] .dlan-switch-knob { transform: translateX(16px); }\n.dlan-save-note { margin-bottom: 8px; color: var(--dsw-alias-state-success-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-save-error { margin-bottom: 8px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }\n';
 
 // src/client/styles/remote.css
-var remote_default = '/* Remote control approval and permission groups. */\n.dlan-remote-has-session { border-color: color-mix(in srgb, var(--dlan-accent) 42%, var(--dlan-border)); }\n.dlan-remote .dlan-card-head { margin-bottom: 12px; }\n.dlan-remote > .dlan-switch-row { margin-bottom: 12px; }\n.dlan-remote-group { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-group > .dlan-card-head { margin-bottom: 10px; color: var(--dlan-text-2); }\n.dlan-perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }\n.dlan-remote-perm {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--dlan-border);\n  border-radius: 12px;\n  background: var(--dlan-field);\n}\n.dlan-remote-perm-main { display: flex; min-width: 0; flex-direction: column; gap: 4px; }\n.dlan-remote-perm-label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-remote-perm[data-state="granted"] .dlan-pill { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 11%, transparent); }\n.dlan-remote-perm[data-state="denied"] .dlan-pill { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent); }\n.dlan-remote-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }\n.dlan-remote-request {\n  padding: 12px;\n  border: 1px solid color-mix(in srgb, var(--dlan-accent) 30%, var(--dlan-border));\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--dlan-accent) 5%, var(--dlan-field));\n}\n.dlan-remote-request-text { font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-remote-request .dlan-actions { margin-top: 10px; }\n.dlan-remote-request .dlan-note { margin-top: 4px; }\n.dlan-remote-alert {\n  margin-bottom: 10px;\n  padding: 12px 14px;\n  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent);\n  border-left: 4px solid var(--dsw-alias-state-error-primary);\n  border-radius: 10px;\n  background: var(--dsw-alias-interactive-bg-hover-danger);\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.dlan-remote-alert strong { display: block; margin-bottom: 2px; font-weight: 700; }\n.dlan-remote-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-session:first-child { border-top: 0; padding-top: 0; }\n.dlan-remote-session-name { flex: 1 1 120px; min-width: 0; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }\n.dlan-remote-session-time { flex: 1 1 100%; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.5; }\n.dlan-pill.dlan-remote-mode[data-mode="control"] { background: var(--dlan-accent); color: #fff; }\n.dlan-pill.dlan-remote-mode[data-mode="view"] { background: var(--dsw-alias-bg-overlay); color: var(--dlan-text); }\n';
+var remote_default = '/* Remote control password and permission groups. */\n.dlan-remote-has-session { border-color: color-mix(in srgb, var(--dlan-accent) 42%, var(--dlan-border)); }\n.dlan-remote .dlan-card-head { margin-bottom: 12px; }\n.dlan-remote > .dlan-switch-row { margin-bottom: 12px; }\n.dlan-remote-group { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-group > .dlan-card-head { margin-bottom: 10px; color: var(--dlan-text-2); }\n.dlan-perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }\n.dlan-remote-perm {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--dlan-border);\n  border-radius: 12px;\n  background: var(--dlan-field);\n}\n.dlan-remote-perm-main { display: flex; min-width: 0; flex-direction: column; gap: 4px; }\n.dlan-remote-perm-label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-remote-perm[data-state="granted"] .dlan-pill { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 11%, transparent); }\n.dlan-remote-perm[data-state="denied"] .dlan-pill { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent); }\n.dlan-remote-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }\n.dlan-remote-request {\n  padding: 12px;\n  border: 1px solid color-mix(in srgb, var(--dlan-accent) 30%, var(--dlan-border));\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--dlan-accent) 5%, var(--dlan-field));\n}\n.dlan-remote-request-text { font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-remote-request .dlan-actions { margin-top: 10px; }\n.dlan-remote-request .dlan-note { margin-top: 4px; }\n.dlan-remote-alert {\n  margin-bottom: 10px;\n  padding: 12px 14px;\n  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent);\n  border-left: 4px solid var(--dsw-alias-state-error-primary);\n  border-radius: 10px;\n  background: var(--dsw-alias-interactive-bg-hover-danger);\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.dlan-remote-alert strong { display: block; margin-bottom: 2px; font-weight: 700; }\n.dlan-remote-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-session:first-child { border-top: 0; padding-top: 0; }\n.dlan-remote-session-name { flex: 1 1 120px; min-width: 0; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }\n.dlan-remote-session-time { flex: 1 1 100%; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.5; }\n.dlan-pill.dlan-remote-mode[data-mode="control"] { background: var(--dlan-accent); color: #fff; }\n.dlan-pill.dlan-remote-mode[data-mode="view"] { background: var(--dsw-alias-bg-overlay); color: var(--dlan-text); }\n\n.dlan-remote-password-form .dlan-field { margin-bottom: 0; }\n.dlan-remote-password-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dlan-remote-password-row .dlan-input { flex: 1 1 160px; min-width: 0; }\n.dlan-remote-password-row .dlan-btn { flex: 0 0 auto; height: 40px; }\n.dlan-remote-password-form .dlan-save-note,\n.dlan-remote-password-form .dlan-save-error { margin: 8px 0 0; }\n';
 
 // src/client/styles/responsive.css
 var responsive_default = '/* DSH top-bar label width + panel responsive refinements. */\n[data-conversation-tabs] [role="tab"] [class*="tabLabel"] { max-width: none; }\n\n@container (min-width: 600px) {\n  .dlan-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }\n}\n\n@container (max-width: 700px) {\n  .dlan-qr { width: 86px; height: 86px; }\n  .dlan-addr-row { gap: 10px; }\n}\n\n@container (max-width: 620px) {\n  .dlan-head { padding: 16px; }\n  .dlan-body { padding: 14px; }\n  .dlan-card { padding: 14px; border-radius: 14px; }\n  .dlan-card-status { padding: 17px; }\n  .dlan-card-status .dlan-status-name { font-size: 24px; }\n  .dlan-title { font-size: 17px; }\n  .dlan-tabs { margin-left: 0; }\n  .dlan-qr { width: 86px; height: 86px; }\n}\n\n@media (max-width: 520px) {\n  .dlan-launcher { right: 12px; bottom: 12px; height: 40px; padding: 0 12px; }\n  .dlan-panel { right: 12px; bottom: 60px; width: calc(100vw - 24px); max-width: calc(100vw - 24px); height: min(80vh, 640px); border-radius: 14px; }\n  .dlan-view { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 12px); }\n  .dlan-panel-embedded { border-radius: 14px; }\n  .dlan-head { padding: 14px 12px 12px; gap: 10px; }\n  .dlan-brand { flex-basis: 160px; gap: 10px; }\n  .dlan-brand-mark { width: 36px; height: 36px; border-radius: 10px; }\n  .dlan-title { font-size: 17px; }\n  .dlan-tabs { width: 100%; margin-left: 0; }\n  .dlan-tab { flex: 1 1 0; min-height: 36px; }\n  .dlan-body { padding: 12px; gap: 12px; }\n  .dlan-card { padding: 14px 13px; border-radius: 14px; }\n  .dlan-card-status { padding: 16px; }\n  .dlan-card-status .dlan-status-name { font-size: 23px; }\n  .dlan-addr-row { gap: 10px; }\n  .dlan-qr { width: 84px; height: 84px; }\n  .dlan-columns { gap: 12px; }\n}\n\n@media (max-height: 520px) {\n  .dlan-panel { height: calc(100vh - 84px); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .dlan-switch-knob { transition: none; }\n}\n';
@@ -67,7 +67,7 @@ var responsive_default = '/* DSH top-bar label width + panel responsive refineme
 var zh_default = {
   meta: {
     title: "\u5C40\u57DF\u7F51\u804A\u5929\u670D\u52A1",
-    description: "\u5728 DSH \u91CC\u7BA1\u7406\u5C40\u57DF\u7F51\u804A\u5929 Hub\uFF1A\u542F\u52A8\u3001\u505C\u6B62\u3001\u91CD\u542F\u670D\u52A1\uFF0C\u67E5\u770B\u8BBF\u95EE\u5730\u5740\u3001\u5728\u7EBF\u5BA2\u6237\u7AEF\u548C\u6700\u8FD1\u65E5\u5FD7\uFF0C\u914D\u7F6E\u7AEF\u53E3\u7B49\uFF1B\u53EF\u9010\u6B21\u6279\u51C6\u6216\u505C\u6B62\u672C\u673A\u8FDC\u7A0B\u63A7\u5236\uFF08\u591A\u663E\u793A\u5668\u53EF\u5207\u6362\uFF09\u3002\u9762\u677F\u4E0D\u663E\u793A\u804A\u5929\u5185\u5BB9\u3002",
+    description: "\u5728 DSH \u91CC\u7BA1\u7406\u5C40\u57DF\u7F51\u804A\u5929 Hub\uFF1A\u542F\u52A8\u3001\u505C\u6B62\u3001\u91CD\u542F\u670D\u52A1\uFF0C\u67E5\u770B\u8BBF\u95EE\u5730\u5740\u3001\u5728\u7EBF\u5BA2\u6237\u7AEF\u548C\u6700\u8FD1\u65E5\u5FD7\uFF0C\u914D\u7F6E\u7AEF\u53E3\u7B49\uFF1B\u8BBE\u7F6E\u8FDC\u7A0B\u63A7\u5236\u5BC6\u7801\u3001\u67E5\u770B\u6743\u9650\u548C\u4F1A\u8BDD\u5E76\u968F\u65F6\u505C\u6B62\uFF08\u591A\u663E\u793A\u5668\u53EF\u5207\u6362\uFF09\u3002\u9762\u677F\u4E0D\u663E\u793A\u804A\u5929\u5185\u5BB9\u3002",
     detail: "docs/DETAIL.md"
   },
   ui: {
@@ -146,17 +146,17 @@ var zh_default = {
     remoteTitlePlatform: "\u8FDC\u7A0B\u63A7\u5236 \xB7 \u672C\u673A\uFF08{platform}\uFF09",
     remoteOn: "\u5DF2\u5F00\u542F",
     remoteOff: "\u5DF2\u5173\u95ED",
-    remoteAllowSwitch: "\u5141\u8BB8\u8FDC\u7A0B\u63A7\u5236\u8BF7\u6C42",
-    remoteIntro: "\u53D7\u63A7\u7684\u662F\u8FD0\u884C Hub \u7684\u8FD9\u53F0\u7535\u8111\uFF0C\u6D4F\u89C8\u5668\u7AEF\u65E0\u9700\u5B89\u88C5\u3002\u6BCF\u6B21\u8FDE\u63A5\u90FD\u9700\u8981\u5728\u8FD9\u91CC\u660E\u786E\u6279\u51C6\uFF0C\u53EF\u968F\u65F6\u505C\u6B62\u3002\u4EC5\u9650\u53EF\u4FE1\u5C40\u57DF\u7F51\u4F7F\u7528\u3002",
-    remoteOffHint: "\u8FDC\u7A0B\u63A7\u5236\u5DF2\u5173\u95ED\u3002\u5F00\u542F\u540E\uFF0C\u65B0\u7684\u8FDE\u63A5\u8BF7\u6C42\u4F1A\u663E\u793A\u5728\u8FD9\u91CC\u7B49\u5F85\u6279\u51C6\u3002",
-    remoteServiceStoppedHint: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u542F\u52A8\u670D\u52A1\u540E\u624D\u80FD\u63A5\u6536\u8FDC\u7A0B\u63A7\u5236\u8BF7\u6C42\u3002",
+    remoteAllowSwitch: "\u5141\u8BB8\u8FDC\u7A0B\u63A7\u5236",
+    remoteIntro: "\u53D7\u63A7\u7684\u662F\u8FD0\u884C Hub \u7684\u8FD9\u53F0\u7535\u8111\uFF0C\u6D4F\u89C8\u5668\u7AEF\u65E0\u9700\u5B89\u88C5\u3002\u8BBE\u7F6E\u63A7\u5236\u5BC6\u7801\u540E\uFF0C\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u76F4\u63A5\u63A7\u5236\uFF1B\u540C\u4E00\u65F6\u95F4\u53EA\u5141\u8BB8\u4E00\u4E2A\u4EBA\u63A7\u5236\uFF0C\u53EF\u968F\u65F6\u505C\u6B62\u3002\u4EC5\u9650\u53EF\u4FE1\u5C40\u57DF\u7F51\u4F7F\u7528\u3002",
+    remoteOffHint: "\u8FDC\u7A0B\u63A7\u5236\u5DF2\u5173\u95ED\u3002\u5F00\u542F\u5E76\u8BBE\u7F6E\u63A7\u5236\u5BC6\u7801\u540E\uFF0C\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u63A7\u5236\u3002",
+    remoteServiceStoppedHint: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u542F\u52A8\u670D\u52A1\u540E\u8BBF\u5BA2\u624D\u80FD\u8FDE\u63A5\u3002",
     remoteUnsupported: "\u5F53\u524D\u5E73\u53F0\u4E0D\u652F\u6301\u672C\u673A\u8FDC\u7A0B\u63A7\u5236\u3002",
     remoteErrorLabel: "\u8FDC\u7A0B\u63A7\u5236\u9519\u8BEF",
     remoteActionFailed: "\u8FDC\u7A0B\u63A7\u5236\u64CD\u4F5C\u5931\u8D25\u3002",
     remoteErrServiceStopped: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u8BF7\u5148\u542F\u52A8\u670D\u52A1\u3002",
-    remoteErrNotFound: "\u8BE5\u8BF7\u6C42\u5DF2\u4E0D\u5B58\u5728\uFF0C\u53EF\u80FD\u5DF2\u88AB\u5904\u7406\u6216\u8FC7\u671F\u3002",
+    remoteErrNotFound: "\u8BE5\u63A7\u5236\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF0C\u53EF\u80FD\u5DF2\u88AB\u505C\u6B62\u3002",
     remoteErrBusy: "\u5DF2\u6709\u8FDC\u7A0B\u63A7\u5236\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u505C\u6B62\u3002",
-    remoteErrBadAction: "\u8FDC\u7A0B\u63A7\u5236\u8BF7\u6C42\u65E0\u6548\u3002",
+    remoteErrBadAction: "\u8FDC\u7A0B\u63A7\u5236\u64CD\u4F5C\u65E0\u6548\u3002",
     remotePermissions: "\u7CFB\u7EDF\u6743\u9650",
     remotePermScreen: "\u5C4F\u5E55\u5F55\u5236",
     remotePermAccessibility: "\u8F85\u52A9\u529F\u80FD",
@@ -164,28 +164,35 @@ var zh_default = {
     remotePermDenied: "\u672A\u6388\u6743",
     remotePermUnchecked: "\u5C1A\u672A\u68C0\u67E5",
     remotePermGrantHint: "\u8BF7\u5230\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u4E3A DeepSeek Harness \u6388\u4E88\u6B64\u6743\u9650\u3002",
-    remotePendingTitle: "\u5F85\u6279\u51C6\u8BF7\u6C42",
-    remoteNoPending: "\u5F53\u524D\u6CA1\u6709\u5F85\u6279\u51C6\u8BF7\u6C42\u3002",
-    remotePendingPrompt: "{name} \u8BF7\u6C42\u63A7\u5236\u8FD9\u53F0\u7535\u8111",
-    remoteRequestedAt: "\u8BF7\u6C42\u65F6\u95F4\uFF1A{time}",
     remoteScreen: "\u5C4F\u5E55\uFF1A{name}",
-    remoteApproveControl: "\u5141\u8BB8\u63A7\u5236",
-    remoteApproveView: "\u4EC5\u89C2\u770B",
-    remoteDeny: "\u62D2\u7EDD",
     remoteSessions: "\u8FDB\u884C\u4E2D\u7684\u4F1A\u8BDD",
     remoteNoSessions: "\u5F53\u524D\u6CA1\u6709\u8FDC\u7A0B\u4F1A\u8BDD\u3002",
     remoteControlling: "\u6B63\u5728\u63A7\u5236",
     remoteViewing: "\u4EC5\u89C2\u770B",
     remoteStartedAt: "\u5F00\u59CB\u65F6\u95F4\uFF1A{time}",
     remoteActiveTitle: "\u8FDC\u7A0B\u63A7\u5236\u6B63\u5728\u8FDB\u884C",
-    remoteActiveWarning: "\u8FD9\u53F0\u7535\u8111\u7684\u5C4F\u5E55\u548C\u8F93\u5165\u53EF\u80FD\u6B63\u88AB\u5BF9\u65B9\u64CD\u4F5C\u3002\u5982\u975E\u672C\u4EBA\u6388\u6743\uFF0C\u8BF7\u7ACB\u5373\u505C\u6B62\u3002",
+    remoteActiveWarning: "\u8FD9\u53F0\u7535\u8111\u7684\u5C4F\u5E55\u548C\u8F93\u5165\u53EF\u80FD\u6B63\u88AB\u5BF9\u65B9\u64CD\u4F5C\u3002\u5982\u975E\u4F60\u63D0\u4F9B\u5BC6\u7801\u7684\u8FDE\u63A5\uFF0C\u8BF7\u7ACB\u5373\u505C\u6B62\u3002",
     remoteStop: "\u505C\u6B62\u8FDC\u7A0B\u63A7\u5236",
     remoteStopping: "\u6B63\u5728\u505C\u6B62\u2026",
     remoteWorking: "\u5904\u7406\u4E2D\u2026",
     uptimeDay: "\u5929",
     uptimeHour: "\u5C0F\u65F6",
     uptimeMinute: "\u5206",
-    uptimeSecond: "\u79D2"
+    uptimeSecond: "\u79D2",
+    remotePasswordTitle: "\u63A7\u5236\u5BC6\u7801",
+    remotePasswordSet: "\u5DF2\u8BBE\u7F6E",
+    remotePasswordNotSet: "\u672A\u8BBE\u7F6E",
+    remotePasswordLabel: "\u8FDC\u7A0B\u63A7\u5236\u5BC6\u7801",
+    remotePasswordPlaceholderSet: "\u8F93\u5165\u65B0\u5BC6\u7801\u53EF\u66FF\u6362",
+    remotePasswordPlaceholderEmpty: "\u8BBE\u7F6E\u81F3\u5C11 8 \u4F4D\u7684\u63A7\u5236\u5BC6\u7801",
+    remotePasswordSave: "\u4FDD\u5B58\u5BC6\u7801",
+    remotePasswordSaving: "\u4FDD\u5B58\u4E2D\u2026",
+    remotePasswordSaved: "\u5DF2\u4FDD\u5B58\u3002\u8BBF\u5BA2\u73B0\u5728\u53EF\u8F93\u5165\u65B0\u5BC6\u7801\u76F4\u63A5\u63A7\u5236\u3002",
+    remotePasswordHint: "\u81F3\u5C11 8 \u4F4D\u3002\u4FDD\u5B58\u540E\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u76F4\u63A5\u63A7\u5236\uFF1B\u540C\u4E00\u65F6\u95F4\u53EA\u5141\u8BB8\u4E00\u4E2A\u4EBA\u63A7\u5236\u3002",
+    remotePasswordRequired: "\u8BF7\u8F93\u5165\u63A7\u5236\u5BC6\u7801\u3002",
+    remotePasswordTooShort: "\u63A7\u5236\u5BC6\u7801\u81F3\u5C11\u9700\u8981 8 \u4F4D\u3002",
+    remotePasswordTooLong: "\u63A7\u5236\u5BC6\u7801\u4E0D\u80FD\u8D85\u8FC7 128 \u4F4D\u3002",
+    remotePasswordSaveFailed: "\u4FDD\u5B58\u63A7\u5236\u5BC6\u7801\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002"
   }
 };
 
@@ -193,7 +200,7 @@ var zh_default = {
 var en_default = {
   meta: {
     title: "LAN chat service",
-    description: "Manage the LAN chat hub from DSH: start, stop, or restart it, inspect addresses, online clients, and recent logs, set the port and room, and approve or stop remote control of this computer (multiple displays can be switched). The panel never shows chat content.",
+    description: "Manage the LAN chat hub from DSH: start, stop, or restart it, inspect addresses, online clients, and recent logs, set the port and room, set the remote-control password, and stop active control sessions. The panel never shows chat content.",
     detail: "docs/DETAIL.md"
   },
   ui: {
@@ -272,17 +279,17 @@ var en_default = {
     remoteTitlePlatform: "Remote control \xB7 This computer ({platform})",
     remoteOn: "On",
     remoteOff: "Off",
-    remoteAllowSwitch: "Allow remote control requests",
-    remoteIntro: "This controls the computer running the Hub; the browser needs no install. Every connection must be approved here, and you can stop it at any time. Use only on a trusted LAN.",
-    remoteOffHint: "Remote control is off. When enabled, new connection requests appear here for approval.",
-    remoteServiceStoppedHint: "The service is not running. Start it to receive remote control requests.",
+    remoteAllowSwitch: "Allow remote control",
+    remoteIntro: "This controls the computer running the Hub; the browser needs no install. After you set a control password, anyone who enters it can start control directly. Only one person can control at a time, and you can stop it at any time. Use only on a trusted LAN.",
+    remoteOffHint: "Remote control is off. Enable it and set a control password so visitors can connect with that password.",
+    remoteServiceStoppedHint: "The service is not running. Start it before visitors can connect.",
     remoteUnsupported: "This platform does not support remote control of this computer.",
     remoteErrorLabel: "Remote control error",
     remoteActionFailed: "Remote control action failed.",
     remoteErrServiceStopped: "The service is not running. Start it first.",
-    remoteErrNotFound: "This request no longer exists; it may have been handled or expired.",
+    remoteErrNotFound: "That control session no longer exists; it may have been stopped.",
     remoteErrBusy: "A remote control session is already active. Stop it first.",
-    remoteErrBadAction: "That remote control request is not valid.",
+    remoteErrBadAction: "That remote control action is not valid.",
     remotePermissions: "System permissions",
     remotePermScreen: "Screen Recording",
     remotePermAccessibility: "Accessibility",
@@ -290,28 +297,35 @@ var en_default = {
     remotePermDenied: "Not granted",
     remotePermUnchecked: "Not checked yet",
     remotePermGrantHint: "Grant this permission to DeepSeek Harness in System Settings.",
-    remotePendingTitle: "Pending requests",
-    remoteNoPending: "No pending requests.",
-    remotePendingPrompt: "{name} is requesting to control this computer",
-    remoteRequestedAt: "Requested: {time}",
     remoteScreen: "Screen: {name}",
-    remoteApproveControl: "Allow control",
-    remoteApproveView: "View only",
-    remoteDeny: "Deny",
     remoteSessions: "Active sessions",
     remoteNoSessions: "No active sessions.",
     remoteControlling: "Controlling",
     remoteViewing: "View only",
     remoteStartedAt: "Started: {time}",
     remoteActiveTitle: "Remote control is active",
-    remoteActiveWarning: "Someone may be viewing or operating this computer. If you did not authorize it, stop now.",
+    remoteActiveWarning: "The screen and input of this computer may be controlled by someone. If you did not share the control password for this session, stop now.",
     remoteStop: "Stop remote control",
     remoteStopping: "Stopping\u2026",
     remoteWorking: "Working\u2026",
     uptimeDay: "d",
     uptimeHour: "h",
     uptimeMinute: "m",
-    uptimeSecond: "s"
+    uptimeSecond: "s",
+    remotePasswordTitle: "Control password",
+    remotePasswordSet: "Set",
+    remotePasswordNotSet: "Not set",
+    remotePasswordLabel: "Remote control password",
+    remotePasswordPlaceholderSet: "Enter a new password to replace it",
+    remotePasswordPlaceholderEmpty: "Set a password of at least 8 characters",
+    remotePasswordSave: "Save password",
+    remotePasswordSaving: "Saving\u2026",
+    remotePasswordSaved: "Saved. Visitors can now control this computer with the new password.",
+    remotePasswordHint: "At least 8 characters. After saving, visitors enter the password to control directly. Only one person can control at a time.",
+    remotePasswordRequired: "Enter a control password.",
+    remotePasswordTooShort: "The control password must be at least 8 characters.",
+    remotePasswordTooLong: "The control password cannot exceed 128 characters.",
+    remotePasswordSaveFailed: "Could not save the control password. Try again."
   }
 };
 
@@ -338,7 +352,7 @@ function translate(active, key) {
 }
 
 // src/client/useLanController.ts
-var React2 = __toESM(require("react"), 1);
+var React3 = __toESM(require("react"), 1);
 
 // src/client/lib/util.ts
 function withDetail(base, error) {
@@ -432,6 +446,62 @@ async function copyText(text) {
   } catch {
     return false;
   }
+}
+
+// src/client/useRemotePassword.ts
+var React2 = __toESM(require("react"), 1);
+function useRemotePassword(tRef, onSaved) {
+  const [value, setValue] = React2.useState("");
+  const [busy, setBusy] = React2.useState(false);
+  const [note, setNote] = React2.useState("");
+  const [error, setError] = React2.useState("");
+  const busyRef = React2.useRef(false);
+  const update = React2.useCallback((next) => {
+    setValue(next);
+    setNote("");
+    setError("");
+  }, []);
+  const save = React2.useCallback(() => {
+    if (busyRef.current) return;
+    const password = value;
+    if (!password) {
+      setError(tRef.current("remotePasswordRequired"));
+      return;
+    }
+    if (password.length < 8) {
+      setError(tRef.current("remotePasswordTooShort"));
+      return;
+    }
+    if (password.length > 128) {
+      setError(tRef.current("remotePasswordTooLong"));
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    setNote("");
+    void (async () => {
+      try {
+        const payload = await requestJson("/api/lan/settings", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ remotePassword: password })
+        });
+        onSaved(payload);
+        setValue("");
+        setNote(tRef.current("remotePasswordSaved"));
+      } catch (failure) {
+        const failurePayload = failure?.payload;
+        const code = String(failurePayload?.error || failure?.message || "");
+        const key = code === "remote-password-short" ? "remotePasswordTooShort" : code === "remote-password-long" ? "remotePasswordTooLong" : code === "remote-password-required" ? "remotePasswordRequired" : "remotePasswordSaveFailed";
+        setError(tRef.current(key));
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    })();
+  }, [onSaved, tRef, value]);
+  return { value, busy, note, error, setValue: update, save };
 }
 
 // src/client/format.ts
@@ -540,23 +610,6 @@ function triState(value) {
   if (value === false || value === "false") return false;
   return null;
 }
-function normalizeRemotePending(items) {
-  const result = [];
-  const seen = /* @__PURE__ */ Object.create(null);
-  if (!Array.isArray(items)) return result;
-  for (let index = 0; index < items.length; index += 1) {
-    const item = items[index];
-    if (!item || typeof item !== "object") continue;
-    const rawId = item.id != null ? item.id : item.requestId != null ? item.requestId : "";
-    const id = rawId === "" ? "" : String(rawId);
-    if (!id || seen[id]) continue;
-    seen[id] = true;
-    const rawName = item.clientName != null ? item.clientName : item.name != null ? item.name : item.client != null ? item.client : "";
-    const at = item.at != null ? item.at : item.requestedAt != null ? item.requestedAt : item.time != null ? item.time : null;
-    result.push({ id, clientName: rawName == null ? "" : String(rawName), at });
-  }
-  return result;
-}
 function normalizeRemoteSessions(items) {
   const result = [];
   if (!Array.isArray(items)) return result;
@@ -620,11 +673,11 @@ function normalizeRemote(input, previous) {
     supported: boolFrom("supported"),
     platform: typeof source.platform === "string" ? source.platform : prev && typeof prev.platform === "string" ? prev.platform : "",
     active: boolFrom("active"),
-    pending: Array.isArray(source.pending) ? normalizeRemotePending(source.pending) : prev && Array.isArray(prev.pending) ? prev.pending : [],
     sessions: Array.isArray(source.sessions) ? normalizeRemoteSessions(source.sessions) : prev && Array.isArray(prev.sessions) ? prev.sessions : [],
     displays: Array.isArray(source.displays) ? normalizeRemoteDisplays(source.displays) : prev && Array.isArray(prev.displays) ? prev.displays : [],
     permissions: { screen, accessibility },
-    error: source.error !== void 0 ? source.error == null ? "" : String(source.error) : prev && prev.error != null ? String(prev.error) : ""
+    error: source.error !== void 0 ? source.error == null ? "" : String(source.error) : prev && prev.error != null ? String(prev.error) : "",
+    passwordSet: boolFrom("passwordSet")
   };
 }
 var LOG_SEQ = 0;
@@ -652,7 +705,8 @@ function normalizeSettings(input) {
     roomName: typeof source.roomName === "string" ? source.roomName : typeof source.room === "string" ? source.room : "",
     autoStart: source.autoStart === true || source.autoStart === "true",
     maxClients: maxClients != null ? maxClients : null,
-    remoteControl: source.remoteControl === true || source.remoteControl === "true"
+    remoteControl: source.remoteControl === true || source.remoteControl === "true",
+    remotePasswordSet: source.remotePasswordSet === true || source.remotePasswordSet === "true"
   };
 }
 function formFromSettings(input) {
@@ -771,13 +825,22 @@ function pickLog(payload) {
   if (payload.type === "log") return payload;
   return null;
 }
+function remoteActionError(error, t) {
+  const raw = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : "";
+  const code = String(raw || "").trim();
+  if (code === "service-stopped") return t("remoteErrServiceStopped");
+  if (code === "not-found") return t("remoteErrNotFound");
+  if (code === "remote-busy") return t("remoteErrBusy");
+  if (code === "bad-action") return t("remoteErrBadAction");
+  return withDetail(t("remoteActionFailed"), error);
+}
 
 // src/client/useLanController.ts
-var { useState, useEffect, useCallback, useRef } = React2;
+var { useState: useState2, useEffect, useCallback: useCallback2, useRef: useRef2 } = React3;
 var errorPayload = (error) => error?.payload;
 function useLanController(ctx, isEmbedded) {
   const idBase = isEmbedded ? "dlan-view" : "dlan-panel";
-  const [active, setActive] = useState(() => readLocale(ctx));
+  const [active, setActive] = useState2(() => readLocale(ctx));
   useEffect(() => {
     try {
       if (!ctx.locale || typeof ctx.locale.subscribe !== "function") return void 0;
@@ -787,31 +850,31 @@ function useLanController(ctx, isEmbedded) {
       return void 0;
     }
   }, [ctx]);
-  const t = useCallback((key) => translate(active, key), [active]);
-  const tRef = useRef(t);
+  const t = useCallback2((key) => translate(active, key), [active]);
+  const tRef = useRef2(t);
   tRef.current = t;
-  const [open, setOpen] = useState(!!isEmbedded);
-  const [tab, setTab] = useState("service");
-  const [service, setService] = useState(null);
-  const [settings, setSettings] = useState(null);
-  const [form, setForm] = useState({ port: "", roomName: "", autoStart: false, maxClients: "" });
-  const formDirtyRef = useRef(false);
-  const [loadError, setLoadError] = useState("");
-  const [settingsError, setSettingsError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [actionPending, setActionPending] = useState(null);
-  const [sseState, setSseState] = useState("connecting");
-  const [saving, setSaving] = useState(false);
-  const [saveNote, setSaveNote] = useState("");
-  const [saveError, setSaveError] = useState("");
-  const [copiedUrl, setCopiedUrl] = useState("");
-  const [remotePendingAction, setRemotePendingAction] = useState("");
-  const [remoteError, setRemoteError] = useState("");
-  const [now, setNow] = useState(() => Date.now());
-  const copyTimerRef = useRef(null);
-  const bodyRef = useRef(null);
-  const remotePendingRef = useRef("");
-  const applySettings = useCallback((next) => {
+  const [open, setOpen] = useState2(!!isEmbedded);
+  const [tab, setTab] = useState2("service");
+  const [service, setService] = useState2(null);
+  const [settings, setSettings] = useState2(null);
+  const [form, setForm] = useState2({ port: "", roomName: "", autoStart: false, maxClients: "" });
+  const formDirtyRef = useRef2(false);
+  const [loadError, setLoadError] = useState2("");
+  const [settingsError, setSettingsError] = useState2("");
+  const [actionError, setActionError] = useState2("");
+  const [actionPending, setActionPending] = useState2(null);
+  const [sseState, setSseState] = useState2("connecting");
+  const [saving, setSaving] = useState2(false);
+  const [saveNote, setSaveNote] = useState2("");
+  const [saveError, setSaveError] = useState2("");
+  const [copiedUrl, setCopiedUrl] = useState2("");
+  const [remotePendingAction, setRemotePendingAction] = useState2("");
+  const [remoteError, setRemoteError] = useState2("");
+  const [now, setNow] = useState2(() => Date.now());
+  const copyTimerRef = useRef2(null);
+  const bodyRef = useRef2(null);
+  const remotePendingRef = useRef2("");
+  const applySettings = useCallback2((next) => {
     setSettings(next);
     if (!formDirtyRef.current) {
       setForm((current) => {
@@ -820,7 +883,7 @@ function useLanController(ctx, isEmbedded) {
       });
     }
   }, []);
-  const applyRemote = useCallback((nextRemote) => {
+  const applyRemote = useCallback2((nextRemote) => {
     setService((previous) => {
       if (!previous) return previous;
       return Object.assign({}, previous, {
@@ -829,7 +892,16 @@ function useLanController(ctx, isEmbedded) {
       });
     });
   }, []);
-  const refreshService = useCallback(async () => {
+  const handleRemotePasswordSaved = useCallback2((payload) => {
+    if (payload && payload.settings && typeof payload.settings === "object") {
+      applySettings(normalizeSettings(payload.settings));
+    }
+    if (payload && payload.service && typeof payload.service === "object") {
+      setService((previous) => mergeService(previous, payload.service));
+    }
+  }, [applySettings]);
+  const remotePassword = useRemotePassword(tRef, handleRemotePasswordSaved);
+  const refreshService = useCallback2(async () => {
     try {
       const payload = await requestJson("/api/lan/service");
       const value = payload.service != null ? payload.service : payload.state != null ? payload.state : payload;
@@ -840,7 +912,7 @@ function useLanController(ctx, isEmbedded) {
       setLoadError(withDetail(tRef.current("loadFailed"), error));
     }
   }, []);
-  const loadSettings = useCallback(async () => {
+  const loadSettings = useCallback2(async () => {
     try {
       const payload = await requestJson("/api/lan/settings");
       applySettings(normalizeSettings(payload.settings != null ? payload.settings : payload.config != null ? payload.config : payload));
@@ -849,7 +921,7 @@ function useLanController(ctx, isEmbedded) {
       setSettingsError(withDetail(tRef.current("settingsLoadFailed"), error));
     }
   }, [applySettings]);
-  const handleEvent = useCallback((payload) => {
+  const handleEvent = useCallback2((payload) => {
     if (!payload || typeof payload !== "object") return;
     const type = typeof payload.type === "string" ? payload.type : "";
     const nextService = pickService(payload);
@@ -972,11 +1044,11 @@ function useLanController(ctx, isEmbedded) {
     supported: false,
     platform: "",
     active: false,
-    pending: [],
     sessions: [],
     displays: [],
     permissions: { screen: null, accessibility: null },
-    error: ""
+    error: "",
+    passwordSet: !!(settings && settings.remotePasswordSet)
   };
   let uptimeText = "";
   if (service) {
@@ -1035,15 +1107,6 @@ function useLanController(ctx, isEmbedded) {
       setActionPending(null);
     }
   };
-  const remoteErrorMessage = (error) => {
-    const rawCode = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : "";
-    const code = String(rawCode || "").trim();
-    if (code === "service-stopped") return tRef.current("remoteErrServiceStopped");
-    if (code === "not-found") return tRef.current("remoteErrNotFound");
-    if (code === "remote-busy") return tRef.current("remoteErrBusy");
-    if (code === "bad-action") return tRef.current("remoteErrBadAction");
-    return withDetail(tRef.current("remoteActionFailed"), error);
-  };
   const runRemoteRequest = async (pendingKey, path, body) => {
     if (remotePendingRef.current) return;
     remotePendingRef.current = pendingKey;
@@ -1091,7 +1154,7 @@ function useLanController(ctx, isEmbedded) {
       if (failedService && typeof failedService === "object") setService((previous) => mergeService(previous, failedService));
       const failedRemote = failurePayload?.remote;
       if (failedRemote && typeof failedRemote === "object") applyRemote(failedRemote);
-      setRemoteError(remoteErrorMessage(error));
+      setRemoteError(remoteActionError(error, tRef.current));
     } finally {
       remotePendingRef.current = "";
       setRemotePendingAction("");
@@ -1099,12 +1162,6 @@ function useLanController(ctx, isEmbedded) {
   };
   const toggleRemote = () => {
     runRemoteRequest("toggle", "/api/lan/settings", { remoteControl: remote.enabled !== true });
-  };
-  const respondRemoteRequest = (requestId, control) => {
-    runRemoteRequest("approve:" + requestId + ":" + (control ? "control" : "view"), "/api/lan/remote", { action: "approve", requestId, control });
-  };
-  const denyRemoteRequest = (requestId) => {
-    runRemoteRequest("deny:" + requestId, "/api/lan/remote", { action: "deny", requestId });
   };
   const stopRemote = () => {
     runRemoteRequest("stop", "/api/lan/remote", { action: "stop" });
@@ -1203,6 +1260,7 @@ function useLanController(ctx, isEmbedded) {
     copiedUrl,
     remotePendingAction,
     remoteError,
+    remotePassword,
     bodyRef,
     status,
     statusLabel,
@@ -1219,8 +1277,6 @@ function useLanController(ctx, isEmbedded) {
     retryAll,
     runAction,
     toggleRemote,
-    respondRemoteRequest,
-    denyRemoteRequest,
     stopRemote,
     copyAddress,
     openChat,
@@ -1429,9 +1485,8 @@ function RemoteControlCard({
   status,
   pendingAction,
   error,
+  password,
   onToggle,
-  onRespond,
-  onDeny,
   onStop
 }) {
   const rawPlatform = typeof remote.platform === "string" ? remote.platform.trim() : "";
@@ -1458,7 +1513,6 @@ function RemoteControlCard({
   const titleId = idBase + "-remote-title";
   const switchLabelId = idBase + "-remote-switch-label";
   const switchHintId = idBase + "-remote-switch-hint";
-  const remotePendingRequests = Array.isArray(remote.pending) ? remote.pending : [];
   const remoteSessionsList = Array.isArray(remote.sessions) ? remote.sessions : [];
   const remotePermissions = remote.permissions && typeof remote.permissions === "object" ? remote.permissions : { screen: null, accessibility: null };
   const remoteHasActiveSession = remote.active === true || remoteSessionsList.length > 0;
@@ -1477,13 +1531,24 @@ function RemoteControlCard({
       onClick: onToggle
     },
     /* @__PURE__ */ h("span", { className: "dlan-switch-knob", "aria-hidden": "true" })
-  )), pendingAction === "toggle" ? /* @__PURE__ */ h("div", { className: "dlan-note", role: "status" }, t("remoteWorking")) : null, !remote.enabled ? /* @__PURE__ */ h("div", { className: "dlan-note" }, t("remoteOffHint")) : /* @__PURE__ */ h(Fragment2, null, status !== "running" && status !== "starting" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteServiceStoppedHint")) : null, remote.supported === false && status === "running" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteUnsupported")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePermissions"))), /* @__PURE__ */ h("div", { className: "dlan-perm-grid" }, permissionRow("remotePermScreen", remotePermissions.screen), permissionRow("remotePermAccessibility", remotePermissions.accessibility))), /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePendingTitle")), remotePendingRequests.length > 0 ? /* @__PURE__ */ h("span", { className: "dlan-pill" }, String(remotePendingRequests.length)) : null), remotePendingRequests.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("remoteNoPending")) : /* @__PURE__ */ h("ul", { className: "dlan-remote-list" }, remotePendingRequests.map((request) => /* @__PURE__ */ h("li", { key: request.id, className: "dlan-remote-request" }, /* @__PURE__ */ h("div", { className: "dlan-remote-request-text" }, interpolate(t("remotePendingPrompt"), "{name}", request.clientName || t("unnamed"))), request.at != null && formatTime(request.at, active) ? /* @__PURE__ */ h("div", { className: "dlan-note" }, interpolate(t("remoteRequestedAt"), "{time}", formatTime(request.at, active))) : null, /* @__PURE__ */ h("div", { className: "dlan-actions" }, remoteButton("approve:" + request.id + ":control", "remoteApproveControl", "remoteWorking", "dlan-btn-small dlan-btn-primary", () => {
-    onRespond(request.id, true);
-  }), remoteButton("approve:" + request.id + ":view", "remoteApproveView", "remoteWorking", "dlan-btn-small", () => {
-    onRespond(request.id, false);
-  }), remoteButton("deny:" + request.id, "remoteDeny", "remoteWorking", "dlan-btn-small dlan-btn-danger", () => {
-    onDeny(request.id);
-  })))))), /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remoteSessions")), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("span", { className: "dlan-pill" }, String(remoteSessionsList.length)) : null), remoteHasActiveSession ? /* @__PURE__ */ h(Fragment2, null, /* @__PURE__ */ h("div", { className: "dlan-remote-alert", role: "alert" }, /* @__PURE__ */ h("strong", null, t("remoteActiveTitle")), /* @__PURE__ */ h("span", null, t("remoteActiveWarning"))), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("ul", { className: "dlan-remote-list" }, remoteSessionsList.map((session, index) => {
+  )), pendingAction === "toggle" ? /* @__PURE__ */ h("div", { className: "dlan-note", role: "status" }, t("remoteWorking")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group dlan-remote-password" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePasswordTitle")), /* @__PURE__ */ h("span", { className: "dlan-pill" }, remote.passwordSet ? t("remotePasswordSet") : t("remotePasswordNotSet"))), /* @__PURE__ */ h("form", { className: "dlan-remote-password-form", onSubmit: (event) => {
+    event.preventDefault();
+    password.save();
+  } }, /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: idBase + "-remote-password" }, t("remotePasswordLabel")), /* @__PURE__ */ h("div", { className: "dlan-remote-password-row" }, /* @__PURE__ */ h(
+    "input",
+    {
+      id: idBase + "-remote-password",
+      className: "dlan-input",
+      type: "password",
+      name: "remote-password",
+      autoComplete: "new-password",
+      maxLength: 128,
+      value: password.value,
+      placeholder: remote.passwordSet ? t("remotePasswordPlaceholderSet") : t("remotePasswordPlaceholderEmpty"),
+      onChange: (event) => password.setValue(event.target.value),
+      "aria-describedby": idBase + "-remote-password-hint"
+    }
+  ), /* @__PURE__ */ h("button", { type: "submit", className: "dlan-btn dlan-btn-primary", disabled: password.busy }, password.busy ? t("remotePasswordSaving") : t("remotePasswordSave"))), /* @__PURE__ */ h("div", { id: idBase + "-remote-password-hint", className: "dlan-hint" }, t("remotePasswordHint"))), password.error ? /* @__PURE__ */ h("div", { className: "dlan-save-error", role: "alert" }, password.error) : null, password.note ? /* @__PURE__ */ h("div", { className: "dlan-save-note", role: "status" }, password.note) : null)), !remote.enabled ? /* @__PURE__ */ h("div", { className: "dlan-note" }, t("remoteOffHint")) : /* @__PURE__ */ h(Fragment2, null, status !== "running" && status !== "starting" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteServiceStoppedHint")) : null, remote.supported === false && status === "running" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteUnsupported")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePermissions"))), /* @__PURE__ */ h("div", { className: "dlan-perm-grid" }, permissionRow("remotePermScreen", remotePermissions.screen), permissionRow("remotePermAccessibility", remotePermissions.accessibility))), /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remoteSessions")), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("span", { className: "dlan-pill" }, String(remoteSessionsList.length)) : null), remoteHasActiveSession ? /* @__PURE__ */ h(Fragment2, null, /* @__PURE__ */ h("div", { className: "dlan-remote-alert", role: "alert" }, /* @__PURE__ */ h("strong", null, t("remoteActiveTitle")), /* @__PURE__ */ h("span", null, t("remoteActiveWarning"))), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("ul", { className: "dlan-remote-list" }, remoteSessionsList.map((session, index) => {
     const startedText = session.startedAt != null ? formatTime(session.startedAt, active) : "";
     return /* @__PURE__ */ h("li", { key: session.id + "-" + index, className: "dlan-remote-session" }, /* @__PURE__ */ h("span", { className: "dlan-pill dlan-remote-mode", "data-mode": session.control ? "control" : "view" }, session.control ? t("remoteControlling") : t("remoteViewing")), /* @__PURE__ */ h("span", { className: "dlan-remote-session-name" }, session.clientName || t("unnamed")), /* @__PURE__ */ h("span", { className: "dlan-remote-session-time" }, (session.displayLabel ? interpolate(t("remoteScreen"), "{name}", session.displayLabel) + " \xB7 " : "") + interpolate(t("remoteStartedAt"), "{time}", startedText || "\u2014")));
   })) : null, /* @__PURE__ */ h("div", { className: "dlan-actions" }, remoteButton("stop", "remoteStop", "remoteStopping", "dlan-btn-danger", onStop))) : /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("remoteNoSessions")))));
@@ -1504,10 +1569,9 @@ function ServicePanel({
   runAction,
   remote,
   remoteError,
+  remotePassword,
   remotePendingAction,
   toggleRemote,
-  respondRemoteRequest,
-  denyRemoteRequest,
   stopRemote,
   urls,
   clients,
@@ -1542,9 +1606,8 @@ function ServicePanel({
       status,
       pendingAction: remotePendingAction,
       error: remoteError,
+      password: remotePassword,
       onToggle: toggleRemote,
-      onRespond: respondRemoteRequest,
-      onDeny: denyRemoteRequest,
       onStop: stopRemote
     }
   ), /* @__PURE__ */ h("div", { className: "dlan-columns" }, /* @__PURE__ */ h("section", { className: "dlan-card dlan-card-address" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("addresses"))), urls.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noAddresses")) : /* @__PURE__ */ h("ul", { className: "dlan-addr-list" }, urls.map((entry) => /* @__PURE__ */ h("li", { key: entry.url, className: "dlan-addr-row" }, /* @__PURE__ */ h(QrCode, { url: entry.url, label: t("scanQr") + " " + entry.url }), /* @__PURE__ */ h("div", { className: "dlan-addr-main" }, /* @__PURE__ */ h("span", { className: "dlan-addr-text", title: entry.url }, entry.url), /* @__PURE__ */ h("div", { className: "dlan-addr-actions" }, /* @__PURE__ */ h(
@@ -1713,6 +1776,7 @@ function LanApp(props) {
     copiedUrl,
     remotePendingAction,
     remoteError,
+    remotePassword,
     bodyRef,
     status,
     statusLabel,
@@ -1729,8 +1793,6 @@ function LanApp(props) {
     retryAll,
     runAction,
     toggleRemote,
-    respondRemoteRequest,
-    denyRemoteRequest,
     stopRemote,
     copyAddress,
     openChat,
@@ -1831,9 +1893,8 @@ function LanApp(props) {
           remote,
           remoteError,
           remotePendingAction,
+          remotePassword,
           toggleRemote,
-          respondRemoteRequest,
-          denyRemoteRequest,
           stopRemote,
           urls,
           clients,

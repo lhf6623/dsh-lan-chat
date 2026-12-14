@@ -22,12 +22,6 @@ export interface LogEntry {
   message: string
 }
 
-export interface RemotePending {
-  id: string
-  clientName: string
-  at: unknown
-}
-
 export interface RemoteSession {
   id: string
   clientName: string
@@ -56,11 +50,11 @@ export interface RemoteState {
   supported: boolean
   platform: string
   active: boolean
-  pending: RemotePending[]
   sessions: RemoteSession[]
   displays: RemoteDisplay[]
   permissions: RemotePermissions
   error: string
+  passwordSet: boolean
 }
 
 export interface ServiceSettings {
@@ -69,6 +63,7 @@ export interface ServiceSettings {
   autoStart: boolean
   maxClients: number | null
   remoteControl: boolean
+  remotePasswordSet: boolean
 }
 
 export interface SettingsForm {
@@ -99,4 +94,13 @@ export interface ServiceState {
 
 export interface ApiFailure extends Error {
   payload?: any
+}
+
+export interface RemotePasswordForm {
+  value: string
+  busy: boolean
+  note: string
+  error: string
+  setValue: (value: string) => void
+  save: () => void
 }

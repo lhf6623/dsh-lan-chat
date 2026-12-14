@@ -2,11 +2,11 @@
 // React subscribes to getSnapshot() via useSyncExternalStore; ScreenLoop/InputManager own heavy IO.
 import { apiGet, apiPost } from './net';
 import {
-  EMPTY_POLL_DELAY_MS, FATAL_STATUS_ERRORS, RETRY_MAX_MS, RETRY_BASE_MS, STATUS_POLL_MS,
+  EMPTY_POLL_DELAY_MS, RETRY_MAX_MS, RETRY_BASE_MS,
   describeRemoteError, normalizeDisplays, sessionFrom, sleep,
 } from './shared';
 import type {
-  IntroKind, RemoteConnection, RemoteDeps, RemoteDisplay, RemotePhase, RemoteRequest, RemoteSnapshot, RemoteSession,
+  IntroKind, RemoteConnection, RemoteDeps, RemoteDisplay, RemotePhase, RemoteSnapshot, RemoteSession,
 } from './shared';
 import { ScreenLoop } from './screen';
 import { InputManager } from './input';
@@ -17,20 +17,17 @@ export class RemoteController {
   phase: RemotePhase = 'closed';
   introKind: IntroKind = 'idle';
   enabled = true;
-  request: RemoteRequest | null = null;
   session: RemoteSession | null = null;
   error = '';
   connection: RemoteConnection = { kind: 'connecting', text: '正在连接画面…' };
   displays: RemoteDisplay[] = [];
   displayBusy = false;
   pendingDisplayId = '';
-  waitingBusy = false;
   leaving = false;
   closing = false;
   closeAfterLeave = false;
   screenErrorShown = false;
   generation = 0;
-  private statusTimer: number | null = null;
   private requestPromise: Promise<any> | null = null;
   private loadStatusSeq = 0;
   private autoResumeChecked = false;
@@ -57,14 +54,12 @@ export class RemoteController {
       phase: this.phase,
       introKind: this.introKind,
       enabled: this.enabled,
-      request: this.request,
       session: this.session,
       error: this.error,
       connection: this.connection,
       displays: this.displays,
       displayBusy: this.displayBusy,
       pendingDisplayId: this.pendingDisplayId,
-      waitingBusy: this.waitingBusy,
       leaving: this.leaving,
       hasFrame: this.screen.hasFrame,
     };
@@ -119,76 +114,28 @@ export class RemoteController {
   }
   // ---------- status / request flow ----------
 
-  private clearWaitingTimer(): void {
-    if (this.statusTimer) { window.clearTimeout(this.statusTimer); this.statusTimer = null; }
-  }
-  private scheduleStatusPoll(delay?: number): void {
-    this.clearWaitingTimer();
-    if (this.phase !== 'waiting' || !this.isOpen()) return;
-    this.statusTimer = window.setTimeout(() => { void this.pollWaiting(); }, typeof delay === 'number' ? delay : STATUS_POLL_MS);
-  }
-
-  private async pollWaiting(): Promise<void> {
-    this.statusTimer = null;
-    if (this.phase !== 'waiting' || !this.isOpen()) return;
-    const gen = this.generation;
-    try {
-      const payload = await apiGet('/status');
-      if (gen !== this.generation || this.phase !== 'waiting' || !this.isOpen()) return;
-      this.applyStatus(payload, { fromWaiting: true });
-    } catch (error) {
-      if (gen !== this.generation || this.phase !== 'waiting' || !this.isOpen()) return;
-      const code = error && (error as { code?: string }).code;
-      if (code === 'remote-disabled' || code === 'remote-unsupported') {
-        this.clearWaitingTimer();
-        this.phase = 'intro';
-        this.introKind = code === 'remote-unsupported' ? 'unsupported' : 'disabled';
-        this.error = '';
-        this.emit();
-        return;
-      }
-      if (code === 'remote-self') {
-        this.clearWaitingTimer();
-        this.phase = 'intro'; this.introKind = 'host'; this.error = ''; this.emit();
-        return;
-      }
-      if (typeof code === 'string' && code && FATAL_STATUS_ERRORS.has(code)) {
-        this.clearWaitingTimer();
-        this.phase = 'intro';
-        this.introKind = 'error';
-        this.setError(describeRemoteError(error));
-        return;
-      }
-      this.error = '网络中断，正在重试…';
-      this.emit();
-      this.scheduleStatusPoll(1500);
-    }
-  }
-  private applyStatus(payload: any, opts: { fromWaiting?: boolean } = {}): void {
+  private applyStatus(payload: any): void {
     const data = payload && typeof payload === 'object' ? payload : {};
     if (Array.isArray(data.displays)) this.displays = normalizeDisplays(data.displays);
     const enabled = data.enabled === true;
-    const request = data.request && typeof data.request === 'object' ? data.request : null;
     const sess = data.session && typeof data.session === 'object' ? data.session : null;
     this.enabled = enabled;
-    this.request = request;
-    this.clearWaitingTimer();
     if (data.host === true) {
       // 浏览器就运行在 Hub 主机上：不能让屏幕捕获/画布显示自己的镜像循环。
-      this.request = null; this.session = null;
+      this.session = null;
       this.phase = 'intro'; this.introKind = 'host'; this.error = ''; this.emit(); return;
     }
     if (sess) { this.startSession(sess); return; }
     if (!enabled) {
       this.phase = 'intro'; this.introKind = 'disabled'; this.error = ''; this.emit(); return;
     }
-    if (request) {
-      this.phase = 'waiting'; this.waitingBusy = false; this.error = ''; this.emit();
-      this.scheduleStatusPoll(STATUS_POLL_MS);
-      return;
+    if (data.passwordSet === false) {
+      this.phase = 'intro'; this.introKind = 'no-password'; this.error = ''; this.emit(); return;
+    }
+    if (data.busy === true) {
+      this.phase = 'intro'; this.introKind = 'busy'; this.error = ''; this.emit(); return;
     }
     this.phase = 'intro'; this.introKind = 'idle';
-    if (opts.fromWaiting) this.error = '这次申请没有获得同意，可以重新申请。';
     this.emit();
   }
 
@@ -202,8 +149,6 @@ export class RemoteController {
       this.applyStatus(payload);
     } catch (error) {
       if (seq !== this.loadStatusSeq || gen !== this.generation || !this.isOpen()) return;
-      if (this.phase === 'waiting') return;
-      this.clearWaitingTimer();
       const code = error && (error as { code?: string }).code;
       this.phase = 'intro';
       if (code === 'remote-disabled') { this.introKind = 'disabled'; this.error = ''; }
@@ -218,16 +163,13 @@ export class RemoteController {
     this.generation += 1;
     this.phase = 'loading';
     this.introKind = 'loading';
-    this.request = null;
     this.session = null;
     this.error = '';
     this.leaving = false;
-    this.waitingBusy = false;
     this.closeAfterLeave = false;
     this.requestPromise = null;
     this.closing = false;
     this.screenErrorShown = false;
-    this.clearWaitingTimer();
     this.screen.stop();
     this.input.clearInputQueue();
     this.input.resetInputState();
@@ -238,26 +180,23 @@ export class RemoteController {
   }
 
   async recheck(): Promise<void> {
-    if (this.phase === 'loading' || this.phase === 'requesting' || this.phase === 'waiting' || this.phase === 'session') return;
+    if (this.phase === 'loading' || this.phase === 'requesting' || this.phase === 'session') return;
     this.phase = 'loading'; this.introKind = 'loading'; this.error = ''; this.emit();
     await this.loadStatus();
   }
-  async requestControl(): Promise<void> {
+  async requestControl(password: string): Promise<void> {
     if (this.phase !== 'intro' || this.introKind !== 'idle') return;
+    const secret = String(password ?? '');
+    if (!secret) { this.setError('请输入控制密码'); return; }
     this.phase = 'requesting'; this.error = ''; this.emit();
     const gen = this.generation;
-    const pending = apiPost('/request', {});
+    const pending = apiPost('/request', { password: secret });
     this.requestPromise = pending;
     try {
       const payload = await pending;
       if (this.requestPromise === pending) this.requestPromise = null;
       if (gen !== this.generation || !this.isOpen()) return;
       if (payload && payload.session) { this.startSession(payload.session); return; }
-      if (payload && payload.request) {
-        this.request = payload.request; this.phase = 'waiting'; this.waitingBusy = false; this.emit();
-        this.scheduleStatusPoll(STATUS_POLL_MS);
-        return;
-      }
       await this.loadStatus();
     } catch (error) {
       if (this.requestPromise === pending) this.requestPromise = null;
@@ -267,32 +206,19 @@ export class RemoteController {
       if (code === 'remote-disabled') { this.introKind = 'disabled'; this.error = ''; }
       else if (code === 'remote-unsupported') { this.introKind = 'unsupported'; this.error = ''; }
       else if (code === 'remote-self') { this.introKind = 'host'; this.error = ''; }
+      else if (code === 'remote-password-unset') { this.introKind = 'no-password'; this.error = ''; }
+      else if (code === 'remote-busy') { this.introKind = 'busy'; this.error = ''; }
       else { this.introKind = 'idle'; this.error = describeRemoteError(error); }
       this.emit();
     }
   }
 
-  async cancelRequest(): Promise<void> {
-    if (this.phase !== 'waiting' || this.waitingBusy) return;
-    this.waitingBusy = true; this.clearWaitingTimer(); this.emit();
-    const gen = this.generation;
-    try { await apiPost('/leave', {}); } catch (error) {
-      if (gen !== this.generation || !this.isOpen()) return;
-      this.waitingBusy = false;
-      if (this.phase === 'waiting') { this.setError(describeRemoteError(error)); this.scheduleStatusPoll(1200); }
-      return;
-    }
-    if (gen !== this.generation || !this.isOpen()) return;
-    this.waitingBusy = false; this.request = null; this.phase = 'intro'; this.introKind = 'idle'; this.error = ''; this.emit();
-  }
   // ---------- session lifecycle ----------
 
   startSession(sessionPayload: any): void {
-    this.clearWaitingTimer();
     this.screen.stop();
     this.input.clearInputQueue();
     this.input.resetInputState();
-    this.request = null;
     this.screenErrorShown = false;
     this.displayBusy = false;
     this.pendingDisplayId = '';
@@ -304,7 +230,6 @@ export class RemoteController {
     }
     this.phase = 'session';
     this.leaving = false;
-    this.waitingBusy = false;
     this.closeAfterLeave = false;
     this.error = '';
     this.screen.reset();
@@ -319,7 +244,6 @@ export class RemoteController {
     this.input.clearInputQueue();
     this.input.resetInputState();
     this.session = null;
-    this.request = null;
     this.leaving = false;
     this.phase = 'intro';
     this.introKind = 'idle';
@@ -409,7 +333,7 @@ export class RemoteController {
     this.leaving = false;
     if (failure) {
       if (failureCode === 'remote-not-active' || failureCode === 'remote-ended') {
-        this.session = null; this.request = null; this.phase = 'intro'; this.introKind = 'idle';
+        this.session = null; this.phase = 'intro'; this.introKind = 'idle';
         this.error = '远程会话已结束'; this.emit();
       } else {
         const previous = this.session;
@@ -423,7 +347,7 @@ export class RemoteController {
       }
       return;
     }
-    this.session = null; this.request = null; this.phase = 'intro'; this.introKind = 'idle';
+    this.session = null; this.phase = 'intro'; this.introKind = 'idle';
     this.screen.reset();
     this.connection = { kind: 'connecting', text: '正在连接画面…' };
     this.emit();
@@ -437,10 +361,8 @@ export class RemoteController {
     this.closing = true;
     const gen = this.generation;
     const active = this.phase === 'session';
-    const pending = this.phase === 'waiting' || this.phase === 'requesting';
-    if (!active && !pending) { this.finishCloseDialog(); return; }
-    this.clearWaitingTimer();
-    if (this.phase === 'waiting') { this.waitingBusy = true; this.emit(); }
+    const inFlight = this.phase === 'requesting';
+    if (!active && !inFlight) { this.finishCloseDialog(); return; }
     if (active) {
       this.input.releaseAll();
       await this.input.waitQuiet(400);
@@ -460,7 +382,6 @@ export class RemoteController {
     this.finishCloseDialog();
   }
   finishCloseDialog(): void {
-    this.clearWaitingTimer();
     this.screen.stop();
     this.input.clearInputQueue();
     this.input.resetInputState();
@@ -470,9 +391,7 @@ export class RemoteController {
     this.screenErrorShown = false;
     this.phase = 'closed';
     this.session = null;
-    this.request = null;
     this.leaving = false;
-    this.waitingBusy = false;
     this.closeAfterLeave = false;
     this.error = '';
     this.displayBusy = false;

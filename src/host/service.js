@@ -95,10 +95,10 @@ export class HubService {
         supported: false,
         platform: process.platform,
         active: false,
-        pending: [],
         sessions: [],
         permissions: { screen: null, accessibility: null },
         error: '',
+        passwordSet: this.#hasRemotePassword(),
       },
       running: Boolean(this.#server?.running),
       starting: this.#starting,
@@ -116,7 +116,12 @@ export class HubService {
       maxClients: this.#settings.maxClients || 100,
       maxFileBytes: this.#settings.maxFileBytes,
       remoteControl: this.#settings.remoteControl === true,
+      remotePasswordSet: this.#hasRemotePassword(),
     }
+  }
+
+  #hasRemotePassword() {
+    return Boolean(this.#settings.remotePasswordHash && this.#settings.remotePasswordSalt)
   }
 
   applySettings(next) {
@@ -126,6 +131,7 @@ export class HubService {
       this.#server.setRoomName(next.roomName)
       this.#server.setMaxClients(next.maxClients)
       this.#server.setRemoteControlEnabled(next.remoteControl === true)
+      this.#server.setRemotePasswordCredentials(next.remotePasswordHash, next.remotePasswordSalt)
     }
     const restartRequired = Boolean(this.#server?.running) && previous.port !== next.port
     this.#statusSignature = ''
@@ -139,10 +145,10 @@ export class HubService {
       supported: false,
       platform: process.platform,
       active: false,
-      pending: [],
       sessions: [],
       permissions: { screen: null, accessibility: null },
       error: '',
+      passwordSet: this.#hasRemotePassword(),
     }
   }
 

@@ -1,6 +1,6 @@
 # 服务端模式（Hub + 浏览器）设计
 
-> 目标：一台常开机器装 DSH + 本插件，同事用浏览器打开地址就能聊天、传文件、在明确授权下远程控制这台电脑；聊天记录、文件和画面不落服务器盘。
+> 目标：一台常开机器装 DSH + 本插件，同事用浏览器打开地址就能聊天、传文件；主机启用控制密码后，输入该密码即可远程控制这台电脑；聊天记录、文件和画面不落服务器盘。
 
 ## 1. 总体架构
 
@@ -11,7 +11,7 @@
 HubServer（插件 Host 半边，0.0.0.0:<port>）
   ├─ /                 静态聊天页（frontend/ 的 React/TS 源码经 Vite 构建到 web/）
   ├─ /api/chat/*       加入、状态、发消息、SSE、WebRTC 信令
-  ├─ /api/chat/remote/* 远程控制：申请/状态/多屏切换/画面拉帧/键鼠输入/断开
+  ├─ /api/chat/remote/* 远程控制：状态/密码验证/多屏切换/画面拉帧/键鼠输入/断开
   ├─ UDP <port+1>      极简 STUN（仅 Binding 响应，帮两端拿真实 IP 候选）
   └─ 不写任何聊天/文件内容到磁盘
 
@@ -50,8 +50,7 @@ HubServer（插件 Host 半边，0.0.0.0:<port>）
 client  = { id, name, ip, joinedAt, lastSeen }
 message = { id, seq, at, kind: 'text', from: { id, name }, text }
 signal  = { id, from, to, data }   // 只在内存里路由，不保存
-remoteRequest = { id, clientId, clientName, at }  // 60 秒未处理自动过期
-remoteSession = { id, clientId, clientName, control, startedAt, lastSeenAt, displayId, displayLabel, seq, frame }
+remoteSession = { id, clientId, clientName, control: true, startedAt, lastSeenAt, displayId, displayLabel, seq, frame }  // 密码验证通过后直接领取；同一时刻仅一个
 display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚举自本机 NSScreen；nativeId 只留在 Host 内
 // 远程画面/输入只在内存；管理面状态不含 cookie、帧数据或输入内容。
 ```
@@ -73,12 +72,12 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 | POST | `/api/chat/send` | `{ text }`，返回 `{ ok, message }` |
 | GET | `/api/chat/events` | SSE：`ready` / `message` / `presence` / `signal` / `room` / `error`；`ready` 里含 `limits.maxFileBytes` |
 | POST | `/api/chat/signal` | `{ to, data }`，转给目标客户端；不保存 |
-| GET | `/api/chat/remote/status` | 自己的远程控制状态：`{ enabled, request, session, displays }`（按当前 client cookie；session 含 displayId/displays） |
-| POST | `/api/chat/remote/request` | 申请远程控制；返回 `{ request }`，已有自己的会话则返回 `{ session }` |
-| POST | `/api/chat/remote/leave` | 取消自己的待批准请求 / 断开自己的会话 |
-| POST | `/api/chat/remote/display` | `{ displayId }`，切换当前会话的显示器（观看/控制均可）；返回新 session 与 displays；非法 id 400 |
+| GET | `/api/chat/remote/status` | 自己的远程控制状态：`{ enabled, host, passwordSet, busy, session, displays }`（按当前 client cookie；只返回自己的 session；`busy` 表示已有人控制） |
+| POST | `/api/chat/remote/request` | `{ password }`；密码正确直接创建控制会话并返回 `{ session }`；未设 403 `remote-password-unset`、错误 403 `remote-password-wrong`、主机自身 403 `remote-self`、已有他人 409 `remote-busy`、连续失败 429 `remote-password-rate-limited` |
+| POST | `/api/chat/remote/leave` | 断开自己的控制会话 |
+| POST | `/api/chat/remote/display` | `{ displayId }`，切换当前控制会话的显示器；返回新 session 与 displays；非法 id 400 |
 | GET | `/api/chat/remote/screen?after=<seq>` | 长轮询下一张 JPEG（最多约 15 秒；有新帧 200，无新帧 204，响应头 `x-frame-display` 为屏 id）；无会话 403 |
-| POST | `/api/chat/remote/input` | `{ events: [...] }` 白名单键鼠/文字事件；只有 `control:true` 会话可用 |
+| POST | `/api/chat/remote/input` | `{ events: [...] }` 白名单键鼠/文字事件；只有当前控制会话可用 |
 
 ### 管理面（DSH 同源 `/api/lan/*`，只允许本机）
 | 方法 | 路径 | 说明 |
@@ -86,10 +85,10 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 | GET | `/api/lan/service` | `{ ok, service }`：running/port/urls/clients/logs |
 | POST | `/api/lan/service` | `{ action: 'start'|'stop'|'restart' }` |
 | GET | `/api/lan/settings` | 公开配置 |
-| POST | `/api/lan/settings` | `{ port, autoStart, roomName, maxClients, remoteControl }`（可只传要改的字段） |
+| POST | `/api/lan/settings` | `{ port, autoStart, roomName, maxClients, remoteControl, remotePassword? }`（可只传要改的字段）；`remotePassword` 只写，至少 8 位，响应 `settings.remotePasswordSet`；不回显密码或哈希 |
 | GET | `/api/lan/events` | SSE：service 状态和日志（`service.remote` 为远程控制状态） |
-| GET | `/api/lan/remote` | `{ ok, remote }`：enabled/supported/platform/pending/sessions/displays/permissions/error |
-| POST | `/api/lan/remote` | `{ action:'approve', requestId, control:boolean }` / `{ action:'deny', requestId }` / `{ action:'stop' }` |
+| GET | `/api/lan/remote` | `{ ok, remote }`：enabled/supported/platform/passwordSet/active/sessions/displays/permissions/error |
+| POST | `/api/lan/remote` | `{ action:'stop' }`（旧 approve/deny 待批准接口已移除） |
 
 ## 5. 安全边界
 - 管理面只在 DSH webServer 的同源路由上，靠 loopback fence；**不暴露到 LAN**。
@@ -99,7 +98,7 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 - 静态文件白名单；`textContent` 渲染；CSP `default-src 'self'`。
 - cookie：`HttpOnly`、`SameSite=Lax`、`Path=/`；名字只存内存。
 - 不记录消息正文和文件名到日志。
-- 远程控制：`remoteControl` 默认 false；开启只是允许申请，每次仍要本机管理面板批准；同一时刻一个会话；未批准拿不到帧也发不了输入；只有会话所属 client cookie 可通过；输入按白名单逐项解析并限速 2000 事件/秒；关闭开关、本机停止、观看端离开都会立刻撤销并释放按键；拉帧连接中止后 4 秒宽限内没有新的 `/screen` 或 `/status` 请求（页面刷新会重新拉帧）则撤销；空闲 45 秒也会撤销。
+- 远程控制：`remoteControl` 默认 false；控制密码至少 8 位，随机盐 + `scrypt` 派生值存入 `settings.json`（不回显、不写明文）；公开状态只带 `passwordSet`。密码验证用 `timingSafeEqual`；同一来源地址 60 秒内累计 5 次错误后短暂返回 429。正确密码直接 `claim` 一个控制会话（没有待批准流程）；同一时刻只允许一个会话，第二人即使密码正确也 409 `remote-busy`。只有会话所属 client cookie 可通过；输入按白名单逐项解析并限速 2000 事件/秒；关闭开关、本机停止、观看端离开都会立刻撤销并释放按键；拉帧连接中止后 4 秒宽限内没有新的 `/screen` 或 `/status` 请求（页面刷新会重新拉帧）则撤销；空闲 45 秒也会撤销。
 - 远程控制与聊天同用局域网 HTTP，**没有传输加密**；只适合可信局域网。不要跨不可信网络/公网转发；HTTPS 仍是后续事项。
 
 ## 6. WebRTC 文件传输流程
@@ -120,12 +119,12 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 直连只自动重试一次，重试仍失败就走内存中转（服务器会短暂经手文件字节）。
 
 ## 7. 远程控制流程（macOS MVP）
-1. 管理员在 DSH 面板打开「远程控制 · 本机（macOS）」→「允许远程控制请求」。这个开关默认关闭，且只表示允许申请，不批准任何会话。
-2. 已进入聊天页的浏览器点「远程控制」→ 申请；管理面通过 SSE 收到待批准项（浏览器端名称 + 时间）。
-3. 管理员在本机面板点「允许控制」「仅观看」或「拒绝」。批准会生成随机会话；一次只能有一个活动会话。待批准 60 秒过期。
+1. 管理员在 DSH 面板打开「远程控制 · 本机（macOS）」→「允许远程控制」，并在同一卡片设置至少 8 位的控制密码（只写；面板只显示已设置/未设置）。这个开关默认关闭。
+2. 已进入聊天页的浏览器点「远程控制」→ 读取状态：主机自己的浏览器直接显示「当前浏览器就在主机上」；已有人在控制则显示占用；未设置密码则提示去 DSH 设置。其余情况出现控制密码输入框。
+3. 访客输入控制密码 → Hub 校验（`scrypt` + 常数时间比较，失败次数限速）→ 正确就直接 `claim` 随机控制会话；同一时刻只允许一个会话，第二个观看者即使密码也正确会得到 409 `remote-busy`。无需本机再点确认。
 4. 观看端按 `after=seq` 长轮询画面；Host 采集会话当前 displayId 对应的显示器（默认主屏，`screencapture -D`）、缩放为约 1280 宽 JPEG（质量 45，约 2–4 fps），内存只留最新帧。观看端通过 `POST /api/chat/remote/display` 切屏：Host 清掉旧屏帧继续采新屏，切换前在途的旧屏帧丢弃；旧帧响应带 `x-frame-display` 供前端二次校验。
-5. `control` 为 true 时，观看端把 pointer/wheel/key/text 事件按白名单提交；鼠标/滚轮坐标按当前显示器的 CG 坐标范围（bounds）映射；Hub 限速后交给持久 Swift 助手，用 CoreGraphics 的 `CGEvent` 注入。停止/切换屏幕时释放仍按下的键鼠。
-6. 管理员点停止、关闭开关、观看端点断开 → 会话立即撤销；页面刷新导致拉帧长轮询中止时留 4 秒宽限，新页面重新拉帧或查状态即可保留同一会话，宽限内没有新请求才撤销；45 秒没有拉帧或输入也会空闲撤销。等待中的长轮询返回 `remote-not-active`。
+5. 观看端把 pointer/wheel/key/text 事件按白名单提交；鼠标/滚轮坐标按当前显示器的 CG 坐标范围（bounds）映射；Hub 限速后交给持久 Swift 助手，用 CoreGraphics 的 `CGEvent` 注入。停止/切换屏幕时释放仍按下的键鼠。
+6. 管理员点停止、关闭开关、观看端点断开 → 会话立即撤销；页面刷新导致拉帧长轮询中止时留 4 秒宽限，新页面重新拉帧或查状态即可保留同一会话，宽限内没有新请求才撤销；45 秒没有拉帧或输入也会空闲撤销。控制者断开后，排队之外的其他观看者可重新检查状态并输入密码接管。
 7. 首次需要在系统设置里给 DeepSeek Harness 授权「屏幕录制」与「辅助功能」；面板显示两项权限与最近错误。Swift 助手按源码哈希编译到系统临时目录，不写用户数据目录。
 
 边界：macOS 可枚举并切换多块显示器（每会话同一时刻显示一块；默认主屏），不做跨屏拼接/镜像；逐帧 JPEG，不是视频编码；不传音频、不做剪贴板/文件互传；不提供浏览器采集屏幕。其他系统/其他电脑作为被控端需要另外的轻量 agent，本期不做。
@@ -134,7 +133,7 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 - 顶部会话 View 标签：对话 / 轨迹 / 统计 之后的「局域网聊天服务」标签；不再注册右下角悬浮胶囊。
 - “服务”页：运行状态、端口、访问地址（复制/打开）、启动/停止/重启、在线客户端、最近日志。
  - “服务”页的访问地址带二维码，方便手机扫码；另有复制/打开按钮。
-- “服务”页有「远程控制 · 本机（macOS）」卡片：允许远程控制请求开关、屏幕录制/辅助功能权限状态、待批准请求（允许控制/仅观看/拒绝）、进行中会话（含所在屏幕名称）与停止按钮。
+- “服务”页有「远程控制 · 本机（macOS）」卡片：允许远程控制开关、控制密码设置（已设置/未设置 + 密码框 + 保存反馈）、屏幕录制/辅助功能权限状态、进行中会话（含所在屏幕名称）与停止按钮。
 - “设置”页：端口、房间名、自动启动、最大客户端数；改端口后提示重启。
 - 不显示聊天内容。
 
@@ -145,8 +144,9 @@ display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚
 | M2 | WebRTC 文件直传（单人/群发在线） | 两台浏览器传文件，进度/完成/拒绝/取消正常 | ✅ |
 | M3 | 群发文件、重连、日志、文档 | 多人同时接收；断线重连；使用说明 | ✅（口令待做） |
 | M4 | 文件直连修复：Hub 自带 STUN、自动重试一次、内存中转兜底 | 手机↔电脑文件可传，P2P 失败可回退；不落盘 | ✅ |
-| M5 | 远程控制 MVP：Hub 所在 macOS，键鼠控制 + 仅观看 | 每次本机批准；未批准无帧无输入；可随时停止；画面/输入不落盘 | ✅ |
-| M6 | 多显示器切换（枚举 NSScreen，按屏采集/映射坐标） | 双屏真实 1280×831↔1280×540 切屏；外接屏鼠标命中中心；刷新保持屏选择；仅观看也可切 | ✅ |
+| M5 | 远程控制 MVP：Hub 所在 macOS，键鼠控制 | 主机设置控制密码后，输入正确密码直接控制；同一时刻仅一个会话；可随时停止；画面/输入不落盘（M12 改为密码授权，取消逐次批准） | ✅ |
+| M6 | 多显示器切换（枚举 NSScreen，按屏采集/映射坐标） | 双屏真实 1280×831↔1280×540 切屏；外接屏鼠标命中中心；刷新保持屏选择；控制会话可切屏 | ✅ |
+| M12 | 控制密码授权 + 单一控制者 | 加盐 scrypt 哈希、只写；错误密码拒绝并限速；正确密码直接控制；第二人 409 `remote-busy`；无待批准流程 | ✅ |
 
 ## 10. 已知限制
 - 服务器机必须常开且 DSH 运行；后续可加独立 `bin/hub.mjs`。

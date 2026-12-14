@@ -46,10 +46,6 @@ function makeProvider() {
   return { provider, state }
 }
 
-function expectCode(fn, code) {
-  assert.throws(fn, (error) => error?.code === code, `expected ${code}`)
-}
-
 let failures = 0
 async function check(label, fn) {
   try {
@@ -66,15 +62,14 @@ await check('默认关闭：拒绝请求，状态为未开启', async () => {
   const manager = new RemoteControlManager({ provider })
   try {
     assert.equal(manager.state().enabled, false)
-    expectCode(() => manager.request('viewer-a', '小王'), 'remote-disabled')
-    assert.equal(manager.state().pending.length, 0)
+    await assert.rejects(() => manager.claim('viewer-a', '小王'), (error) => error?.code === 'remote-disabled')
     assert.equal(manager.state().sessions.length, 0)
   } finally {
     await manager.close()
   }
 })
 
-await check('开启后探测权限；请求→本机批准→收到画面→键鼠输入', async () => {
+await check('开启后探测权限；密码验证通过直接控制→收到画面→键鼠输入', async () => {
   const { provider, state } = makeProvider()
   const manager = new RemoteControlManager({ provider, captureIntervalMs: 10, onChange: () => {} })
   try {
@@ -84,15 +79,12 @@ await check('开启后探测权限；请求→本机批准→收到画面→键�
     assert.equal(probed.permissions.accessibility, true)
     assert.equal(probed.displays.length, 2)
     assert.equal(probed.displays[0].primary, true)
-    const requested = manager.request('viewer-a', '小王')
-    assert.ok(requested.request.id)
-    assert.equal(manager.state().pending.length, 1)
-    assert.equal(manager.state().pending[0].clientName, '小王')
-    assert.equal(manager.viewerStatus('viewer-a').request.id, requested.request.id)
-    assert.equal(manager.viewerStatus('viewer-b').request, null)
-    assert.equal(manager.state().active, false)
-    await manager.approve(requested.request.id, { control: true })
+    const claimed = await manager.claim('viewer-a', '小王')
+    assert.ok(claimed.session.id)
+    assert.equal(claimed.session.control, true)
     assert.equal(manager.state().active, true)
+    assert.equal(manager.viewerStatus('viewer-b').session, null)
+    assert.equal(manager.viewerStatus('viewer-b').busy, true)
     assert.equal(manager.state().sessions[0].control, true)
     assert.equal(manager.state().sessions[0].displayId, '1')
     assert.equal(manager.viewerStatus('viewer-a').session.control, true)
@@ -143,9 +135,8 @@ await check('多显示器：默认主屏，切换后丢弃旧屏帧并按新屏 
     manager.setEnabled(true)
     const probed = await manager.probePermissions()
     assert.deepEqual(probed.displays.map((display) => display.label), ['内置屏', '外接屏'])
-    const requested = manager.request('viewer-a', '小王')
-    const approved = await manager.approve(requested.request.id, { control: true })
-    assert.equal(approved.sessions[0].displayId, '1')
+    const claimed = await manager.claim('viewer-a', '小王')
+    assert.equal(claimed.session.displayId, '1')
     const first = await manager.waitFrame('viewer-a', 0, { timeoutMs: 1000 })
     assert.equal(first.displayId, '1')
     assert.equal(first.width, 320)
@@ -172,20 +163,16 @@ await check('多显示器：默认主屏，切换后丢弃旧屏帧并按新屏 
     await manager.close()
   }
 })
-await check('仅观看不能注入；拒绝申请后清空', async () => {
-  const { provider, state } = makeProvider()
+await check('同一客户端重复 claim 复用现有会话', async () => {
+  const { provider } = makeProvider()
   const manager = new RemoteControlManager({ provider, captureIntervalMs: 20 })
   try {
     manager.setEnabled(true)
-    const denied = manager.request('viewer-a', '小王')
-    manager.deny(denied.request.id)
-    assert.equal(manager.state().pending.length, 0)
-    assert.equal(manager.viewerStatus('viewer-a').request, null)
-    const req = manager.request('viewer-a', '小王')
-    await manager.approve(req.request.id, { control: false })
-    assert.equal(manager.state().sessions[0].control, false)
-    await assert.rejects(() => manager.input('viewer-a', [{ t: 'm', x: 0.1, y: 0.1 }]), (error) => error.code === 'control-not-allowed')
-    assert.equal(state.injectors.length, 0, '仅观看不应启动键鼠注入器')
+    const first = await manager.claim('viewer-a', '小王')
+    assert.equal(manager.state().active, true)
+    const again = await manager.claim('viewer-a', '小王')
+    assert.equal(again.session.id, first.session.id)
+    assert.equal(manager.state().sessions.length, 1)
     const frame = await manager.waitFrame('viewer-a', 0, { timeoutMs: 1000 })
     assert.ok(frame.frame)
     manager.leave('viewer-a')
@@ -195,39 +182,57 @@ await check('仅观看不能注入；拒绝申请后清空', async () => {
   }
 })
 
-await check('单会话限制；第二个请求会被拒绝', async () => {
+await check('单会话限制；第二个人不能接管', async () => {
   const { provider } = makeProvider()
   const manager = new RemoteControlManager({ provider, captureIntervalMs: 20 })
   try {
     manager.setEnabled(true)
-    const first = manager.request('viewer-a', '小王')
-    await manager.approve(first.request.id, { control: true })
-    expectCode(() => manager.request('viewer-b', '小李'), 'remote-busy')
-    const same = manager.request('viewer-a', '小王')
-    assert.ok(same.session)
+    const first = await manager.claim('viewer-a', '小王')
+    await assert.rejects(() => manager.claim('viewer-b', '小李'), (error) => error?.code === 'remote-busy')
+    assert.equal(manager.state().sessions.length, 1)
+    assert.equal(manager.state().sessions[0].id, first.session.id)
+    const same = await manager.claim('viewer-a', '小王')
+    assert.equal(same.session.id, first.session.id)
     manager.setEnabled(false)
     assert.equal(manager.state().enabled, false)
     assert.equal(manager.state().active, false)
-    assert.equal(manager.state().pending.length, 0)
-    expectCode(() => manager.request('viewer-b', '小李'), 'remote-disabled')
+    await assert.rejects(() => manager.claim('viewer-b', '小李'), (error) => error?.code === 'remote-disabled')
   } finally {
     await manager.close()
   }
 })
 
-await check('待批准超时与观看端空闲超时会自动结束', async () => {
+await check('并发 claim 只会有一个成功，不会出现两个控制者', async () => {
   const { provider } = makeProvider()
-  const manager = new RemoteControlManager({ provider, captureIntervalMs: 20, pendingTtlMs: 30, idleMs: 40, sweepIntervalMs: 10 })
+  const manager = new RemoteControlManager({ provider, captureIntervalMs: 20 })
   try {
     manager.setEnabled(true)
-    manager.request('viewer-a', '小王')
-    await sleep(80)
-    assert.equal(manager.state().pending.length, 0)
-    const req = manager.request('viewer-b', '小李')
-    await manager.approve(req.request.id, { control: true })
+    const results = await Promise.allSettled([
+      manager.claim('viewer-a', '小王'),
+      manager.claim('viewer-b', '小李'),
+    ])
+    const ok = results.filter((result) => result.status === 'fulfilled')
+    const failed = results.filter((result) => result.status === 'rejected')
+    assert.equal(ok.length, 1)
+    assert.equal(failed.length, 1)
+    assert.equal(failed[0].reason?.code, 'remote-busy')
+    assert.equal(manager.state().sessions.length, 1)
+  } finally {
+    await manager.close()
+  }
+})
+
+await check('观看端空闲超时结束，之后另一人可以接管', async () => {
+  const { provider } = makeProvider()
+  const manager = new RemoteControlManager({ provider, captureIntervalMs: 20, idleMs: 40, sweepIntervalMs: 10 })
+  try {
+    manager.setEnabled(true)
+    await manager.claim('viewer-a', '小王')
     assert.equal(manager.state().active, true)
     await sleep(120)
     assert.equal(manager.state().active, false)
+    const next = await manager.claim('viewer-b', '小李')
+    assert.equal(next.session.control, true)
   } finally {
     await manager.close()
   }
@@ -260,8 +265,7 @@ await check('采集失败会返回 capture-failed，恢复后继续出帧', asyn
   const manager = new RemoteControlManager({ provider, captureIntervalMs: 15 })
   try {
     manager.setEnabled(true)
-    const req = manager.request('viewer-a', '小王')
-    await manager.approve(req.request.id, { control: true })
+    await manager.claim('viewer-a', '小王')
     const failed = await manager.waitFrame('viewer-a', 0, { timeoutMs: 500 })
     assert.equal(failed.error, 'capture-failed')
     assert.match(manager.state().error, /屏幕采集失败/)

@@ -1,23 +1,20 @@
 // Shared remote-control wire types, error text and pure helpers.
-export type RemotePhase = 'closed' | 'loading' | 'intro' | 'requesting' | 'waiting' | 'session';
-export type IntroKind = 'loading' | 'idle' | 'disabled' | 'unsupported' | 'error' | 'host';
+export type RemotePhase = 'closed' | 'loading' | 'intro' | 'requesting' | 'session';
+export type IntroKind = 'loading' | 'idle' | 'disabled' | 'unsupported' | 'error' | 'host' | 'busy' | 'no-password';
 
 export interface RemoteDisplay { id: string; label: string; width: number; height: number; primary: boolean }
 export interface RemoteSession { id: string; control: boolean; startedAt?: unknown; displayId: string }
-export interface RemoteRequest { id?: string; [key: string]: unknown }
 export interface RemoteConnection { kind: 'connecting' | 'online' | 'retrying'; text: string }
 export interface RemoteSnapshot {
   phase: RemotePhase;
   introKind: IntroKind;
   enabled: boolean;
-  request: RemoteRequest | null;
   session: RemoteSession | null;
   error: string;
   connection: RemoteConnection;
   displays: RemoteDisplay[];
   displayBusy: boolean;
   pendingDisplayId: string;
-  waitingBusy: boolean;
   leaving: boolean;
   hasFrame: boolean;
 }
@@ -26,7 +23,6 @@ export interface RemoteDeps {
   notify?: (message: string, kind?: string) => void;
 }
 
-export const STATUS_POLL_MS = 1000;
 export const EMPTY_POLL_DELAY_MS = 60;
 export const RETRY_BASE_MS = 600;
 export const RETRY_MAX_MS = 5000;
@@ -35,7 +31,11 @@ export const ERROR_TEXT: Record<string, string> = {
   'remote-disabled': '电脑未开启远程控制',
   'remote-unsupported': '当前系统不支持远程控制',
   'remote-self': '当前浏览器就在主机上，不能控制这台电脑',
-  'remote-busy': '已有远程控制会话或请求',
+  'remote-busy': '已经有人在控制这台电脑，请等对方断开后再试',
+  'remote-password-unset': '主机还没有设置控制密码',
+  'remote-password-required': '请输入控制密码',
+  'remote-password-wrong': '控制密码不正确，请重新输入',
+  'remote-password-rate-limited': '密码错误次数过多，请稍后再试',
   'too-many-requests': '请求过多，请稍后再试',
   'remote-not-active': '远程会话已结束',
   'remote-ended': '远程会话已结束',
@@ -56,9 +56,6 @@ export const NON_TERMINAL_SCREEN_ERRORS = new Set([
 ]);
 export const TERMINAL_INPUT_ERRORS = new Set([
   'remote-not-active', 'remote-ended', 'remote-disabled', 'remote-unsupported', 'remote-self', 'forbidden', 'not-joined', 'not-found', 'method-not-allowed',
-]);
-export const FATAL_STATUS_ERRORS = new Set([
-  'remote-disabled', 'remote-unsupported', 'forbidden', 'not-joined', 'not-found', 'method-not-allowed',
 ]);
 
 export function describeRemoteError(error: unknown): string {

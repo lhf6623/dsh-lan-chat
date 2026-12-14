@@ -1,4 +1,4 @@
-/* Remote control approval and permission groups. */
+/* Remote control password and permission groups. */
 .dlan-remote-has-session { border-color: color-mix(in srgb, var(--dlan-accent) 42%, var(--dlan-border)); }
 .dlan-remote .dlan-card-head { margin-bottom: 12px; }
 .dlan-remote > .dlan-switch-row { margin-bottom: 12px; }
@@ -47,3 +47,10 @@
 .dlan-remote-session-time { flex: 1 1 100%; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.5; }
 .dlan-pill.dlan-remote-mode[data-mode="control"] { background: var(--dlan-accent); color: #fff; }
 .dlan-pill.dlan-remote-mode[data-mode="view"] { background: var(--dsw-alias-bg-overlay); color: var(--dlan-text); }
+
+.dlan-remote-password-form .dlan-field { margin-bottom: 0; }
+.dlan-remote-password-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dlan-remote-password-row .dlan-input { flex: 1 1 160px; min-width: 0; }
+.dlan-remote-password-row .dlan-btn { flex: 0 0 auto; height: 40px; }
+.dlan-remote-password-form .dlan-save-note,
+.dlan-remote-password-form .dlan-save-error { margin: 8px 0 0; }

@@ -21,6 +21,7 @@ import {
   sseSend,
 } from './src/host/http.js'
 import { HEARTBEAT_MS } from './src/host/constants.js'
+import { hashRemotePassword, validateRemotePassword } from './src/host/remote-password.js'
 
 const ADMIN_PREFIX = '/api/lan'
 
@@ -193,6 +194,16 @@ async function handleAdmin({ service, dir, config, fence, req, res, getSettings,
       }
       patch.remoteControl = body.remoteControl
     }
+    if (body.remotePassword !== undefined) {
+      const issue = validateRemotePassword(body.remotePassword)
+      if (issue) {
+        sendJson(res, 400, { ok: false, error: issue })
+        return
+      }
+      const hashed = hashRemotePassword(body.remotePassword)
+      patch.remotePasswordHash = hashed.hash
+      patch.remotePasswordSalt = hashed.salt
+    }
     saveSettings(patch, dir)
     const next = loadSettings(config, dir)
     setSettings(next)
@@ -255,5 +266,6 @@ export function describeSettings(settings) {
     maxClients: settings.maxClients,
     maxFileBytes: settings.maxFileBytes,
     remoteControl: settings.remoteControl === true,
+    remotePasswordSet: Boolean(settings.remotePasswordHash && settings.remotePasswordSalt),
   }
 }

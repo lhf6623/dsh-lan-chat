@@ -98,7 +98,7 @@ try {
     if (body.service.running) throw new Error('should be stopped')
     if (body.service.roomName !== 'Admin Test') throw new Error(`roomName ${body.service.roomName}`)
     if (body.service.remote?.enabled !== false) throw new Error('remote should default off')
-    if (body.service.remote?.pending?.length !== 0) throw new Error('remote pending should be empty')
+    if (body.service.remote?.passwordSet !== false) throw new Error('password should start unset')
   })
 
   await check('POST start 能启动服务', async () => {
@@ -139,59 +139,87 @@ try {
     if (!body.service.running) throw new Error('not running after restart')
   })
 
-  await check('远程控制可在管理面开启，默认仍需逐次批准', async () => {
+  const adminRemotePassword = 'harness-control-4321'
+  await check('远程控制可开启并设置控制密码：只存哈希，不存明文', async () => {
     const before = await json('/api/lan/remote')
     if (before.body.remote.enabled !== false) throw new Error('should start disabled')
-    const { status, body } = await json('/api/lan/settings', {
+    if (before.body.remote.passwordSet !== false) throw new Error('password should start unset')
+    const enabled = await json('/api/lan/settings', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: base },
       body: JSON.stringify({ remoteControl: true }),
     })
-    if (status !== 200 || !body.ok) throw new Error('enable failed')
-    if (body.settings.remoteControl !== true) throw new Error('settings did not persist remoteControl')
-    if (body.service.remote.enabled !== true) throw new Error('remote not enabled in live service')
-    if (body.service.remote.pending.length !== 0) throw new Error('enabling must not auto-approve')
-  })
-
-  await check('浏览器申请后，管理面批准/停止远程控制走真实 Hub 端口', async () => {
-    const service = await json('/api/lan/service')
-    const hubPort = service.body.service.port
-    const hubBase = `http://127.0.0.1:${hubPort}`
-    const joined = await fetch(`${hubBase}/api/chat/join`, {
-      method: 'POST',
-      headers: { origin: hubBase, 'content-type': 'application/json' },
-      body: JSON.stringify({ name: '远程观看端' }),
-    })
-    if (!joined.ok) throw new Error(`join hub HTTP ${joined.status}`)
-    const cookie = (joined.headers.get('set-cookie') ?? '').split(';')[0]
-    const requested = await fetch(`${hubBase}/api/chat/remote/request`, {
-      method: 'POST',
-      headers: { origin: hubBase, cookie, 'content-type': 'application/json' },
-      body: '{}',
-    })
-    const requestBody = await requested.json()
-    if (requested.status !== 200 || !requestBody.request?.id) throw new Error('request failed')
-    const pending = await json('/api/lan/remote')
-    if (pending.body.remote.pending.length !== 1) throw new Error('pending not visible in admin api')
-    if (pending.body.remote.pending[0].clientName !== '远程观看端') throw new Error('pending name mismatch')
-    const approved = await json('/api/lan/remote', {
+    if (enabled.status !== 200 || !enabled.body.ok) throw new Error('enable failed')
+    if (enabled.body.settings.remoteControl !== true) throw new Error('settings did not persist remoteControl')
+    if (enabled.body.service.remote.enabled !== true) throw new Error('remote not enabled in live service')
+    if (enabled.body.settings.remotePasswordSet !== false) throw new Error('password set before it was configured')
+    const saved = await json('/api/lan/settings', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: base },
-      body: JSON.stringify({ action: 'approve', requestId: requestBody.request.id, control: true }),
+      body: JSON.stringify({ remotePassword: adminRemotePassword }),
     })
-    if (approved.status !== 200 || approved.body.remote.sessions.length !== 1) throw new Error('approve failed')
-    if (approved.body.remote.displays.length !== 2) throw new Error('multi-display list not exposed')
-    if (approved.body.remote.sessions[0].displayId !== '1') throw new Error('default display is not main')
-    const frame = await fetch(`${hubBase}/api/chat/remote/screen?after=0`, { headers: { origin: hubBase, cookie } })
-    if (frame.status !== 200 || frame.headers.get('content-type') !== 'image/jpeg') throw new Error(`frame HTTP ${frame.status}`)
+    if (saved.status !== 200 || !saved.body.ok) throw new Error('save password failed')
+    if (saved.body.settings.remotePasswordSet !== true) throw new Error('passwordSet missing from public settings')
+    if (saved.body.service.remote.passwordSet !== true) throw new Error('live remote state did not get passwordSet')
+    const raw = fs.readFileSync(path.join(tempHome, 'lan', 'settings.json'), 'utf8')
+    if (raw.includes(adminRemotePassword)) throw new Error('plaintext password persisted to settings.json')
+    if (!raw.includes('remotePasswordHash') || !raw.includes('remotePasswordSalt')) throw new Error('password hash not persisted')
+    const short = await json('/api/lan/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ remotePassword: '123' }),
+    })
+    if (short.status !== 400 || short.body.error !== 'remote-password-short') throw new Error('short password should be rejected')
+    // 校验失败不得破坏已保存的密码。
+    if ((await json('/api/lan/remote')).body.remote.passwordSet !== true) throw new Error('password lost after rejected update')
+  })
+
+  await check('浏览器输入密码后直接控制；同一时间只允许一个人，管理面可停止', async () => {
+    const service = await json('/api/lan/service')
+    const hubPort = service.body.service.port
+    const hubBase = 'http://127.0.0.1:' + hubPort
+    async function joinViewer(name) {
+      const joined = await fetch(hubBase + '/api/chat/join', {
+        method: 'POST',
+        headers: { origin: hubBase, 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      })
+      if (!joined.ok) throw new Error('join hub HTTP ' + joined.status)
+      const cookie = (joined.headers.get('set-cookie') ?? '').split(';')[0]
+      return cookie
+    }
+    async function askRemote(cookie, password) {
+      const res = await fetch(hubBase + '/api/chat/remote/request', {
+        method: 'POST',
+        headers: { origin: hubBase, cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      return { status: res.status, body: await res.json() }
+    }
+    const cookie = await joinViewer('远程观看端')
+    const wrong = await askRemote(cookie, 'definitely-wrong-pass')
+    if (wrong.status !== 403 || wrong.body.error !== 'remote-password-wrong') throw new Error('wrong password was not rejected')
+    if ((await json('/api/lan/remote')).body.remote.active) throw new Error('wrong password must not create a session')
+    const requested = await askRemote(cookie, adminRemotePassword)
+    if (requested.status !== 200 || !requested.body.session?.id) throw new Error('password did not start a session')
+    const active = await json('/api/lan/remote')
+    if (active.body.remote.sessions.length !== 1) throw new Error('expected exactly one session')
+    if (active.body.remote.sessions[0].control !== true) throw new Error('password session should have control')
+    if (active.body.remote.displays.length !== 2) throw new Error('multi-display list not exposed')
+    if (active.body.remote.sessions[0].displayId !== '1') throw new Error('default display is not main')
+    const secondCookie = await joinViewer('第二个观看端')
+    const second = await askRemote(secondCookie, adminRemotePassword)
+    if (second.status !== 409 || second.body.error !== 'remote-busy') throw new Error('a second controller was allowed')
+    const frame = await fetch(hubBase + '/api/chat/remote/screen?after=0', { headers: { origin: hubBase, cookie } })
+    if (frame.status !== 200 || frame.headers.get('content-type') !== 'image/jpeg') throw new Error('frame HTTP ' + frame.status)
     const bytes = Buffer.from(await frame.arrayBuffer())
     if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('not a JPEG frame')
-    const input = await fetch(`${hubBase}/api/chat/remote/input`, {
+    const input = await fetch(hubBase + '/api/chat/remote/input', {
       method: 'POST',
       headers: { origin: hubBase, cookie, 'content-type': 'application/json' },
       body: JSON.stringify({ events: [{ t: 'm', x: 0.5, y: 0.5 }] }),
     })
-    if (input.status !== 200) throw new Error(`input HTTP ${input.status}`)
+    if (input.status !== 200) throw new Error('input HTTP ' + input.status)
     if (remoteInjected.length !== 1 || remoteInjected[0].op !== 'mouseMove') throw new Error('injector not called')
     const stopped = await json('/api/lan/remote', {
       method: 'POST',

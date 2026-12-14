@@ -128,7 +128,10 @@ for (const [lang, dict] of [['zh', zhDict], ['en', enDict]]) {
 const remoteKeys = [
   'remoteTitle', 'remoteAllowSwitch', 'remoteIntro', 'remotePermScreen', 'remotePermAccessibility',
   'remotePermGranted', 'remotePermDenied', 'remotePermUnchecked', 'remotePermGrantHint',
-  'remotePendingTitle', 'remotePendingPrompt', 'remoteApproveControl', 'remoteApproveView', 'remoteDeny',
+  'remotePasswordTitle', 'remotePasswordSet', 'remotePasswordNotSet', 'remotePasswordLabel',
+  'remotePasswordPlaceholderSet', 'remotePasswordPlaceholderEmpty', 'remotePasswordSave',
+  'remotePasswordSaving', 'remotePasswordSaved', 'remotePasswordHint', 'remotePasswordRequired',
+  'remotePasswordTooShort', 'remotePasswordTooLong', 'remotePasswordSaveFailed',
   'remoteSessions', 'remoteControlling', 'remoteViewing', 'remoteStartedAt', 'remoteActiveWarning',
   'remoteStop', 'remoteErrorLabel', 'remoteActionFailed', 'remoteErrServiceStopped',
   'remoteErrNotFound', 'remoteErrBusy', 'remoteErrBadAction', 'remoteWorking', 'remoteStopping',
@@ -139,10 +142,12 @@ for (const key of remoteKeys) {
   if (typeof enDict[key] !== 'string' || !enDict[key]) failures.push(`缺少英文远程控制文案 ${key}`)
 }
 if (zhDict.remoteTitle !== '远程控制 · 本机（macOS）') failures.push(`远程控制标题不对：${zhDict.remoteTitle}`)
-if (zhDict.remoteAllowSwitch !== '允许远程控制请求') failures.push(`远程控制开关文案不对：${zhDict.remoteAllowSwitch}`)
+if (zhDict.remoteAllowSwitch !== '允许远程控制') failures.push(`远程控制开关文案不对：${zhDict.remoteAllowSwitch}`)
 if (source.includes('dangerouslySetInnerHTML')) failures.push('client.js 不应使用 dangerouslySetInnerHTML')
 if (!source.includes('/api/lan/remote')) failures.push('client.js 缺少远程控制操作接口 /api/lan/remote')
 if (!styleTags[0]?.textContent?.includes('.dlan-remote-alert')) failures.push('样式里缺少 .dlan-remote-alert')
+if (!styleTags[0]?.textContent?.includes('.dlan-remote-password-form')) failures.push('样式里缺少 .dlan-remote-password-form')
+if (source.includes('remotePasswordHash') || source.includes('remotePasswordSalt')) failures.push('client 不应引用服务端密码哈希字段')
 for (const selector of ['.dlan-brand-mark', '.dlan-card-status', '.dlan-columns', '.dlan-perm-grid']) {
   if (!styleTags[0]?.textContent?.includes(selector)) failures.push('样式里缺少 ' + selector)
 }

@@ -48,6 +48,9 @@
   .remote-orbit::before { width: 64px; height: 64px; }
   .remote-orbit::after { width: 108px; height: 108px; }
   .remote-orbit svg { width: 40px; height: 40px; }
+  .remote-password-row { align-items: stretch; flex-direction: column; }
+  .remote-password-form .remote-request { width: 100%; min-height: 44px; }
+  .remote-password-input { font-size: 16px; }
 
   .remote-key {
     height: 42px;

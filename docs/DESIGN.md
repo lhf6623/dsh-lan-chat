@@ -54,10 +54,27 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
   `Host` / `Origin` 头不参与这个判断。
 - 主机浏览器打开远程控制时，`/api/chat/remote/status` 返回 `host: true`；界面在「当前浏览器就在主机上」处停下，
   隐藏申请按钮，不进入等待，也不会创建会话。
-- 服务端在 `/api/chat/remote/request` 再做一次拒绝（403 `remote-self`），不产生 pending；另一台设备的申请、批准、拉帧照常。
+- 服务端在 `/api/chat/remote/request` 再做一次拒绝（403 `remote-self`），不会创建会话；另一台设备输入正确控制密码后的拉帧照常。
 - 原因：如果主机浏览器查看本机屏幕，远程画面会捕获到正在显示它的同一个页面，形成无限镜像循环。
 
-![主机浏览器禁止申请控制自己](screenshots/remote-host-blocked.png)
+![主机浏览器禁止控制自己](screenshots/remote-host-blocked.png)
+
+## 控制密码与单控制者
+
+- 主机在 DSH「局域网聊天服务 → 服务 → 远程控制 · 本机」设置控制密码（至少 8 位）。输入框是 `type=password` +
+  `autocomplete=new-password`，只写不回显；设置成功只显示「已设置」。
+- 服务端用随机盐 + `scrypt` 派生值保存；公开设置只带 `remotePasswordSet`，远程状态只带 `passwordSet`，
+  不返回哈希或明文。管理员保存沿用原有 loopback fence。
+- 访客点「远程控制」→ 输入控制密码 → 正确就**直接**创建控制会话，没有待批准和等待；错误显示行内错误。
+  同一来源地址 60 秒内累计 5 次错误后暂时返回 429；正确密码也会等限速结束。
+- 同一时间只允许一个控制会话：第二个观看者即使知道密码也会收到 409 `remote-busy`，界面显示
+  「已经有其他人在控制这台电脑」并且不显示密码框；控制者断开后可重新检查、输入密码接管。
+- 旧的「待批准 / 允许控制 / 仅观看 / 拒绝」流程已移除；密码建立的会话固定带控制权限，主机仍可随时停止。
+  主机浏览器的自控拦截在所有密码校验之前生效，不能靠输入密码绕过。
+
+| 输入控制密码 | 已被别人占用 |
+|---|---|
+| ![输入控制密码](screenshots/remote-password-input.png) | ![占用状态](screenshots/remote-busy.png) |
 
 ## 字体
 
@@ -85,10 +102,10 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 
 - 顶部是**墨蓝品牌头**：同一枚 Direct Line 记号、房间服务名、运行状态 + 在线数，右侧是「服务/设置」分段 tab。
 - 服务页第一块是墨蓝 **状态 hero**：大号「运行中」、地址摘要、运行时长和启动/停止/重启；禁用态的主操作会退成中性色，不再像可点的亮按钮。
-- 远程授权卡里，系统权限变成**两张可换行的权限 tile**，待批准请求、进行中会话各自分组；真正有会话时卡片边框用信号蓝强调并保留红色警示。
+- 远程控制卡里，控制密码设置区（已设置/未设置、密码输入、保存反馈）和两张可换行的系统权限 tile 分组；进行中会话单列，真正有会话时卡片边框用信号蓝强调并保留红色警示。
 - 访问地址和在线客户端在 600px 以上容器并排（1.15fr / 0.85fr），窄时自动叠成一列；客户端头像用名字首字，不再只有名字 + IP + 时间三列。设置页输入框、开关、保存按钮和日志都换成新的间距和圆角层级。
 - 颜色优先沿用 DSH 的 `--dsw-alias-*` tokens 来兼容宿主浅/深主题；只有品牌头、状态 hero、信号蓝 `#235bd3`、暗底按钮 `#75aefb` 和少量状态色是局部固定值。
-- `src/client/` 原来 15 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）；连同新增的 `BrandMark.tsx`、`types.ts`、`env.d.ts` 共 18 个 `.ts/.tsx`。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
+- `src/client/` 原来 15 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）；连同新增的 `BrandMark.tsx`、`useRemotePassword.ts`、`types.ts`、`env.d.ts` 共 19 个 `.ts/.tsx`。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
 
 ## 界面约定
 
@@ -131,12 +148,15 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 ## 已验证
 
 - `npm run typecheck`（frontend + src/client 两套 tsconfig）与 `npm test`（含 Vite 构建、client 装配、远程控制与 Hub 测试）通过。
-- 原 20 项 React 浏览器 E2E 回归通过：加入、消息、改名、清空、远程授权/切屏/1×2×/拖动/刷新恢复/native fullscreen stub。
+- 20 项 React 浏览器 E2E 回归通过（已改为密码表单）：加入、消息、改名、清空、密码控制/切屏/1×2×/拖动/刷新恢复/native fullscreen stub。
+- 控制密码 E2E（9 项）：密码框可输入；手机 390px 表单不溢出且输入框/按钮 ≥44px、字号 16px；错误密码被拒且不建会话；正确密码直接进入控制画面；第二个人被 409 拒绝；
+  第二人界面显示占用且没有密码框；原控制者停止后重新检查可接管；未设密码时不能提交；无控制台错误。
+- 服务端测试：`remote-control.test.mjs` 9 项（含并发 `claim` 只有一个成功）、`remote-http.test.mjs` 16 项
+  （含缺密码 400、错密码 403、5 次失败 429、重连宽限与主机地址判断）、admin-harness 验证保存的 settings 不含明文密码。
 - 新增 20 项主题 E2E：加入页/侧栏三档选择、明暗即时切换、系统外观实时跟随、刷新保留、显式浅色压过系统深色、
   `theme-color`/`color-scheme` 更新、手机主题按钮均 ≥44px、390×844 与 1280×900 无横向溢出。
-- 主机自控防护 E2E（6 项）：本机浏览器打开远程控制显示主机提示且无画布、申请按钮隐藏；直接 POST 也返回
-  403 `remote-self` 且 pending 为 0；隐藏按钮旧点击与重新检查都不会进入等待；关闭后无残留会话。
-  `remote-http.test.mjs` 新增 loopback 和本机网卡地址两项（非本机地址仍可正常申请）。
+- 主机自控防护 E2E（5 项）：本机浏览器打开远程控制只显示主机提示，不提供密码或申请表单、无画布；
+  直接 POST 也返回 403 `remote-self` 且无会话；重新检查后仍为主机提示；关闭后无残留会话。
 - 390×844 和 1280×900 下无横向溢出；390 宽度的所有可见交互控件（含在线成员抽屉关闭）≥44px；字体已加载。
-- DSH 面板：`src/client/` 18 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重新打开真实 DSH 的「局域网聊天服务」标签后，墨蓝品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
+- DSH 面板：`src/client/` 19 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重新打开真实 DSH 的「局域网聊天服务」标签后，墨蓝品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
 - 截图里的测试数据来自 tmp Hub 的假 provider；“远程控制”画面是测试帧，不是真实桌面。

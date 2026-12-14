@@ -1,12 +1,10 @@
 // RemoteControlManager：远程控制的内存会话状态机。
-// 安全边界：默认关闭；浏览器申请后必须由本机管理员明确批准；一次只有一个会话；
-// 未批准拿不到帧、发不了输入；本机停止/功能关闭/观看端离开/空闲超时会立刻销毁会话并释放按键。
+// 安全边界：默认关闭；访客口令在 HubServer 校验通过后才可调用 claim；一次只有一个会话；
+// 未通过密码拿不到帧、发不了输入；本机停止/功能关闭/观看端离开/空闲超时会立刻销毁会话并释放按键。
 import crypto from 'node:crypto'
 import {
-  REMOTE_PENDING_TTL_MS,
   REMOTE_IDLE_MS,
   REMOTE_CAPTURE_INTERVAL_MS,
-  REMOTE_MAX_PENDING,
   REMOTE_FRAME_WAIT_MS,
   REMOTE_INPUT_RATE_LIMIT,
 } from './constants.js'
@@ -32,13 +30,10 @@ export class RemoteControlManager {
   #enabled
   #now
   #captureIntervalMs
-  #pendingTtlMs
   #idleMs
-  #maxPending
   #frameWaitMs
   #inputRateLimit
   #onChange
-  #pending = new Map()
   #sessions = new Map()
   #permissions = { screen: null, accessibility: null }
   #displays = []
@@ -56,9 +51,7 @@ export class RemoteControlManager {
     this.#enabled = options.enabled === true
     this.#now = typeof options.now === 'function' ? options.now : Date.now
     this.#captureIntervalMs = options.captureIntervalMs ?? REMOTE_CAPTURE_INTERVAL_MS
-    this.#pendingTtlMs = options.pendingTtlMs ?? REMOTE_PENDING_TTL_MS
     this.#idleMs = options.idleMs ?? REMOTE_IDLE_MS
-    this.#maxPending = options.maxPending ?? REMOTE_MAX_PENDING
     this.#frameWaitMs = options.frameWaitMs ?? REMOTE_FRAME_WAIT_MS
     this.#inputRateLimit = options.inputRateLimit ?? REMOTE_INPUT_RATE_LIMIT
     this.#onChange = typeof options.onChange === 'function' ? options.onChange : () => {}
@@ -80,11 +73,6 @@ export class RemoteControlManager {
       supported: this.#supported,
       platform: this.#platform,
       active: this.#sessions.size > 0,
-      pending: [...this.#pending.values()].map((request) => ({
-        id: request.id,
-        clientName: request.clientName,
-        at: request.at,
-      })),
       sessions: [...this.#sessions.values()].map((session) => ({
         id: session.id,
         clientName: session.clientName,
@@ -133,71 +121,36 @@ export class RemoteControlManager {
     }
     this.#enabled = next
     if (!next) {
-      this.#pending.clear()
       for (const session of [...this.#sessions.values()]) {
         void this.#stopSession(session, '功能已关闭', { silent: true })
       }
       this.#logger?.info?.('[lan-chat] 远程控制已关闭')
       this.#emit()
     } else {
-      this.#logger?.info?.('[lan-chat] 远程控制已开启（每次会话仍需本机批准）')
+      this.#logger?.info?.('[lan-chat] 远程控制已开启（访客输入控制密码后直接连接）')
       this.#emit()
       if (this.#supported) this.probePermissions().catch(() => {})
     }
     return this.state()
   }
 
-  /** 观看端申请控制/观看。已有自己的会话时返回会话；另一个会话进行中时拒绝。 */
-  request(clientId, clientName) {
+  /** 控制密码验证通过后直接开始控制。已有自己的会话时复用；其他会话进行中时拒绝接管。 */
+  async claim(clientId, clientName) {
     if (!this.#enabled) throw codedError('remote-disabled')
     if (!this.#supported) throw codedError('remote-unsupported')
     const active = this.#sessionFor(clientId)
     if (active) return { session: this.#viewerSession(active) }
-    const existing = [...this.#pending.values()].find((request) => request.clientId === clientId)
-    if (existing) return { request: { id: existing.id, at: existing.at } }
-    if (this.#sessions.size > 0) throw codedError('remote-busy')
-    if (this.#pending.size >= this.#maxPending) throw codedError('too-many-requests')
-    const request = {
-      id: crypto.randomUUID(),
-      clientId,
-      clientName: cleanName(clientName),
-      at: this.#now(),
-    }
-    this.#pending.set(request.id, request)
-    this.#logger?.info?.(`[lan-chat] 收到远程控制请求：${request.clientName}`)
-    this.#emit()
-    return { request: { id: request.id, at: request.at } }
-  }
-
-  /** 仅观看端自己可见的轮询状态。 */
-  viewerStatus(clientId) {
-    const request = [...this.#pending.values()].find((item) => item.clientId === clientId)
-    const session = this.#sessionFor(clientId)
-    return {
-      enabled: this.#enabled,
-      request: request ? { id: request.id, at: request.at } : null,
-      session: session ? this.#viewerSession(session) : null,
-      displays: this.#publicDisplays(),
-    }
-  }
-
-  async approve(requestId, { control = false } = {}) {
-    let request = this.#pending.get(requestId)
-    if (!request) throw codedError('not-found')
     if (this.#sessions.size > 0) throw codedError('remote-busy')
     await this.#ensureDisplays(true)
-    request = this.#pending.get(requestId)
-    if (!request) throw codedError('not-found')
     if (this.#sessions.size > 0) throw codedError('remote-busy')
     if (!this.#displays.length) throw codedError('no-display')
-    this.#pending.clear()
     const now = this.#now()
     const display = this.#displays.find((item) => item.primary) || this.#displays[0]
     const session = {
       id: crypto.randomUUID(),
-      clientId: request.clientId,
-      clientName: request.clientName,
-      control: control === true,
+      clientId,
+      clientName: cleanName(clientName),
+      control: true,
       displayId: display.id,
       displayLabel: display.label,
       startedAt: now,
@@ -217,10 +170,21 @@ export class RemoteControlManager {
     }
     this.#sessions.set(session.id, session)
     this.#lastError = ''
-    this.#logger?.info?.(`[lan-chat] 已允许 ${session.clientName} ${session.control ? '控制' : '观看'}这台电脑`)
+    this.#logger?.info?.(`[lan-chat] 控制密码验证通过：${session.clientName} 开始控制这台电脑`)
     this.#emit()
     this.#startCapture(session)
-    return this.state()
+    return { session: this.#viewerSession(session) }
+  }
+
+  /** 观看端自己可见的轮询状态（不泄露其他观看端 cookie / 名称）。 */
+  viewerStatus(clientId) {
+    const session = this.#sessionFor(clientId)
+    return {
+      enabled: this.#enabled,
+      session: session ? this.#viewerSession(session) : null,
+      displays: this.#publicDisplays(),
+      busy: this.#sessions.size > 0,
+    }
   }
 
   /** 观看端切换正在查看/控制的显示器；不改变授权，清掉旧屏帧等下一帧。 */
@@ -247,15 +211,6 @@ export class RemoteControlManager {
     this.#emit()
     return this.#viewerSession(session)
   }
-  deny(requestId) {
-    const request = this.#pending.get(requestId)
-    if (!request) throw codedError('not-found')
-    this.#pending.delete(requestId)
-    this.#logger?.info?.(`[lan-chat] 已拒绝 ${request.clientName} 的远程控制请求`)
-    this.#emit()
-    return this.state()
-  }
-
   stop(sessionId) {
     if (sessionId != null) {
       const session = this.#sessions.get(String(sessionId))
@@ -269,24 +224,14 @@ export class RemoteControlManager {
     return this.state()
   }
 
-  /** 观看端主动取消申请/断开自己的会话；不影响其他观看端的待批准请求。 */
+  /** 观看端主动断开自己的会话。 */
   leave(clientId) {
-    let changed = false
-    for (const [id, request] of [...this.#pending]) {
-      if (request.clientId !== clientId) continue
-      this.#pending.delete(id)
-      changed = true
-    }
     const session = this.#sessionFor(clientId)
-    if (session) {
-      void this.#stopSession(session, '观看端已断开')
-      changed = false
-    }
-    if (changed) this.#emit()
+    if (session) void this.#stopSession(session, '观看端已断开')
     return { ok: true }
   }
 
-  /** 接受观看端的原始输入事件；只有已批准且允许键鼠的会话能注入。 */
+  /** 接受观看端的原始输入事件；只有当前控制会话能注入。 */
   async input(clientId, events) {
     const session = this.#sessionFor(clientId)
     if (!session) throw codedError('remote-not-active')
@@ -370,7 +315,6 @@ export class RemoteControlManager {
     this.#closed = true
     if (this.#sweepTimer) clearInterval(this.#sweepTimer)
     this.#sweepTimer = null
-    this.#pending.clear()
     await Promise.all([...this.#sessions.values()].map((session) => this.#stopSession(session, '服务停止', { silent: true })))
   }
 
@@ -552,21 +496,11 @@ export class RemoteControlManager {
   #sweep() {
     if (this.#closed) return
     const now = this.#now()
-    let changed = false
-    for (const [id, request] of [...this.#pending]) {
-      if (now - request.at > this.#pendingTtlMs) {
-        this.#pending.delete(id)
-        this.#logger?.info?.(`[lan-chat] 远程控制请求已过期：${request.clientName}`)
-        changed = true
-      }
-    }
     for (const session of [...this.#sessions.values()]) {
       if (now - session.lastSeenAt > this.#idleMs) {
         void this.#stopSession(session, '观看端超时')
-        changed = false
       }
     }
-    if (changed) this.#emit()
   }
 
   #emit() {

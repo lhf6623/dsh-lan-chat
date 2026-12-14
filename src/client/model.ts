@@ -1,5 +1,5 @@
-import { interpolate, toInt, toNumber, timestamp } from './lib/util'
-import type { LogEntry, RemoteDisplay, RemotePending, RemoteSession, RemoteState, ServiceClient, ServiceSettings, ServiceState, ServiceStatus, ServiceUrl, SettingsForm } from './types'
+import { interpolate, toInt, toNumber, timestamp, withDetail } from './lib/util'
+import type { LogEntry, RemoteDisplay, RemoteSession, RemoteState, ServiceClient, ServiceSettings, ServiceState, ServiceStatus, ServiceUrl, SettingsForm, Translator } from './types'
 
 export const MAX_LOGS = 100
 export const SHOWN_LOGS = 40
@@ -88,24 +88,6 @@ export function triState(value: any): boolean | null {
   return null
 }
 
-export function normalizeRemotePending(items: any): RemotePending[] {
-  const result: RemotePending[] = []
-  const seen = Object.create(null)
-  if (!Array.isArray(items)) return result
-  for (let index = 0; index < items.length; index += 1) {
-    const item = items[index]
-    if (!item || typeof item !== 'object') continue
-    const rawId = item.id != null ? item.id : item.requestId != null ? item.requestId : ''
-    const id = rawId === '' ? '' : String(rawId)
-    if (!id || seen[id]) continue
-    seen[id] = true
-    const rawName = item.clientName != null ? item.clientName : item.name != null ? item.name : item.client != null ? item.client : ''
-    const at = item.at != null ? item.at : item.requestedAt != null ? item.requestedAt : item.time != null ? item.time : null
-    result.push({ id, clientName: rawName == null ? '' : String(rawName), at })
-  }
-  return result
-}
-
 export function normalizeRemoteSessions(items: any): RemoteSession[] {
   const result: RemoteSession[] = []
   if (!Array.isArray(items)) return result
@@ -171,11 +153,11 @@ export function normalizeRemote(input: any, previous?: RemoteState | null): Remo
     supported: boolFrom('supported'),
     platform: typeof source.platform === 'string' ? source.platform : prev && typeof prev.platform === 'string' ? prev.platform : '',
     active: boolFrom('active'),
-    pending: Array.isArray(source.pending) ? normalizeRemotePending(source.pending) : prev && Array.isArray(prev.pending) ? prev.pending : [],
     sessions: Array.isArray(source.sessions) ? normalizeRemoteSessions(source.sessions) : prev && Array.isArray(prev.sessions) ? prev.sessions : [],
     displays: Array.isArray(source.displays) ? normalizeRemoteDisplays(source.displays) : prev && Array.isArray(prev.displays) ? prev.displays : [],
     permissions: { screen, accessibility },
     error: source.error !== undefined ? (source.error == null ? '' : String(source.error)) : prev && prev.error != null ? String(prev.error) : '',
+    passwordSet: boolFrom('passwordSet'),
   }
 }
 
@@ -207,6 +189,7 @@ export function normalizeSettings(input: any): ServiceSettings {
     autoStart: source.autoStart === true || source.autoStart === 'true',
     maxClients: maxClients != null ? maxClients : null,
     remoteControl: source.remoteControl === true || source.remoteControl === 'true',
+    remotePasswordSet: source.remotePasswordSet === true || source.remotePasswordSet === 'true',
   }
 }
 
@@ -343,4 +326,13 @@ export function pickLog(payload: any): any {
   if (payload.entry && typeof payload.entry === 'object' && !Array.isArray(payload.entry)) return payload.entry
   if (payload.type === 'log') return payload
   return null
+}
+export function remoteActionError(error: any, t: Translator): string {
+  const raw = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : ''
+  const code = String(raw || '').trim()
+  if (code === 'service-stopped') return t('remoteErrServiceStopped')
+  if (code === 'not-found') return t('remoteErrNotFound')
+  if (code === 'remote-busy') return t('remoteErrBusy')
+  if (code === 'bad-action') return t('remoteErrBadAction')
+  return withDetail(t('remoteActionFailed'), error)
 }

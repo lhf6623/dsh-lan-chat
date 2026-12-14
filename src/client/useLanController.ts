@@ -2,6 +2,7 @@ import * as React from 'react'
 import { withDetail } from './lib/util'
 import { readLocale, translate } from './i18n'
 import { requestJson, copyText } from './api'
+import { useRemotePassword } from './useRemotePassword'
 import { formatUptime } from './format'
 import {
   appendLog,
@@ -10,6 +11,7 @@ import {
   normalizeRemote,
   normalizeSettings,
   pickLog,
+  remoteActionError,
   pickService,
   sameForm,
   statusKey,
@@ -77,6 +79,16 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
       })
     })
   }, [])
+
+  const handleRemotePasswordSaved = useCallback((payload: any) => {
+    if (payload && payload.settings && typeof payload.settings === 'object') {
+      applySettings(normalizeSettings(payload.settings))
+    }
+    if (payload && payload.service && typeof payload.service === 'object') {
+      setService((previous) => mergeService(previous, payload.service))
+    }
+  }, [applySettings])
+  const remotePassword = useRemotePassword(tRef, handleRemotePasswordSaved)
 
   const refreshService = useCallback(async () => {
     try {
@@ -228,11 +240,11 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
         supported: false,
         platform: '',
         active: false,
-        pending: [],
         sessions: [],
         displays: [],
         permissions: { screen: null, accessibility: null },
         error: '',
+        passwordSet: !!(settings && settings.remotePasswordSet),
       }
   let uptimeText = ''
   if (service) {
@@ -296,16 +308,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
     }
   }
 
-  const remoteErrorMessage = (error: any) => {
-    const rawCode = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : ''
-    const code = String(rawCode || '').trim()
-    if (code === 'service-stopped') return tRef.current('remoteErrServiceStopped')
-    if (code === 'not-found') return tRef.current('remoteErrNotFound')
-    if (code === 'remote-busy') return tRef.current('remoteErrBusy')
-    if (code === 'bad-action') return tRef.current('remoteErrBadAction')
-    return withDetail(tRef.current('remoteActionFailed'), error)
-  }
-
   const runRemoteRequest = async (pendingKey: string, path: string, body: Record<string, any>) => {
     if (remotePendingRef.current) return
     remotePendingRef.current = pendingKey
@@ -353,7 +355,7 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
       if (failedService && typeof failedService === 'object') setService((previous) => mergeService(previous, failedService))
       const failedRemote = failurePayload?.remote
       if (failedRemote && typeof failedRemote === 'object') applyRemote(failedRemote)
-      setRemoteError(remoteErrorMessage(error))
+      setRemoteError(remoteActionError(error, tRef.current))
     } finally {
       remotePendingRef.current = ''
       setRemotePendingAction('')
@@ -362,14 +364,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
 
   const toggleRemote = () => {
     runRemoteRequest('toggle', '/api/lan/settings', { remoteControl: remote.enabled !== true })
-  }
-
-  const respondRemoteRequest = (requestId: string, control: boolean) => {
-    runRemoteRequest('approve:' + requestId + ':' + (control ? 'control' : 'view'), '/api/lan/remote', { action: 'approve', requestId, control })
-  }
-
-  const denyRemoteRequest = (requestId: string) => {
-    runRemoteRequest('deny:' + requestId, '/api/lan/remote', { action: 'deny', requestId })
   }
 
   const stopRemote = () => {
@@ -473,6 +467,7 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
     copiedUrl,
     remotePendingAction,
     remoteError,
+    remotePassword,
     bodyRef,
     status,
     statusLabel,
@@ -489,8 +484,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
     retryAll,
     runAction,
     toggleRemote,
-    respondRemoteRequest,
-    denyRemoteRequest,
     stopRemote,
     copyAddress,
     openChat,

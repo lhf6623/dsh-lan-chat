@@ -1,8 +1,9 @@
-// 远程控制 HTTP 集成测试：用假 provider 跑通申请→批准→拉帧→输入→停止的完整路由。
+// 远程控制 HTTP 集成测试：密码验证通过直接控制→拉帧→输入→断开；同一时间只允许一个人控制。
 //   node scripts/remote-http.test.mjs
 import assert from 'node:assert/strict'
 import os from 'node:os'
 import { HubServer, isHostAddress } from '../src/host/hub-server.js'
+import { hashRemotePassword } from '../src/host/remote-password.js'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const injectors = []
@@ -71,6 +72,12 @@ async function call(pathname, cookie, options = {}) {
   return { response, status: response.status, body }
 }
 
+
+const PASSWORD = 'lan-control-2026'
+const WRONG = 'wrong-password-2026'
+const PASSWORD_RECORD = hashRemotePassword(PASSWORD)
+let lastSeq = 0
+
 try {
   const cookieA = await join('甲')
   const cookieB = await join('乙')
@@ -85,41 +92,56 @@ try {
     assert.equal(initial.status, 200)
     assert.equal(initial.body.enabled, false)
     assert.equal(initial.body.host, false)
-    assert.equal(initial.body.request, null)
+    assert.equal(initial.body.passwordSet, false)
     assert.equal(initial.body.session, null)
-    const request = await call('/api/chat/remote/request', cookieB, { body: {} })
+    const request = await call('/api/chat/remote/request', cookieB, { body: { password: PASSWORD } })
     assert.equal(request.status, 403)
     assert.equal(request.body.error, 'remote-disabled')
-    assert.equal(hub.remoteState().pending.length, 0)
+    assert.equal(hub.remoteState().active, false)
   })
 
   hub.setRemoteControlEnabled(true)
-  await check('申请进入待批准；未批准不能拉帧也不能输入', async () => {
-    const request = await call('/api/chat/remote/request', cookieB, { body: {} })
-    assert.equal(request.status, 200)
-    assert.ok(request.body.request?.id)
-    assert.equal(hub.remoteState().pending.length, 1)
-    assert.equal(hub.remoteState().pending[0].clientName, '乙')
-    const own = await call('/api/chat/remote/status', cookieB)
-    assert.equal(own.body.request.id, request.body.request.id)
-    const other = await call('/api/chat/remote/status', cookieA)
-    assert.equal(other.body.request, null)
-    const frame = await call('/api/chat/remote/screen?after=0', cookieB)
-    assert.equal(frame.status, 403)
-    assert.equal(frame.body.error, 'remote-not-active')
-    const input = await call('/api/chat/remote/input', cookieB, { body: { events: [{ t: 'm', x: 0.2, y: 0.2 }] } })
-    assert.equal(input.status, 403)
-    assert.equal(input.body.error, 'remote-not-active')
+  await check('开启但未设置密码时，任何密码都不能进入控制', async () => {
+    const blocked = await call('/api/chat/remote/request', cookieB, { body: { password: PASSWORD } })
+    assert.equal(blocked.status, 403)
+    assert.equal(blocked.body.error, 'remote-password-unset')
+    assert.equal(hub.remoteState().active, false)
+    const status = await call('/api/chat/remote/status', cookieB)
+    assert.equal(status.body.enabled, true)
+    assert.equal(status.body.passwordSet, false)
   })
 
-  let requestId = ''
-  let lastSeq = 0
-  await check('本机批准控制后，只有该观看端能拿帧和输入', async () => {
-    requestId = hub.remoteState().pending[0].id
-    const state = await hub.remoteAction({ action: 'approve', requestId, control: true })
-    assert.equal(state.sessions.length, 1)
-    assert.equal(state.sessions[0].control, true)
-    assert.equal(state.pending.length, 0)
+  hub.setRemotePasswordCredentials(PASSWORD_RECORD.hash, PASSWORD_RECORD.salt)
+  assert.equal(hub.remoteState().passwordSet, true)
+
+  await check('缺密码 400 / 错误密码 403，都不创建会话', async () => {
+    const missing = await call('/api/chat/remote/request', cookieB, { body: {} })
+    assert.equal(missing.status, 400)
+    assert.equal(missing.body.error, 'remote-password-required')
+    const wrong = await call('/api/chat/remote/request', cookieB, { body: { password: WRONG } })
+    assert.equal(wrong.status, 403)
+    assert.equal(wrong.body.error, 'remote-password-wrong')
+    assert.equal(hub.remoteState().active, false)
+    assert.equal(hub.remoteState().sessions.length, 0)
+  })
+
+  await check('正确密码直接创建控制会话，无需主机确认', async () => {
+    const result = await call('/api/chat/remote/request', cookieB, { body: { password: PASSWORD } })
+    assert.equal(result.status, 200)
+    assert.ok(result.body.session?.id)
+    assert.equal(result.body.session.control, true)
+    assert.equal(result.body.request, undefined)
+    assert.equal(hub.remoteState().sessions.length, 1)
+    assert.equal(hub.remoteState().sessions[0].clientName, '乙')
+    const own = await call('/api/chat/remote/status', cookieB)
+    assert.equal(own.body.session.id, result.body.session.id)
+    assert.equal(own.body.busy, true)
+    const other = await call('/api/chat/remote/status', cookieA)
+    assert.equal(other.body.session, null)
+    assert.equal(other.body.busy, true)
+  })
+
+  await check('只有会话所属观看端能拿帧和输入', async () => {
     const own = await call('/api/chat/remote/status', cookieB)
     assert.equal(own.body.session.control, true)
     const frame = await call('/api/chat/remote/screen?after=0', cookieB)
@@ -155,13 +177,34 @@ try {
     assert.equal(bad.body.error, 'bad-input')
   })
 
+  await check('同一客户端再次验证复用原会话，不新建会话', async () => {
+    const before = await call('/api/chat/remote/status', cookieB)
+    const again = await call('/api/chat/remote/request', cookieB, { body: { password: PASSWORD } })
+    assert.equal(again.status, 200)
+    assert.equal(again.body.session.id, before.body.session.id)
+    assert.equal(hub.remoteState().sessions.length, 1)
+  })
+
+  await check('同一时间只允许一个人控制：第二个人即使密码正确也被拒绝', async () => {
+    const before = (await call('/api/chat/remote/status', cookieB)).body.session.id
+    const second = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
+    assert.equal(second.status, 409)
+    assert.equal(second.body.error, 'remote-busy')
+    assert.equal(hub.remoteState().sessions.length, 1)
+    assert.equal(hub.remoteState().sessions[0].id, before)
+    assert.equal(hub.remoteState().sessions[0].clientName, '乙')
+    const denied = await call('/api/chat/remote/screen?after=0', cookieA)
+    assert.equal(denied.status, 403)
+    assert.equal(denied.body.error, 'remote-not-active')
+  })
+
   await check('切换显示器：新帧来自外接屏，输入坐标带外接屏 nativeId', async () => {
     const switched = await call('/api/chat/remote/display', cookieB, { body: { displayId: '2' } })
     assert.equal(switched.status, 200)
     assert.equal(switched.body.session.displayId, '2')
     assert.equal(switched.body.session.displayLabel, '外接屏')
     assert.equal(switched.body.displays.length, 2)
-    const frame = await call(`/api/chat/remote/screen?after=${lastSeq}`, cookieB)
+    const frame = await call('/api/chat/remote/screen?after=' + lastSeq, cookieB)
     assert.equal(frame.status, 200)
     assert.equal(frame.response.headers.get('x-frame-display'), '2')
     assert.equal(frame.response.headers.get('x-frame-width'), '640')
@@ -179,60 +222,65 @@ try {
     const status = await call('/api/chat/remote/status', cookieB)
     assert.equal(status.body.session.displayId, '2')
   })
-  await check('观看端断开立即撤销并可重新申请（仅观看）', async () => {
+
+  await check('控制者主动断开后，另一个观看者可以凭密码接管', async () => {
     const leave = await call('/api/chat/remote/leave', cookieB, { body: {} })
     assert.equal(leave.status, 200)
     await sleep(30)
     assert.equal(hub.remoteState().active, false)
     const again = await call('/api/chat/remote/screen?after=0', cookieB)
     assert.equal(again.status, 403)
-    const request = await call('/api/chat/remote/request', cookieB, { body: {} })
-    assert.equal(request.status, 200)
-    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: false })
-    const frame = await call('/api/chat/remote/screen?after=0', cookieB)
-    assert.equal(frame.status, 200)
-    const denied = await call('/api/chat/remote/input', cookieB, { body: { events: [{ t: 'm', x: 0.5, y: 0.5 }] } })
-    assert.equal(denied.status, 403)
-    assert.equal(denied.body.error, 'control-not-allowed')
-  })
-
-  await check('关闭远程控制开关会立刻结束会话；拒绝申请会清空待批准', async () => {
-    hub.setRemoteControlEnabled(false)
-    await sleep(20)
-    assert.equal(hub.remoteState().enabled, false)
-    assert.equal(hub.remoteState().sessions.length, 0)
-    hub.setRemoteControlEnabled(true)
-    const request = await call('/api/chat/remote/request', cookieA, { body: {} })
-    assert.equal(request.status, 200)
-    const denied = await hub.remoteAction({ action: 'deny', requestId: request.body.request.id })
-    assert.equal(denied.pending.length, 0)
-    assert.equal((await call('/api/chat/remote/status', cookieA)).body.request, null)
-  })
-
-  await check('单会话限制与远程状态不泄漏 cookie', async () => {
-    const first = await call('/api/chat/remote/request', cookieA, { body: {} })
-    assert.equal(first.status, 200)
-    await hub.remoteAction({ action: 'approve', requestId: first.body.request.id, control: true })
-    const second = await call('/api/chat/remote/request', cookieB, { body: {} })
-    assert.equal(second.status, 409)
-    assert.equal(second.body.error, 'remote-busy')
-    const state = hub.remoteState()
-    assert.equal(JSON.stringify(state).includes(cookieA), false)
-    assert.equal(JSON.stringify(state).includes(cookieB), false)
-    await hub.remoteAction({ action: 'stop' })
+    const next = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
+    assert.equal(next.status, 200)
+    assert.ok(next.body.session.id)
+    assert.equal(hub.remoteState().sessions[0].clientName, '甲')
+    await call('/api/chat/remote/leave', cookieA, { body: {} })
     await sleep(20)
     assert.equal(hub.remoteState().active, false)
   })
 
+  await check('关闭远程控制开关会立刻结束会话', async () => {
+    const claim = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
+    assert.equal(claim.status, 200)
+    assert.equal(hub.remoteState().active, true)
+    hub.setRemoteControlEnabled(false)
+    await sleep(20)
+    assert.equal(hub.remoteState().enabled, false)
+    assert.equal(hub.remoteState().sessions.length, 0)
+    const denied = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
+    assert.equal(denied.status, 403)
+    assert.equal(denied.body.error, 'remote-disabled')
+    hub.setRemoteControlEnabled(true)
+  })
+
+  await check('密码错误次数过多会短暂限速，正确密码也须等限速结束', async () => {
+    const previousAddress = simulatedAddress
+    simulatedAddress = '203.0.113.99'
+    try {
+      const cookieD = await join('尝试者')
+      let last = null
+      for (let i = 0; i < 5; i += 1) {
+        last = await call('/api/chat/remote/request', cookieD, { body: { password: WRONG } })
+      }
+      assert.equal(last.status, 429)
+      assert.equal(last.body.error, 'remote-password-rate-limited')
+      assert.ok(last.body.retryAfterMs > 0)
+      const blocked = await call('/api/chat/remote/request', cookieD, { body: { password: PASSWORD } })
+      assert.equal(blocked.status, 429)
+      assert.equal(hub.remoteState().active, false)
+    } finally {
+      simulatedAddress = previousAddress
+    }
+  })
+
   await check('拉帧长轮询被中止后，宽限内没有新请求就撤销会话', async () => {
-    const request = await call('/api/chat/remote/request', cookieA, { body: {} })
+    const request = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
     assert.equal(request.status, 200)
-    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
     const first = await call('/api/chat/remote/screen?after=0', cookieA)
     assert.equal(first.status, 200)
     const seq = Number(first.response.headers.get('x-frame-seq'))
     const controller = new AbortController()
-    const pending = fetch(`${base}/api/chat/remote/screen?after=${seq}`, {
+    const pending = fetch(base + '/api/chat/remote/screen?after=' + seq, {
       headers: { origin: base, cookie: cookieA },
       signal: controller.signal,
     }).catch(() => null)
@@ -247,24 +295,22 @@ try {
   })
 
   await check('页面刷新在宽限内重新拉帧会保留同一会话', async () => {
-    const request = await call('/api/chat/remote/request', cookieA, { body: {} })
+    const request = await call('/api/chat/remote/request', cookieA, { body: { password: PASSWORD } })
     assert.equal(request.status, 200)
-    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
     const before = await call('/api/chat/remote/status', cookieA)
     const sessionId = before.body.session.id
     const first = await call('/api/chat/remote/screen?after=0', cookieA)
     assert.equal(first.status, 200)
     const seq = Number(first.response.headers.get('x-frame-seq'))
     const controller = new AbortController()
-    const pending = fetch(`${base}/api/chat/remote/screen?after=${seq}`, {
+    const pending = fetch(base + '/api/chat/remote/screen?after=' + seq, {
       headers: { origin: base, cookie: cookieA },
       signal: controller.signal,
     }).catch(() => null)
     await sleep(15)
     controller.abort()
     await pending
-    // 刷新后的页面在宽限内重新开始拉帧，服务端应保留同一会话（generation 变化）。
-    const resumed = await call(`/api/chat/remote/screen?after=${seq}`, cookieA)
+    const resumed = await call('/api/chat/remote/screen?after=' + seq, cookieA)
     assert.equal(resumed.status, 200)
     const after = await call('/api/chat/remote/status', cookieA)
     assert.equal(after.body.session?.id, sessionId)
@@ -274,17 +320,17 @@ try {
     assert.equal(hub.remoteState().active, false)
   })
 
-  await check('本机 loopback 浏览器被判定为主机，申请被拒绝且不留下 pending', async () => {
+  await check('本机 loopback 浏览器被判定为主机，不能申请控制自己', async () => {
     simulatedAddress = ''
     const hostCookie = await join('主机浏览器')
     const status = await call('/api/chat/remote/status', hostCookie)
     assert.equal(status.status, 200)
     assert.equal(status.body.host, true)
-    assert.equal(status.body.request, null)
-    const request = await call('/api/chat/remote/request', hostCookie, { body: {} })
+    assert.equal(status.body.passwordSet, true)
+    const request = await call('/api/chat/remote/request', hostCookie, { body: { password: PASSWORD } })
     assert.equal(request.status, 403)
     assert.equal(request.body.error, 'remote-self')
-    assert.equal(hub.remoteState().pending.length, 0)
+    assert.equal(hub.remoteState().active, false)
     simulatedAddress = '203.0.113.10'
   })
 
@@ -300,10 +346,10 @@ try {
       const hostCookie = await join('主机浏览器（局域网地址）')
       const status = await call('/api/chat/remote/status', hostCookie)
       assert.equal(status.body.host, true)
-      const request = await call('/api/chat/remote/request', hostCookie, { body: {} })
+      const request = await call('/api/chat/remote/request', hostCookie, { body: { password: PASSWORD } })
       assert.equal(request.status, 403)
       assert.equal(request.body.error, 'remote-self')
-      assert.equal(hub.remoteState().pending.length, 0)
+      assert.equal(hub.remoteState().active, false)
       simulatedAddress = '203.0.113.10'
     }
   })
@@ -313,7 +359,7 @@ try {
 
 console.log('')
 if (failures > 0) {
-  console.error(`FAILED: ${failures} check(s)`)
+  console.error('FAILED: ' + failures + ' check(s)')
   process.exitCode = 1
 } else {
   console.log('remote control HTTP tests ok')

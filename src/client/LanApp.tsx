@@ -31,6 +31,7 @@ export function LanApp(props: LanAppProps) {
     copiedUrl,
     remotePendingAction,
     remoteError,
+    remotePassword,
     bodyRef,
     status,
     statusLabel,
@@ -47,8 +48,6 @@ export function LanApp(props: LanAppProps) {
     retryAll,
     runAction,
     toggleRemote,
-    respondRemoteRequest,
-    denyRemoteRequest,
     stopRemote,
     copyAddress,
     openChat,
@@ -159,9 +158,8 @@ export function LanApp(props: LanAppProps) {
             remote={remote}
             remoteError={remoteError}
             remotePendingAction={remotePendingAction}
+            remotePassword={remotePassword}
             toggleRemote={toggleRemote}
-            respondRemoteRequest={respondRemoteRequest}
-            denyRemoteRequest={denyRemoteRequest}
             stopRemote={stopRemote}
             urls={urls}
             clients={clients}

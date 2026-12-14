@@ -41,6 +41,8 @@ export class RemoteControlManager {
   #pending = new Map()
   #sessions = new Map()
   #permissions = { screen: null, accessibility: null }
+  #displays = []
+  #displaysPromise = null
   #supported
   #platform
   #lastError = ''
@@ -89,7 +91,10 @@ export class RemoteControlManager {
         control: session.control,
         startedAt: session.startedAt,
         lastSeenAt: session.lastSeenAt,
+        displayId: session.displayId,
+        displayLabel: session.displayLabel,
       })),
+      displays: this.#publicDisplays(),
       permissions: { ...this.#permissions },
       error: this.#lastError,
     }
@@ -107,9 +112,10 @@ export class RemoteControlManager {
             accessibility: result.accessibility === true ? true : result.accessibility === false ? false : null,
           }
         }
+        await this.#refreshDisplays()
         this.#lastError = ''
       } catch (error) {
-        this.#lastError = `权限检查失败：${short(error)}`
+        this.#lastError = `权限或显示器检查失败：${short(error)}`
       } finally {
         this.#probing = null
         this.#emit()
@@ -171,20 +177,29 @@ export class RemoteControlManager {
       enabled: this.#enabled,
       request: request ? { id: request.id, at: request.at } : null,
       session: session ? this.#viewerSession(session) : null,
+      displays: this.#publicDisplays(),
     }
   }
 
-  approve(requestId, { control = false } = {}) {
-    const request = this.#pending.get(requestId)
+  async approve(requestId, { control = false } = {}) {
+    let request = this.#pending.get(requestId)
     if (!request) throw codedError('not-found')
     if (this.#sessions.size > 0) throw codedError('remote-busy')
+    await this.#ensureDisplays(true)
+    request = this.#pending.get(requestId)
+    if (!request) throw codedError('not-found')
+    if (this.#sessions.size > 0) throw codedError('remote-busy')
+    if (!this.#displays.length) throw codedError('no-display')
     this.#pending.clear()
     const now = this.#now()
+    const display = this.#displays.find((item) => item.primary) || this.#displays[0]
     const session = {
       id: crypto.randomUUID(),
       clientId: request.clientId,
       clientName: request.clientName,
       control: control === true,
+      displayId: display.id,
+      displayLabel: display.label,
       startedAt: now,
       lastSeenAt: now,
       seq: 0,
@@ -208,6 +223,30 @@ export class RemoteControlManager {
     return this.state()
   }
 
+  /** 观看端切换正在查看/控制的显示器；不改变授权，清掉旧屏帧等下一帧。 */
+  async setDisplay(clientId, displayId) {
+    const session = this.#sessionFor(clientId)
+    if (!session) throw codedError('remote-not-active')
+    await this.#ensureDisplays()
+    if (this.#sessions.get(session.id) !== session) throw codedError('remote-not-active')
+    const display = this.#displayById(displayId)
+    if (!display) throw codedError('bad-display')
+    if (session.displayId === display.id) return this.#viewerSession(session)
+    session.displayId = display.id
+    session.displayLabel = display.label
+    session.frame = null
+    session.width = 0
+    session.height = 0
+    session.captureError = ''
+    session.lastSeenAt = this.#now()
+    if (session.injector) {
+      try { await session.injector.releaseAll?.() } catch { /* 忽略释放失败 */ }
+    }
+    if (this.#sessions.get(session.id) !== session) throw codedError('remote-not-active')
+    this.#logger?.info?.(`[lan-chat] 远程控制切换屏幕：${session.clientName} → ${display.label}`)
+    this.#emit()
+    return this.#viewerSession(session)
+  }
   deny(requestId) {
     const request = this.#pending.get(requestId)
     if (!request) throw codedError('not-found')
@@ -274,7 +313,10 @@ export class RemoteControlManager {
     try {
       const injector = await this.#ensureInjector(session)
       if (this.#sessions.get(session.id) !== session) throw codedError('remote-not-active')
-      await injector.send(ops)
+      const display = this.#displayById(session.displayId)
+      const displayId = display?.nativeId || 0
+      const enriched = ops.map((op) => (Object.prototype.hasOwnProperty.call(op, 'x') ? { ...op, displayId } : op))
+      await injector.send(enriched)
     } catch (error) {
       if (error?.code) throw error
       const detail = short(error)
@@ -338,7 +380,14 @@ export class RemoteControlManager {
   }
 
   #viewerSession(session) {
-    return { id: session.id, control: session.control, startedAt: session.startedAt }
+    return {
+      id: session.id,
+      control: session.control,
+      startedAt: session.startedAt,
+      displayId: session.displayId,
+      displayLabel: session.displayLabel,
+      displays: this.#publicDisplays(),
+    }
   }
 
   #frameResult(session) {
@@ -349,6 +398,7 @@ export class RemoteControlManager {
       width: session.width,
       height: session.height,
       at: session.frameAt,
+      displayId: session.displayId,
     }
   }
 
@@ -358,6 +408,67 @@ export class RemoteControlManager {
     }
   }
 
+  #publicDisplays() {
+    return this.#displays.map((display) => ({
+      id: display.id,
+      label: display.label,
+      width: display.width,
+      height: display.height,
+      pixelWidth: display.pixelWidth,
+      pixelHeight: display.pixelHeight,
+      primary: display.primary,
+    }))
+  }
+
+  #displayById(value) {
+    const id = String(value ?? '')
+    return this.#displays.find((display) => display.id === id) || null
+  }
+
+  async #refreshDisplays() {
+    if (!this.#supported || typeof this.#provider.listDisplays !== 'function') return this.#displays
+    if (this.#displaysPromise) return this.#displaysPromise
+    this.#displaysPromise = (async () => {
+      try {
+        const raw = await this.#provider.listDisplays()
+        const displays = []
+        const seen = new Set()
+        for (const item of Array.isArray(raw) ? raw : []) {
+          if (!item || typeof item !== 'object') continue
+          const id = String(item.id ?? '')
+          if (!id || seen.has(id)) continue
+          seen.add(id)
+          displays.push({
+            id,
+            label: String(item.label || `显示器 ${id}`).slice(0, 80) || `显示器 ${id}`,
+            width: Number(item.width) || 0,
+            height: Number(item.height) || 0,
+            pixelWidth: Number(item.pixelWidth) || 0,
+            pixelHeight: Number(item.pixelHeight) || 0,
+            primary: item.primary === true,
+            nativeId: Number(item.nativeId) || 0,
+          })
+        }
+        if (!displays.length) throw new Error('未发现可采集的显示器')
+        this.#displays = displays
+        return displays
+      } finally {
+        this.#displaysPromise = null
+      }
+    })()
+    return this.#displaysPromise
+  }
+
+  async #ensureDisplays(refresh = false) {
+    if (!refresh && this.#displays.length) return this.#displays
+    try {
+      await this.#refreshDisplays()
+    } catch (error) {
+      this.#lastError = `显示器列表读取失败：${short(error)}`
+      this.#emit()
+    }
+    return this.#displays
+  }
   async #ensureInjector(session) {
     if (session.injector) return session.injector
     if (session.injectorPromise) return session.injectorPromise
@@ -386,9 +497,12 @@ export class RemoteControlManager {
       let lastLogAt = 0
       while (!this.#closed && this.#sessions.get(session.id) === session) {
         const started = this.#now()
+        const displayId = session.displayId
         try {
-          const frame = await this.#provider.capture({ maxWidth: 1280, quality: 45 })
+          const frame = await this.#provider.capture({ displayId, maxWidth: 1280, quality: 45 })
           if (this.#sessions.get(session.id) !== session) break
+          // 切换显示器时，切换前已经在途的旧屏帧直接丢弃，继续采新屏。
+          if (session.displayId !== displayId) continue
           if (!frame || !frame.buffer || !frame.buffer.length) throw new Error('empty screen frame')
           session.seq += 1
           session.frame = frame.buffer

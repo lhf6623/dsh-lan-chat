@@ -517,6 +517,84 @@
   line-height: 1.5;
 }
 
+
+/* ---------- 多显示器切换 ---------- */
+.remote-display-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.remote-display-label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.remote-display-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.remote-display-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.remote-display-select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.remote-display-row[data-busy="true"] .remote-display-label {
+  color: var(--accent-strong);
+}
+
+.remote-display-count {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .remote-display-row {
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 8px;
+  }
+  .remote-display-count {
+    display: none;
+  }
+  .remote-display-select {
+    /* iOS 聚焦 select 时避免自动放大 */
+    font-size: 16px;
+    height: 36px;
+  }
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 720px) {
   .remote-dialog {

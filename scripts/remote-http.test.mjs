@@ -11,9 +11,16 @@ const provider = {
   supported: true,
   label: 'fake',
   async probe() { return { screen: true, accessibility: true } },
-  async capture() {
+  async listDisplays() {
+    return [
+      { id: '1', label: '内置屏', width: 320, height: 200, pixelWidth: 640, pixelHeight: 400, primary: true, nativeId: 11 },
+      { id: '2', label: '外接屏', width: 640, height: 360, pixelWidth: 1280, pixelHeight: 720, primary: false, nativeId: 22 },
+    ]
+  },
+  async capture({ displayId } = {}) {
     frameNumber += 1
-    return { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9, frameNumber & 0xff]), mime: 'image/jpeg', width: 320, height: 200 }
+    const secondary = displayId === '2'
+    return { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9, frameNumber & 0xff, secondary ? 2 : 1]), mime: 'image/jpeg', width: secondary ? 640 : 320, height: secondary ? 360 : 200 }
   },
   async createInjector() {
     const injector = { ops: [], stopped: 0, async send(ops) { this.ops.push(...ops) }, async releaseAll() {}, async stop() { this.stopped += 1 } }
@@ -102,9 +109,10 @@ try {
   })
 
   let requestId = ''
+  let lastSeq = 0
   await check('本机批准控制后，只有该观看端能拿帧和输入', async () => {
     requestId = hub.remoteState().pending[0].id
-    const state = hub.remoteAction({ action: 'approve', requestId, control: true })
+    const state = await hub.remoteAction({ action: 'approve', requestId, control: true })
     assert.equal(state.sessions.length, 1)
     assert.equal(state.sessions[0].control, true)
     assert.equal(state.pending.length, 0)
@@ -114,9 +122,15 @@ try {
     assert.equal(frame.status, 200)
     assert.equal(frame.response.headers.get('content-type'), 'image/jpeg')
     const seq = Number(frame.response.headers.get('x-frame-seq'))
+    lastSeq = seq
     assert.ok(seq >= 1)
     assert.equal(frame.body[0], 0xff)
     assert.equal(frame.body[1], 0xd8)
+    assert.equal(frame.response.headers.get('x-frame-display'), '1')
+    assert.equal(frame.response.headers.get('x-frame-width'), '320')
+    assert.equal(own.body.session.displayId, '1')
+    assert.equal(own.body.session.displayLabel, '内置屏')
+    assert.equal(own.body.session.displays.length, 2)
     const deniedA = await call('/api/chat/remote/screen?after=0', cookieA)
     assert.equal(deniedA.status, 403)
     assert.equal(deniedA.body.error, 'remote-not-active')
@@ -137,6 +151,30 @@ try {
     assert.equal(bad.body.error, 'bad-input')
   })
 
+  await check('切换显示器：新帧来自外接屏，输入坐标带外接屏 nativeId', async () => {
+    const switched = await call('/api/chat/remote/display', cookieB, { body: { displayId: '2' } })
+    assert.equal(switched.status, 200)
+    assert.equal(switched.body.session.displayId, '2')
+    assert.equal(switched.body.session.displayLabel, '外接屏')
+    assert.equal(switched.body.displays.length, 2)
+    const frame = await call(`/api/chat/remote/screen?after=${lastSeq}`, cookieB)
+    assert.equal(frame.status, 200)
+    assert.equal(frame.response.headers.get('x-frame-display'), '2')
+    assert.equal(frame.response.headers.get('x-frame-width'), '640')
+    assert.equal(frame.response.headers.get('x-frame-height'), '360')
+    lastSeq = Number(frame.response.headers.get('x-frame-seq'))
+    const input = await call('/api/chat/remote/input', cookieB, { body: { events: [{ t: 'm', x: 0.5, y: 0.5 }] } })
+    assert.equal(input.status, 200)
+    assert.equal(injectors[0].ops.at(-1).displayId, 22)
+    const deniedA = await call('/api/chat/remote/display', cookieA, { body: { displayId: '2' } })
+    assert.equal(deniedA.status, 403)
+    assert.equal(deniedA.body.error, 'remote-not-active')
+    const bad = await call('/api/chat/remote/display', cookieB, { body: { displayId: '999' } })
+    assert.equal(bad.status, 400)
+    assert.equal(bad.body.error, 'bad-display')
+    const status = await call('/api/chat/remote/status', cookieB)
+    assert.equal(status.body.session.displayId, '2')
+  })
   await check('观看端断开立即撤销并可重新申请（仅观看）', async () => {
     const leave = await call('/api/chat/remote/leave', cookieB, { body: {} })
     assert.equal(leave.status, 200)
@@ -146,7 +184,7 @@ try {
     assert.equal(again.status, 403)
     const request = await call('/api/chat/remote/request', cookieB, { body: {} })
     assert.equal(request.status, 200)
-    hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: false })
+    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: false })
     const frame = await call('/api/chat/remote/screen?after=0', cookieB)
     assert.equal(frame.status, 200)
     const denied = await call('/api/chat/remote/input', cookieB, { body: { events: [{ t: 'm', x: 0.5, y: 0.5 }] } })
@@ -162,7 +200,7 @@ try {
     hub.setRemoteControlEnabled(true)
     const request = await call('/api/chat/remote/request', cookieA, { body: {} })
     assert.equal(request.status, 200)
-    const denied = hub.remoteAction({ action: 'deny', requestId: request.body.request.id })
+    const denied = await hub.remoteAction({ action: 'deny', requestId: request.body.request.id })
     assert.equal(denied.pending.length, 0)
     assert.equal((await call('/api/chat/remote/status', cookieA)).body.request, null)
   })
@@ -170,14 +208,14 @@ try {
   await check('单会话限制与远程状态不泄漏 cookie', async () => {
     const first = await call('/api/chat/remote/request', cookieA, { body: {} })
     assert.equal(first.status, 200)
-    hub.remoteAction({ action: 'approve', requestId: first.body.request.id, control: true })
+    await hub.remoteAction({ action: 'approve', requestId: first.body.request.id, control: true })
     const second = await call('/api/chat/remote/request', cookieB, { body: {} })
     assert.equal(second.status, 409)
     assert.equal(second.body.error, 'remote-busy')
     const state = hub.remoteState()
     assert.equal(JSON.stringify(state).includes(cookieA), false)
     assert.equal(JSON.stringify(state).includes(cookieB), false)
-    hub.remoteAction({ action: 'stop' })
+    await hub.remoteAction({ action: 'stop' })
     await sleep(20)
     assert.equal(hub.remoteState().active, false)
   })
@@ -185,7 +223,7 @@ try {
   await check('拉帧长轮询被中止后，宽限内没有新请求就撤销会话', async () => {
     const request = await call('/api/chat/remote/request', cookieA, { body: {} })
     assert.equal(request.status, 200)
-    hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
+    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
     const first = await call('/api/chat/remote/screen?after=0', cookieA)
     assert.equal(first.status, 200)
     const seq = Number(first.response.headers.get('x-frame-seq'))
@@ -207,7 +245,7 @@ try {
   await check('页面刷新在宽限内重新拉帧会保留同一会话', async () => {
     const request = await call('/api/chat/remote/request', cookieA, { body: {} })
     assert.equal(request.status, 200)
-    hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
+    await hub.remoteAction({ action: 'approve', requestId: request.body.request.id, control: true })
     const before = await call('/api/chat/remote/status', cookieA)
     const sessionId = before.body.session.id
     const first = await call('/api/chat/remote/screen?after=0', cookieA)

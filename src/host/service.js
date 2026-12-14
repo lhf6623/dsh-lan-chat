@@ -143,9 +143,9 @@ export class HubService {
     }
   }
 
-  remoteAction(payload) {
+  async remoteAction(payload) {
     if (!this.#server) throw Object.assign(new Error('service-stopped'), { code: 'service-stopped' })
-    return this.#server.remoteAction(payload)
+    return await this.#server.remoteAction(payload)
   }
 
   subscribe(listener) {

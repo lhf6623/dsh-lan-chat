@@ -115,6 +115,7 @@ window.__ModuleLoader__.load({
       remoteNoPending: '当前没有待批准请求。',
       remotePendingPrompt: '{name} 请求控制这台电脑',
       remoteRequestedAt: '请求时间：{time}',
+      remoteScreen: '屏幕：{name}',
       remoteApproveControl: '允许控制',
       remoteApproveView: '仅观看',
       remoteDeny: '拒绝',
@@ -232,6 +233,7 @@ window.__ModuleLoader__.load({
       remoteNoPending: 'No pending requests.',
       remotePendingPrompt: '{name} is requesting to control this computer',
       remoteRequestedAt: 'Requested: {time}',
+      remoteScreen: 'Screen: {name}',
       remoteApproveControl: 'Allow control',
       remoteApproveView: 'View only',
       remoteDeny: 'Deny',
@@ -583,8 +585,30 @@ window.__ModuleLoader__.load({
           id: String(rawId),
           clientName: rawName == null ? '' : String(rawName),
           control: item.control === true || item.control === 'true',
+          displayId: item.displayId != null ? String(item.displayId) : '',
+          displayLabel: item.displayLabel != null ? String(item.displayLabel) : '',
           startedAt,
           lastSeenAt,
+        })
+      }
+      return result
+    }
+
+    function normalizeRemoteDisplays(items) {
+      const result = []
+      if (!Array.isArray(items)) return result
+      const seen = Object.create(null)
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue
+        const id = item.id != null ? String(item.id) : ''
+        if (!id || seen[id]) continue
+        seen[id] = true
+        result.push({
+          id,
+          label: typeof item.label === 'string' && item.label ? item.label : 'Display ' + id,
+          width: Number(item.width) || 0,
+          height: Number(item.height) || 0,
+          primary: item.primary === true,
         })
       }
       return result
@@ -613,6 +637,7 @@ window.__ModuleLoader__.load({
         active: boolFrom('active'),
         pending: Array.isArray(source.pending) ? normalizeRemotePending(source.pending) : prev && Array.isArray(prev.pending) ? prev.pending : [],
         sessions: Array.isArray(source.sessions) ? normalizeRemoteSessions(source.sessions) : prev && Array.isArray(prev.sessions) ? prev.sessions : [],
+        displays: Array.isArray(source.displays) ? normalizeRemoteDisplays(source.displays) : prev && Array.isArray(prev.displays) ? prev.displays : [],
         permissions: { screen, accessibility },
         error: source.error !== undefined ? (source.error == null ? '' : String(source.error)) : prev && prev.error != null ? String(prev.error) : '',
       }
@@ -1703,7 +1728,7 @@ window.__ModuleLoader__.load({
                                     session.control ? t('remoteControlling') : t('remoteViewing'),
                                   ),
                                   h('span', { className: 'dlan-remote-session-name' }, session.clientName || t('unnamed')),
-                                  h('span', { className: 'dlan-remote-session-time' }, interpolate(t('remoteStartedAt'), '{time}', startedText || '—')),
+                                  h('span', { className: 'dlan-remote-session-time' }, (session.displayLabel ? interpolate(t('remoteScreen'), '{name}', session.displayLabel) + ' · ' : '') + interpolate(t('remoteStartedAt'), '{time}', startedText || '—')),
                                 )
                               }),
                             )

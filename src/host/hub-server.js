@@ -216,10 +216,10 @@ export class HubServer {
     if (this.#remote) this.#remote.setEnabled(enabled === true)
   }
 
-  remoteAction(body = {}) {
+  async remoteAction(body = {}) {
     if (!this.#remote) throw Object.assign(new Error('service-stopped'), { code: 'service-stopped' })
     const action = String(body.action ?? '')
-    if (action === 'approve') return this.#remote.approve(body.requestId, { control: body.control === true })
+    if (action === 'approve') return await this.#remote.approve(body.requestId, { control: body.control === true })
     if (action === 'deny') return this.#remote.deny(body.requestId)
     if (action === 'stop') return this.#remote.stop(body.sessionId)
     throw Object.assign(new Error('bad-action'), { code: 'bad-action' })
@@ -316,6 +316,10 @@ export class HubServer {
     }
     if (pathname === '/api/chat/remote/leave' && req.method === 'POST') {
       await this.#remoteLeave(req, res)
+      return
+    }
+    if (pathname === '/api/chat/remote/display' && req.method === 'POST') {
+      await this.#remoteDisplay(req, res)
       return
     }
     if (pathname === '/api/chat/remote/screen' && req.method === 'GET') {
@@ -537,6 +541,30 @@ export class HubServer {
     sendJson(res, 200, { ok: true })
   }
 
+  async #remoteDisplay(req, res) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    if (!this.#remote) {
+      sendJson(res, 503, { ok: false, error: 'service-stopped' })
+      return
+    }
+    let body
+    try {
+      body = await readJson(req, 2 * 1024)
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'bad-json' })
+      return
+    }
+    try {
+      await this.#remote.setDisplay(client.id, body?.displayId)
+      sendJson(res, 200, { ok: true, ...this.#remote.viewerStatus(client.id) })
+    } catch (error) {
+      const code = error?.code || 'bad-display'
+      const status = code === 'remote-not-active' || code === 'forbidden' ? 403 : code === 'bad-display' ? 400 : 400
+      sendJson(res, status, { ok: false, error: code })
+    }
+  }
+
   async #remoteScreen(req, res, url) {
     const client = this.#remoteViewer(req, res)
     if (!client) return
@@ -581,6 +609,7 @@ export class HubServer {
       'x-frame-seq': String(result.seq),
       'x-frame-width': String(result.width || 0),
       'x-frame-height': String(result.height || 0),
+      'x-frame-display': String(result.displayId ?? ''),
     })
     res.end(result.frame)
   }

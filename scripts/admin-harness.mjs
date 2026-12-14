@@ -18,6 +18,12 @@ const fakeRemoteProvider = {
   supported: true,
   label: 'test',
   async probe() { return { screen: true, accessibility: true } },
+  async listDisplays() {
+    return [
+      { id: '1', label: '内置屏', width: 320, height: 200, pixelWidth: 640, pixelHeight: 400, primary: true, nativeId: 11 },
+      { id: '2', label: '外接屏', width: 640, height: 360, pixelWidth: 1280, pixelHeight: 720, primary: false, nativeId: 22 },
+    ]
+  },
   async capture() { return { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), mime: 'image/jpeg', width: 320, height: 200 } },
   async createInjector() {
     const injector = {
@@ -172,6 +178,8 @@ try {
       body: JSON.stringify({ action: 'approve', requestId: requestBody.request.id, control: true }),
     })
     if (approved.status !== 200 || approved.body.remote.sessions.length !== 1) throw new Error('approve failed')
+    if (approved.body.remote.displays.length !== 2) throw new Error('multi-display list not exposed')
+    if (approved.body.remote.sessions[0].displayId !== '1') throw new Error('default display is not main')
     const frame = await fetch(`${hubBase}/api/chat/remote/screen?after=0`, { headers: { origin: hubBase, cookie } })
     if (frame.status !== 200 || frame.headers.get('content-type') !== 'image/jpeg') throw new Error(`frame HTTP ${frame.status}`)
     const bytes = Buffer.from(await frame.arrayBuffer())

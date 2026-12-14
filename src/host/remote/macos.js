@@ -1,4 +1,4 @@
-// macOS 远程控制 provider：screencapture 采集主显示器 + Swift 助手注入键鼠。
+// macOS 远程控制 provider：枚举并采集任意在线显示器 + Swift 助手注入键鼠。
 // Provider 不保存任何画面；帧只经 RemoteControlManager 发给已获批准的观看端。
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -198,19 +198,39 @@ function jpegSize(buffer) {
 export class MacRemoteProvider {
   platform = 'macos'
   supported = true
-  label = '主显示器'
+  label = 'macOS'
 
   async probe() {
     const permissions = await probeMacPermissions()
     return { screen: permissions.screen, accessibility: permissions.accessibility }
   }
 
-  async capture({ maxWidth = 1600, quality = 55 } = {}) {
+  /** NSScreen 顺序即 screencapture -D 的 1-based 显示器编号；主屏在前。 */
+  async listDisplays() {
+    const bin = await ensureMacHelper()
+    const { stdout } = await execFileAsync(bin, ['--displays'], { timeout: 8_000 })
+    const raw = JSON.parse(String(stdout).trim() || '[]')
+    if (!Array.isArray(raw)) throw new Error('invalid display list')
+    return raw
+      .filter((item) => item && Number.isInteger(item.index) && item.index > 0)
+      .map((item) => ({
+        id: String(item.index),
+        label: String(item.label || `显示器 ${item.index}`),
+        width: Number(item.width) || 0,
+        height: Number(item.height) || 0,
+        pixelWidth: Number(item.pixelWidth) || 0,
+        pixelHeight: Number(item.pixelHeight) || 0,
+        primary: item.primary === true,
+        nativeId: Number(item.nativeId) || 0,
+      }))
+  }
+
+  async capture({ displayId = '1', maxWidth = 1600, quality = 55 } = {}) {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-lan-screen-'))
     const raw = path.join(dir, 'raw.jpg')
     const out = path.join(dir, 'out.jpg')
     try {
-      await execFileAsync('/usr/sbin/screencapture', ['-x', '-t', 'jpg', '-m', raw], { timeout: 8_000 })
+      await execFileAsync('/usr/sbin/screencapture', ['-x', '-t', 'jpg', '-D', String(displayId || '1'), raw], { timeout: 8_000 })
       let file = raw
       try {
         await execFileAsync('/usr/bin/sips', ['-Z', String(maxWidth), '-s', 'format', 'jpeg', '-s', 'formatOptions', String(quality), raw, '--out', out], { timeout: 8_000 })

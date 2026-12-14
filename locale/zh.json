@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "局域网聊天服务",
-    "description": "在 DSH 里管理局域网聊天 Hub：启动、停止、重启服务，查看访问地址、在线客户端和最近日志，配置端口等；可逐次批准或停止本机远程控制。面板不显示聊天内容。",
+    "description": "在 DSH 里管理局域网聊天 Hub：启动、停止、重启服务，查看访问地址、在线客户端和最近日志，配置端口等；可逐次批准或停止本机远程控制（多显示器可切换）。面板不显示聊天内容。",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
@@ -102,6 +102,7 @@
     "remoteNoPending": "当前没有待批准请求。",
     "remotePendingPrompt": "{name} 请求控制这台电脑",
     "remoteRequestedAt": "请求时间：{time}",
+    "remoteScreen": "屏幕：{name}",
     "remoteApproveControl": "允许控制",
     "remoteApproveView": "仅观看",
     "remoteDeny": "拒绝",

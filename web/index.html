@@ -220,6 +220,18 @@
             <button id="remote-disconnect" type="button" class="ghost-btn remote-disconnect">断开控制</button>
           </div>
 
+          <div id="remote-display-row" class="remote-display-row" hidden>
+            <label class="remote-display-label" for="remote-display-select">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4.5" width="18" height="12" rx="2.2"></rect>
+                <path d="M8.5 20h7M12 16.5V20"></path>
+              </svg>
+              <span>屏幕</span>
+            </label>
+            <select id="remote-display-select" class="remote-display-select" aria-label="切换要查看和控制的屏幕"></select>
+            <span id="remote-display-count" class="remote-display-count"></span>
+          </div>
+
           <p id="remote-watch-note" class="remote-watch-note" hidden>
             <strong>仅观看</strong>
             <span>电脑端尚未授予键鼠输入权限，你可以看画面，但暂时不能操作。</span>

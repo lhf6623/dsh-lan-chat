@@ -233,7 +233,7 @@ async function handleAdmin({ service, dir, config, fence, req, res, getSettings,
       return
     }
     try {
-      const remote = service.remoteAction(body)
+      const remote = await service.remoteAction(body)
       sendJson(res, 200, { ok: true, remote })
     } catch (error) {
       const code = error?.code || 'remote-failed'

@@ -89,6 +89,43 @@ function round4(value) {
   return Math.round(clamp01(value) * 10000) / 10000;
 }
 
+function normalizeDisplays(input) {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue;
+    const id = item.id != null ? String(item.id) : '';
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      label: typeof item.label === 'string' && item.label ? item.label : '显示器 ' + (out.length + 1),
+      width: Number(item.width) || 0,
+      height: Number(item.height) || 0,
+      primary: item.primary === true,
+    });
+  }
+  return out;
+}
+
+function displayOptionText(display, index) {
+  const name = display.label || ('显示器 ' + (index + 1));
+  const prefix = display.primary ? '主显示器 · ' : '';
+  const size = display.width > 0 && display.height > 0 ? ' · ' + display.width + '×' + display.height : '';
+  return prefix + name + size;
+}
+
+function sessionFrom(source, previous) {
+  const next = source && typeof source === 'object' ? source : {};
+  const prev = previous && typeof previous === 'object' ? previous : {};
+  return {
+    id: next.id != null ? String(next.id) : prev.id != null ? String(prev.id) : '',
+    control: next.control !== undefined ? next.control === true : prev.control === true,
+    startedAt: next.startedAt !== undefined ? next.startedAt : prev.startedAt,
+    displayId: next.displayId != null ? String(next.displayId) : prev.displayId != null ? String(prev.displayId) : '',
+  };
+}
 let sharedInstance = null;
 
 // 同一页面只初始化一次；app.js 在 boot() 里调用它，并在进入聊天后调用 resume()。
@@ -124,6 +161,9 @@ function createRemote(options) {
     textForm: byId('remote-text-form'),
     textInput: byId('remote-text'),
     textSend: byId('remote-text-send'),
+    displayRow: byId('remote-display-row'),
+    displaySelect: byId('remote-display-select'),
+    displayCount: byId('remote-display-count'),
     keyButtons: [],
     error: byId('remote-error'),
   };
@@ -174,6 +214,10 @@ function createRemote(options) {
     inputChain: Promise.resolve(),
     autoResumeChecked: false,
     autoResumeBusy: false,
+    displays: [],
+    displayOptionsSignature: '',
+    displayBusy: false,
+    pendingDisplayId: '',
   };
 
   // ---------- 小工具 / 网络 ----------
@@ -315,6 +359,33 @@ function createRemote(options) {
     els.connText.textContent = state.connection.text;
     els.error.textContent = state.error;
     els.error.hidden = !state.error;
+    renderDisplayChooser();
+  }
+
+  function renderDisplayChooser() {
+    const row = els.displayRow;
+    const select = els.displaySelect;
+    if (!row || !select) return;
+    const show = state.phase === 'session' && state.displays.length > 1;
+    row.hidden = !show;
+    if (!show) return;
+    const signature = state.displays.map((display) => [display.id, display.label, display.primary ? 1 : 0, display.width, display.height].join(':')).join('|');
+    if (state.displayOptionsSignature !== signature) {
+      const fragment = document.createDocumentFragment();
+      state.displays.forEach((display, index) => {
+        const option = document.createElement('option');
+        option.value = display.id;
+        option.textContent = displayOptionText(display, index);
+        fragment.appendChild(option);
+      });
+      select.replaceChildren(fragment);
+      state.displayOptionsSignature = signature;
+    }
+    const current = state.displayBusy && state.pendingDisplayId ? state.pendingDisplayId : state.session && state.session.displayId ? state.session.displayId : '';
+    select.value = state.displays.some((display) => display.id === current) ? current : state.displays[0].id;
+    select.disabled = state.displayBusy;
+    row.dataset.busy = state.displayBusy ? 'true' : 'false';
+    if (els.displayCount) els.displayCount.textContent = state.displayBusy ? '正在切换…' : state.displays.length + ' 块屏幕';
   }
 
   // ---------- 状态 / 申请 ----------
@@ -366,6 +437,7 @@ function createRemote(options) {
 
   function applyStatus(payload, opts) {
     const data = payload && typeof payload === 'object' ? payload : {};
+    if (Array.isArray(data.displays)) state.displays = normalizeDisplays(data.displays);
     const enabled = data.enabled === true;
     const request = data.request && typeof data.request === 'object' ? data.request : null;
     const sess = data.session && typeof data.session === 'object' ? data.session : null;
@@ -548,11 +620,13 @@ function createRemote(options) {
     resetInputState();
     state.request = null;
     state.screenErrorShown = false;
-    state.session = {
-      id: sessionPayload && sessionPayload.id != null ? String(sessionPayload.id) : '',
-      control: !!(sessionPayload && sessionPayload.control === true),
-      startedAt: sessionPayload ? sessionPayload.startedAt : undefined,
-    };
+    state.displayBusy = false;
+    state.pendingDisplayId = '';
+    if (sessionPayload && Array.isArray(sessionPayload.displays)) state.displays = normalizeDisplays(sessionPayload.displays);
+    state.session = sessionFrom(sessionPayload, null);
+    if (!state.session.displayId && state.displays.length) {
+      state.session.displayId = (state.displays.find((display) => display.primary) || state.displays[0]).id;
+    }
     state.phase = 'session';
     state.leaving = false;
     state.waitingBusy = false;
@@ -668,6 +742,18 @@ function createRemote(options) {
           }
           onScreenTransientFailure(code);
           await sleep(retryDelay(state.screenFailures));
+          continue;
+        }
+
+        const frameDisplay = response.headers.get('x-frame-display') || '';
+        const wantedDisplay = state.displayBusy && state.pendingDisplayId ? state.pendingDisplayId : state.session && state.session.displayId ? state.session.displayId : '';
+        if (frameDisplay && wantedDisplay && frameDisplay !== wantedDisplay) {
+          // 切换屏幕前已经发出的旧屏帧晚到：推进 seq 但不要画到画布上。
+          const rawSeq = response.headers.get('x-frame-seq');
+          const parsedSeq = rawSeq != null && rawSeq !== '' ? Number(rawSeq) : NaN;
+          if (Number.isFinite(parsedSeq)) state.screenSeq = parsedSeq;
+          try { await response.arrayBuffer(); } catch { /* 忽略旧屏帧 */ }
+          await sleep(0);
           continue;
         }
 
@@ -881,16 +967,59 @@ function createRemote(options) {
         endSessionWithError('远程会话已结束');
         return;
       }
-      state.session = {
-        id: payload.session.id != null ? String(payload.session.id) : state.session.id,
-        control: payload.session.control === true,
-        startedAt: payload.session.startedAt,
-      };
+      if (Array.isArray(payload.session.displays)) state.displays = normalizeDisplays(payload.session.displays);
+      else if (Array.isArray(payload.displays)) state.displays = normalizeDisplays(payload.displays);
+      state.session = sessionFrom(payload.session, state.session);
       render();
       if (isControl()) { try { els.canvas.focus({ preventScroll: true }); } catch { /* 忽略 */ } }
     } catch { /* 保持当前状态，画面循环会继续检测会话是否结束 */ }
   }
 
+  async function switchDisplay(displayId) {
+    if (state.phase !== 'session' || state.displayBusy) return;
+    const targetId = String(displayId ?? '');
+    const previousId = state.session && state.session.displayId ? state.session.displayId : '';
+    if (!targetId || targetId === previousId || !state.displays.some((display) => display.id === targetId)) {
+      render();
+      return;
+    }
+    const gen = state.generation;
+    const token = state.screenToken;
+    state.displayBusy = true;
+    state.pendingDisplayId = targetId;
+    setError('');
+    render();
+    releaseAllInput();
+    await Promise.race([state.inputChain.catch(() => {}), sleep(400)]);
+    if (gen !== state.generation || token !== state.screenToken || state.phase !== 'session') {
+      if (gen === state.generation) { state.displayBusy = false; state.pendingDisplayId = ''; render(); }
+      return;
+    }
+    try {
+      const payload = await apiPost('/display', { displayId: targetId });
+      if (gen !== state.generation || token !== state.screenToken || state.phase !== 'session') return;
+      if (payload && Array.isArray(payload.displays)) state.displays = normalizeDisplays(payload.displays);
+      if (payload && payload.session && typeof payload.session === 'object') {
+        if (Array.isArray(payload.session.displays)) state.displays = normalizeDisplays(payload.session.displays);
+        state.session = sessionFrom(payload.session, state.session);
+      } else if (state.session) {
+        state.session.displayId = targetId;
+      }
+      setConn('connecting', '正在切换屏幕…');
+    } catch (error) {
+      if (gen !== state.generation || token !== state.screenToken || state.phase !== 'session') return;
+      if (state.session) state.session.displayId = previousId;
+      setError('切换屏幕失败：' + describeRemoteError(error));
+      // 网络错误时服务端可能已经切过去了；重新读一次状态，避免画面与下拉框长期不一致。
+      syncControlFromStatus();
+    } finally {
+      if (gen === state.generation) {
+        state.displayBusy = false;
+        state.pendingDisplayId = '';
+        render();
+      }
+    }
+  }
   async function disconnectCurrent() {
     if (state.phase !== 'session' || state.leaving) return;
     const gen = state.generation;
@@ -1375,6 +1504,7 @@ function createRemote(options) {
 
   els.close.addEventListener('click', () => { requestClose(); });
   els.request.addEventListener('click', () => { requestControl(); });
+  if (els.displaySelect) els.displaySelect.addEventListener('change', () => { switchDisplay(els.displaySelect.value); });
   els.recheck.addEventListener('click', () => { recheck(); });
   els.cancelRequest.addEventListener('click', () => { cancelRequest(); });
   els.disconnect.addEventListener('click', () => { disconnectCurrent(); });

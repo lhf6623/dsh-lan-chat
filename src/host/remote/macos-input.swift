@@ -2,10 +2,35 @@
 // 由 Host 进程按需编译、按会话启动；stdin 逐行接收白名单 JSON 操作，不读文件、不联网。
 // --check 只回报屏幕录制 / 辅助功能权限状态，不注入任何事件。
 import Foundation
+import AppKit
 import CoreGraphics
 import ApplicationServices
 
-let mainBounds = CGDisplayBounds(CGMainDisplayID())
+if CommandLine.arguments.contains("--displays") {
+  var items: [[String: Any]] = []
+  let mainId = CGMainDisplayID()
+  for (index, screen) in NSScreen.screens.enumerated() {
+    guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { continue }
+    let displayId = CGDirectDisplayID(number.uint32Value)
+    let bounds = CGDisplayBounds(displayId)
+    items.append([
+      "index": index + 1,
+      "nativeId": Int(displayId),
+      "label": screen.localizedName,
+      "width": Int(bounds.width.rounded()),
+      "height": Int(bounds.height.rounded()),
+      "pixelWidth": Int(CGDisplayPixelsWide(displayId)),
+      "pixelHeight": Int(CGDisplayPixelsHigh(displayId)),
+      "x": Double(bounds.origin.x),
+      "y": Double(bounds.origin.y),
+      "primary": displayId == mainId,
+    ])
+  }
+  let data = try JSONSerialization.data(withJSONObject: items, options: [.sortedKeys])
+  FileHandle.standardOutput.write(data)
+  FileHandle.standardOutput.write(Data([10]))
+  exit(0)
+}
 
 if CommandLine.arguments.contains("--check") {
   let result: [String: Any] = [
@@ -28,12 +53,21 @@ func number(_ value: Any?) -> Double {
   return 0
 }
 
+func displayBounds(_ object: [String: Any]) -> CGRect {
+  if let raw = object["displayId"] as? NSNumber {
+    let bounds = CGDisplayBounds(CGDirectDisplayID(raw.uint32Value))
+    if bounds.width > 1 && bounds.height > 1 { return bounds }
+  }
+  return CGDisplayBounds(CGMainDisplayID())
+}
+
 func normalizedPoint(_ object: [String: Any]) -> CGPoint {
   let nx = min(1.0, max(0.0, number(object["x"])))
   let ny = min(1.0, max(0.0, number(object["y"])))
-  let w = max(1.0, Double(mainBounds.width) - 1.0)
-  let h = max(1.0, Double(mainBounds.height) - 1.0)
-  return CGPoint(x: Double(mainBounds.minX) + nx * w, y: Double(mainBounds.minY) + ny * h)
+  let bounds = displayBounds(object)
+  let w = max(1.0, Double(bounds.width) - 1.0)
+  let h = max(1.0, Double(bounds.height) - 1.0)
+  return CGPoint(x: Double(bounds.minX) + nx * w, y: Double(bounds.minY) + ny * h)
 }
 
 func flags(from value: Any?) -> CGEventFlags {

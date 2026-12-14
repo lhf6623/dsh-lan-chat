@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "LAN chat service",
-    "description": "Manage the LAN chat hub from DSH: start, stop, or restart it, inspect addresses, online clients, and recent logs, set the port and room, and approve or stop remote control of this computer. The panel never shows chat content.",
+    "description": "Manage the LAN chat hub from DSH: start, stop, or restart it, inspect addresses, online clients, and recent logs, set the port and room, and approve or stop remote control of this computer (multiple displays can be switched). The panel never shows chat content.",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
@@ -102,6 +102,7 @@
     "remoteNoPending": "No pending requests.",
     "remotePendingPrompt": "{name} is requesting to control this computer",
     "remoteRequestedAt": "Requested: {time}",
+    "remoteScreen": "Screen: {name}",
     "remoteApproveControl": "Allow control",
     "remoteApproveView": "View only",
     "remoteDeny": "Deny",

@@ -86,6 +86,7 @@ const ctx = {
 module.apply(ctx)
 
 const failures = []
+if (source.includes('react/jsx-runtime')) failures.push('client.js 不应 require react/jsx-runtime（React 只能走宿主）')
 const view = registered.find((entry) => entry.name === 'conversation.view')
 if (registered.some((entry) => entry.name === 'shell.overlay')) failures.push('不应再注册 shell.overlay（右下角胶囊已移除）')
 if (!view) failures.push('缺少 conversation.view 槽位')
@@ -142,6 +143,9 @@ if (zhDict.remoteAllowSwitch !== '允许远程控制请求') failures.push(`远�
 if (source.includes('dangerouslySetInnerHTML')) failures.push('client.js 不应使用 dangerouslySetInnerHTML')
 if (!source.includes('/api/lan/remote')) failures.push('client.js 缺少远程控制操作接口 /api/lan/remote')
 if (!styleTags[0]?.textContent?.includes('.dlan-remote-alert')) failures.push('样式里缺少 .dlan-remote-alert')
+for (const selector of ['.dlan-brand-mark', '.dlan-card-status', '.dlan-columns', '.dlan-perm-grid']) {
+  if (!styleTags[0]?.textContent?.includes(selector)) failures.push('样式里缺少 ' + selector)
+}
 
 // 浅层虚拟渲染：桩 React 的 createElement 返回 { args }，这里展开函数组件并取文本。
 // 没有 effect / 真实 DOM，只够覆盖初始加载态，但能确认打包后的 JSX、文案与组件链可执行。

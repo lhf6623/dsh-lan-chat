@@ -1,12 +1,13 @@
-// 把 src/client 的 React/JSX 源码打包成 DSH 的 Client 模块工厂（client.js）。
+// 把 src/client 的 React TSX 源码打包成 DSH 的 Client 模块工厂（client.js）。
 // DSH 的浏览器模块表提供 React；所以 react 保持 external，由 factory(require) 注入。
+// 类型检查由 tsconfig.json（react-jsx 类型）负责；tsconfig.build.json 只指定 classic h 输出。
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const entry = path.join(root, 'src', 'client', 'index.jsx')
+const entry = path.join(root, 'src', 'client', 'index.tsx')
 try {
   await fs.access(entry)
 } catch {
@@ -23,6 +24,7 @@ const result = await build({
   target: 'es2020',
   external: ['react'],
   loader: { '.css': 'text' },
+  tsconfig: path.join(root, 'src', 'client', 'tsconfig.build.json'),
   jsx: 'transform',
   jsxFactory: 'h',
   jsxFragment: 'Fragment',

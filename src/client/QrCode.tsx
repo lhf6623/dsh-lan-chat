@@ -1,7 +1,7 @@
-import { h } from './lib/react.js'
-import { qrFor } from './qr/index.js'
+import { h } from './lib/react'
+import { qrFor } from './qr/index'
 
-export function QrCode({ url, label }) {
+export function QrCode({ url, label }: { url: string; label: string }) {
   const qr = qrFor(url)
   if (!qr) return null
   return (

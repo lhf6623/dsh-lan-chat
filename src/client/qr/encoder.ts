@@ -4,8 +4,8 @@ const QR_SIZE = 29
 const QR_DATA_CODEWORDS = 44
 const QR_ECC_CODEWORDS = 26
 const QR_ALIGNMENT = [6, 22]
-const QR_EXP = new Array(512)
-const QR_LOG = new Array(256)
+const QR_EXP: number[] = new Array(512)
+const QR_LOG: number[] = new Array(256)
 ;(() => {
   let value = 1
   for (let i = 0; i < 255; i += 1) {
@@ -17,13 +17,13 @@ const QR_LOG = new Array(256)
   for (let i = 255; i < 512; i += 1) QR_EXP[i] = QR_EXP[i - 255]
 })()
 
-function qrGfMul(a, b) {
+function qrGfMul(a: number, b: number): number {
   if (!a || !b) return 0
   return QR_EXP[QR_LOG[a] + QR_LOG[b]]
 }
 
-function qrRsGenerator(degree) {
-  let poly = [1]
+function qrRsGenerator(degree: number): number[] {
+  let poly: number[] = [1]
   for (let i = 0; i < degree; i += 1) {
     const next = new Array(poly.length + 1).fill(0)
     for (let j = 0; j < poly.length; j += 1) {
@@ -35,7 +35,7 @@ function qrRsGenerator(degree) {
   return poly
 }
 
-function qrRsEncode(data, degree) {
+function qrRsEncode(data: number[], degree: number): number[] {
   const gen = qrRsGenerator(degree)
   const result = data.concat(new Array(degree).fill(0))
   for (let i = 0; i < data.length; i += 1) {
@@ -46,10 +46,10 @@ function qrRsEncode(data, degree) {
   return result.slice(data.length)
 }
 
-function qrDataCodewords(bytes) {
+function qrDataCodewords(bytes: number[]): number[] | null {
   if (bytes.length > QR_DATA_CODEWORDS - 2) return null
-  const bits = []
-  const push = (value, length) => {
+  const bits: number[] = []
+  const push = (value: number, length: number): void => {
     for (let i = length - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1)
   }
   push(0b0100, 4)
@@ -57,7 +57,7 @@ function qrDataCodewords(bytes) {
   for (const byte of bytes) push(byte, 8)
   push(0, Math.min(4, QR_DATA_CODEWORDS * 8 - bits.length))
   while (bits.length % 8) bits.push(0)
-  const out = []
+  const out: number[] = []
   for (let i = 0; i < bits.length; i += 8) {
     let byte = 0
     for (let j = 0; j < 8; j += 1) byte = (byte << 1) | bits[i + j]
@@ -72,13 +72,13 @@ function qrDataCodewords(bytes) {
   return out
 }
 
-function qrSet(matrix, fn, row, col, value) {
+function qrSet(matrix: boolean[][], fn: boolean[][], row: number, col: number, value: boolean): void {
   if (row < 0 || col < 0 || row >= QR_SIZE || col >= QR_SIZE) return
   matrix[row][col] = value
   fn[row][col] = true
 }
 
-function qrFinder(matrix, fn, row, col) {
+function qrFinder(matrix: boolean[][], fn: boolean[][], row: number, col: number): void {
   for (let r = -1; r <= 7; r += 1) {
     for (let c = -1; c <= 7; c += 1) {
       const rr = row + r
@@ -92,7 +92,7 @@ function qrFinder(matrix, fn, row, col) {
   }
 }
 
-function qrAlignment(matrix, fn, row, col) {
+function qrAlignment(matrix: boolean[][], fn: boolean[][], row: number, col: number): void {
   for (let r = -2; r <= 2; r += 1) {
     for (let c = -2; c <= 2; c += 1) {
       qrSet(matrix, fn, row + r, col + c, Math.max(Math.abs(r), Math.abs(c)) !== 1)
@@ -100,12 +100,12 @@ function qrAlignment(matrix, fn, row, col) {
   }
 }
 
-function qrFormatBits(matrix, fn) {
+function qrFormatBits(matrix: boolean[][], fn: boolean[][]): void {
   const data = 0 // ECC level M, mask 0
   let rem = data
   for (let i = 0; i < 10; i += 1) rem = (rem << 1) ^ ((rem >>> 9) * 0x537)
   const bits = ((data << 10) | rem) ^ 0x5412
-  const bit = (index) => ((bits >>> index) & 1) !== 0
+  const bit = (index: number): boolean => ((bits >>> index) & 1) !== 0
   for (let i = 0; i <= 5; i += 1) qrSet(matrix, fn, i, 8, bit(i))
   qrSet(matrix, fn, 7, 8, bit(6))
   qrSet(matrix, fn, 8, 8, bit(7))
@@ -116,14 +116,14 @@ function qrFormatBits(matrix, fn) {
   qrSet(matrix, fn, QR_SIZE - 8, 8, true)
 }
 
-export function qrMatrix(text) {
+export function qrMatrix(text: unknown): boolean[][] | null {
   if (typeof TextEncoder !== 'function') return null
   const bytes = Array.from(new TextEncoder().encode(String(text)))
   const data = qrDataCodewords(bytes)
   if (!data) return null
   const codewords = data.concat(qrRsEncode(data, QR_ECC_CODEWORDS))
-  const matrix = Array.from({ length: QR_SIZE }, () => new Array(QR_SIZE).fill(false))
-  const fn = Array.from({ length: QR_SIZE }, () => new Array(QR_SIZE).fill(false))
+  const matrix: boolean[][] = Array.from({ length: QR_SIZE }, () => new Array<boolean>(QR_SIZE).fill(false))
+  const fn: boolean[][] = Array.from({ length: QR_SIZE }, () => new Array<boolean>(QR_SIZE).fill(false))
 
   qrFinder(matrix, fn, 0, 0)
   qrFinder(matrix, fn, 0, QR_SIZE - 7)

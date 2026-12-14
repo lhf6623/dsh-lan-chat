@@ -1,6 +1,8 @@
-export async function requestJson(path, options) {
-  const init = Object.assign({ cache: 'no-store', credentials: 'same-origin' }, options || {})
-  let timer = null
+import type { ApiFailure } from './types'
+
+export async function requestJson(path: string, options?: RequestInit): Promise<any> {
+  const init: RequestInit = Object.assign({ cache: 'no-store', credentials: 'same-origin' }, options || {})
+  let timer: ReturnType<typeof setTimeout> | null = null
   if (typeof AbortController === 'function') {
     const controller = new AbortController()
     init.signal = controller.signal
@@ -11,17 +13,17 @@ export async function requestJson(path, options) {
   try {
     const response = await fetch(path, init)
     const text = await response.text()
-    let payload = null
+    let payload: any = null
     try { payload = text ? JSON.parse(text) : null } catch { payload = null }
     if (!response.ok) {
       const detail = payload && (payload.error || payload.message) ? String(payload.error || payload.message) : 'HTTP ' + response.status
-      const failure = new Error(detail)
+      const failure = new Error(detail) as ApiFailure
       failure.payload = payload
       throw failure
     }
     if (!payload || typeof payload !== 'object') throw new Error('invalid response')
     if (payload.ok === false) {
-      const failure = new Error(payload.error || payload.message || 'failed')
+      const failure = new Error(payload.error || payload.message || 'failed') as ApiFailure
       failure.payload = payload
       throw failure
     }
@@ -31,7 +33,7 @@ export async function requestJson(path, options) {
   }
 }
 
-export async function copyText(text) {
+export async function copyText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text)

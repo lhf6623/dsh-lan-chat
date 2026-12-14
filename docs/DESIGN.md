@@ -53,11 +53,22 @@
 - **圆角不统一**：输入框 14、气泡 18、输入纸条 22、对话框 22、头像 11；按钮不做成一片药丸。
 - 没有背景渐变、玻璃卡片和散落动效。动效只用于 hover/active/焦点和用户触发的展开，全局尊重 `prefers-reduced-motion`。
 
+## DSH 内嵌面板
+
+`src/client/` 的「局域网聊天服务」面板也换成同一套语言，而不是只改浏览器聊天页：
+
+- 顶部是**深松绿品牌头**：同一枚 Direct Line 记号、房间服务名、运行状态 + 在线数，右侧是「服务/设置」分段 tab。
+- 服务页第一块是暗绿 **状态 hero**：大号「运行中」、地址摘要、运行时长和启动/停止/重启；禁用态的主操作会退成中性色，不再像可点的亮按钮。
+- 远程授权卡里，系统权限变成**两张可换行的权限 tile**，待批准请求、进行中会话各自分组；真正有会话时卡片边框用橙色强调并保留红色警示。
+- 访问地址和在线客户端在 600px 以上容器并排（1.15fr / 0.85fr），窄时自动叠成一列；客户端头像用名字首字，不再只有名字 + IP + 时间三列。设置页输入框、开关、保存按钮和日志都换成新的间距和圆角层级。
+- 颜色优先沿用 DSH 的 `--dsw-alias-*` tokens 来兼容宿主浅/深主题；只有品牌头、状态 hero、信号橙 `#c2451c` 和少量状态色是局部固定值。
+- `src/client/` 原来 13 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
+
 ## 界面约定
 
-- 新组件写 TS/TSX，源码在 `frontend/src/components/`；逻辑在 `frontend/src/lib/`，样式在 `frontend/src/styles/`。
-- 不手改 `web/` 与根 `client.js`：运行 `npm run build` / `npm run build:web`。
-- 改颜色先改 token，不在组件里写 hex；图标只用 `lucide-react`；用户的文本一律允许 `overflow-wrap:anywhere`。
+- 新组件写 TS/TSX：浏览器端源码在 `frontend/src/components/`，DSH 面板在 `src/client/*.tsx`；两边都不能新增 `.js/.jsx`。
+- 不手改 `web/` 与根 `client.js`：运行 `npm run build`（`build:web` + `build:client`）。`npm run typecheck` 会同时检查 `frontend/` 与 `src/client/`。
+- 改颜色先改 token，不在组件里写 hex；浏览器端图标只用 `lucide-react`，DSH 面板只用内联 SVG 以免给宿主模块表增加依赖；用户的文本一律允许 `overflow-wrap:anywhere`。
 - 触屏上可点区域至少 44×44px；桌面输入框的自动聚焦只在 `pointer: fine` 且宽度 >860px 时发生。
 - 保留旧 E2E 依赖的 id（`gate-form`、`btn-remote`、`remote-dialog`、`text-input` 等）和数据属性。
 
@@ -91,9 +102,12 @@
 |---|---|
 | ![手机加入页](screenshots/join-mobile.png) | ![手机远程控制](screenshots/remote-mobile.png) |
 
+![DSH 内嵌服务面板](screenshots/dsh-panel-service.png)
+
 ## 已验证
 
-- `npm run typecheck`、`npm test`（含 Vite 构建、client 装配、远程控制与 Hub 测试）通过。
+- `npm run typecheck`（frontend + src/client 两套 tsconfig）与 `npm test`（含 Vite 构建、client 装配、远程控制与 Hub 测试）通过。
 - 20 项 React 浏览器 E2E 通过：加入、消息、改名、清空、远程授权/切屏/1×2×/拖动/刷新恢复/native fullscreen stub。
 - 390×844 和 1280×900 下无横向溢出；390 宽度的所有可见交互控件（含在线成员抽屉关闭）≥44px；字体已加载。
+- DSH 面板：`src/client/` 16 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重载真实 DSH 页面后，深松绿品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
 - 截图里的测试数据来自 tmp Hub 的假 provider；“远程控制”画面是测试帧，不是真实桌面。

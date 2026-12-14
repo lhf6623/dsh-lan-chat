@@ -46,7 +46,7 @@ HubServer（插件 Host 半边，0.0.0.0:47110）
 - 文件走 WebRTC DataChannel；Hub 只转发 SDP/ICE/文件报价。
 - 浏览器前端：React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog + lucide-react；`web/` 是构建产物（`app.js`/`app.css`），源码按组件、hooks、lib 与样式分文件。
 - 界面语言「直接连线（Direct Line）」：300px 深松绿房间侧栏（手机为深色顶栏/抽屉）+ 暖白聊天画布 + 唯一柿橙信号色 + 本机打包 Instrument Sans；组件全部为 TS/TSX，设计系统与 SKILL 来源记在 `docs/DESIGN.md`。
-- DSH 面板：`src/client/` 源码（React/JSX），esbuild 打包成根 `client.js` 的 DSH 模块工厂，React 由宿主提供。
+- DSH 面板：`src/client/` 源码全部为 React 19 TypeScript/TSX；esbuild 打包成根 `client.js` 的 DSH 模块工厂，React 由宿主提供。`tsconfig.json` 做严格类型检查，`tsconfig.build.json` 只给 esbuild 指定经典 `h` JSX 输出。
 
 ## 3. 存储（核心约束）
 
@@ -78,7 +78,10 @@ dsh-lan-chat/
 │   ├── remote/            # macOS 屏幕采集 + Swift 键鼠注入 + 键码白名单
 │   └── service.js         # 启动/停止/重启、状态、日志
 ├── client.js              # 生成物：DSH 浏览器半边（esbuild 打包自 src/client）
-├── src/client/            # DSH 面板源码（LanApp、ServicePanel、RemoteControlCard、QR、CSS 分片）
+├── src/client/            # DSH 面板源码（TS/TSX：LanApp、ServicePanel、RemoteControlCard、QR；CSS 分片）
+│   ├── tsconfig.json      # 严格 TypeScript 检查
+│   ├── tsconfig.build.json # esbuild classic h JSX 输出配置
+│   └── types.ts           # 服务/远程控制状态类型
 ├── frontend/              # 浏览器前端源码（React/TS/Vite/Tailwind/Radix）
 │   ├── index.html
 │   └── src/{components,hooks,lib,styles}/
@@ -103,6 +106,7 @@ dsh-lan-chat/
 | M6 | 远程控制多显示器：枚举主屏/外接屏，观看端切换并正确映射键鼠 | 双屏真实画面分辨率不同、切屏后坐标命中目标屏、刷新恢复所选屏 | ✅ 已完成 |
 | M7 | 前端框架化 + 手机沉浸全屏 | React/TS/Vite/Tailwind/Radix 重构；手写源文件 <500 行；手机自动全屏、横屏、1×/2× 放大拖动、工具浮层；聊天/文件/远程 E2E 回归 | ✅ 已完成 |
 | M8 | 界面重设计「直接连线」+ 设计 SKILL | 深松绿侧栏/顶栏、暖白画布、柿橙信号与 Direct Line 记号；加入页/聊天/远程统一 tokens；390×844 触控目标 ≥44、无横向溢出；安装并实测 UI SKILL | ✅ 已完成 |
+| M9 | DSH 内嵌面板 TypeScript 重写 + 同一套 UI 重设计 | src/client 全部 .ts/.tsx（严格 typecheck）；深松绿品牌头/状态 hero、权限双列、地址+客户端两栏；真实 DSH 页面截图；npm test + client harness 回归 | ✅ 已完成 |
 
 ## 6. 风险与对策
 
@@ -141,7 +145,9 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 真实 Chrome（无头，连接真实 Hub）：申请→等待→批准→出帧→鼠标/文字/按键→断开→仅观看→刷新恢复→本机停止→取消申请全部通过；
 真实 DSH 面板：打开远程开关（屏幕录制/辅助功能显示已授权）→收到待批准请求→点「允许控制」→显示「正在控制」→点「停止远程控制」→观看端自动结束。
 
-UI 重设计（Direct Line）：`npm run typecheck` 与完整 `npm test` 通过；20 项无头 Chrome E2E 全过；390×844 / 1280×900 无横向溢出，390 宽度下所有可见交互控件（含在线成员抽屉关闭）≥44px；Instrument Sans 本地加载成功。说明见 `docs/DESIGN.md`，截图见 `docs/screenshots/`。
+UI 重设计（Direct Line）：`npm run typecheck`（frontend + src/client）与完整 `npm test` 通过；20 项无头 Chrome E2E 全过；390×844 / 1280×900 无横向溢出，390 宽度下所有可见交互控件（含在线成员抽屉关闭）≥44px；Instrument Sans 本地加载成功。说明见 `docs/DESIGN.md`，截图见 `docs/screenshots/`。
+
+DSH 面板：`src/client` 全量迁到 TS/TSX（共 16 个 .ts/.tsx 文件、无 .jsx），严格类型检查通过；`client.js` 仍走宿主 external React + classic h；真实 DSH 页面重载后验证了深松绿品牌头、状态 hero、远程授权双列卡、设置表单与地址/在线客户端两栏；client-harness 校验 `.dlan-brand-mark`、`.dlan-card-status`、`.dlan-columns`、`.dlan-perm-grid` 样式与旧 DOM 契约。截图：`docs/screenshots/dsh-panel-service.png`。
 
 ## 8. 已确认的决定
 
@@ -152,3 +158,4 @@ UI 重设计（Direct Line）：`npm run typecheck` 与完整 `npm test` 通过�
 5. 不做账号体系；同网段知道地址即可加入，后续可选访问口令。
 6. 前端统一到 React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog；`web/` 与 `client.js` 是构建产物。手机远程控制进入会话自动沉浸全屏，提供 1×/2× 放大拖动与可收起工具栏（不牺牲切屏/输入）。
 7. UI 走「直接连线（Direct Line）」：克制、单一强调色、清晰层级；拒绝模板感的玻璃/渐变/统一圆角堆叠。现有 `frontend-design`、`ui-ux-pro-max`、`web-design-guidelines` 三份用户级 SKILL 已作为设计和审查输入，详细边界见 `docs/DESIGN.md`。
+8. `frontend/` 与 DSH 面板均用 TypeScript；DSH 面板的 `src/client/` 不许再落 `.js/.jsx` 新文件，客户端源码改完用 `npm run typecheck` + `npm run build:client`，React 始终由 DSH 宿主模块表提供。

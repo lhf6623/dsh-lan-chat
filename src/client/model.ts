@@ -1,9 +1,10 @@
-import { interpolate, toInt, toNumber, timestamp } from './lib/util.js'
+import { interpolate, toInt, toNumber, timestamp } from './lib/util'
+import type { LogEntry, RemoteDisplay, RemotePending, RemoteSession, RemoteState, ServiceClient, ServiceSettings, ServiceState, ServiceStatus, ServiceUrl, SettingsForm } from './types'
 
 export const MAX_LOGS = 100
 export const SHOWN_LOGS = 40
 
-export function statusFrom(source) {
+export function statusFrom(source: any): ServiceStatus {
   const raw = source && (source.status !== undefined ? source.status : source.state !== undefined ? source.state : source.phase)
   if (typeof raw === 'string') {
     const status = raw.trim().toLowerCase()
@@ -22,7 +23,7 @@ export function statusFrom(source) {
   return 'unknown'
 }
 
-export function statusKey(status) {
+export function statusKey(status: ServiceStatus | string): string {
   if (status === 'running') return 'statusRunning'
   if (status === 'stopped') return 'statusStopped'
   if (status === 'starting') return 'statusStarting'
@@ -31,8 +32,8 @@ export function statusKey(status) {
   return 'statusUnknown'
 }
 
-export function normalizeUrls(items, fallbackPort) {
-  const result = []
+export function normalizeUrls(items: any, fallbackPort?: number | null): ServiceUrl[] {
+  const result: ServiceUrl[] = []
   const seen = Object.create(null)
   for (const item of items || []) {
     let url = ''
@@ -59,8 +60,8 @@ export function normalizeUrls(items, fallbackPort) {
   return result
 }
 
-export function normalizeClients(items) {
-  const result = []
+export function normalizeClients(items: any): ServiceClient[] {
+  const result: ServiceClient[] = []
   const seen = Object.create(null)
   for (let index = 0; index < (items || []).length; index += 1) {
     const item = items[index]
@@ -81,14 +82,14 @@ export function normalizeClients(items) {
   return result
 }
 
-export function triState(value) {
+export function triState(value: any): boolean | null {
   if (value === true || value === 'true') return true
   if (value === false || value === 'false') return false
   return null
 }
 
-export function normalizeRemotePending(items) {
-  const result = []
+export function normalizeRemotePending(items: any): RemotePending[] {
+  const result: RemotePending[] = []
   const seen = Object.create(null)
   if (!Array.isArray(items)) return result
   for (let index = 0; index < items.length; index += 1) {
@@ -105,8 +106,8 @@ export function normalizeRemotePending(items) {
   return result
 }
 
-export function normalizeRemoteSessions(items) {
-  const result = []
+export function normalizeRemoteSessions(items: any): RemoteSession[] {
+  const result: RemoteSession[] = []
   if (!Array.isArray(items)) return result
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index]
@@ -128,8 +129,8 @@ export function normalizeRemoteSessions(items) {
   return result
 }
 
-export function normalizeRemoteDisplays(items) {
-  const result = []
+export function normalizeRemoteDisplays(items: any): RemoteDisplay[] {
+  const result: RemoteDisplay[] = []
   if (!Array.isArray(items)) return result
   const seen = Object.create(null)
   for (const item of items) {
@@ -148,15 +149,16 @@ export function normalizeRemoteDisplays(items) {
   return result
 }
 
-export function normalizeRemote(input, previous) {
+export function normalizeRemote(input: any, previous?: RemoteState | null): RemoteState | null {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : null
-  const prev = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : null
+  const prev: RemoteState | null = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : null
   if (!source) return prev
-  const prevPermissions = prev && prev.permissions && typeof prev.permissions === 'object' ? prev.permissions : {}
+  const prevPermissions: { screen?: unknown; accessibility?: unknown } = prev && prev.permissions && typeof prev.permissions === 'object' ? prev.permissions : {}
   const rawPermissions = source.permissions && typeof source.permissions === 'object' && !Array.isArray(source.permissions) ? source.permissions : null
-  const boolFrom = (key) => {
+  const boolFrom = (key: string): boolean => {
     if (source[key] !== undefined) return source[key] === true || source[key] === 'true'
-    return !!(prev && (prev[key] === true || prev[key] === 'true'))
+    const previousValue = prev ? (prev as unknown as Record<string, unknown>)[key] : undefined
+    return !!(previousValue === true || previousValue === 'true')
   }
   let screen = triState(prevPermissions.screen)
   let accessibility = triState(prevPermissions.accessibility)
@@ -183,7 +185,7 @@ function nextLogId() {
   return 'dlan-log-' + LOG_SEQ
 }
 
-export function normalizeLog(entry) {
+export function normalizeLog(entry: any): LogEntry | null {
   if (entry == null) return null
   if (typeof entry === 'string') return { id: nextLogId(), at: null, level: 'info', message: entry }
   if (typeof entry !== 'object') return null
@@ -195,7 +197,7 @@ export function normalizeLog(entry) {
   return { id: entry.id != null ? String(entry.id) : nextLogId(), at: at != null ? at : null, level, message: String(message) }
 }
 
-export function normalizeSettings(input) {
+export function normalizeSettings(input: any): ServiceSettings {
   const source = input && typeof input === 'object' ? input : {}
   const port = toInt(source.port)
   const maxClients = toInt(source.maxClients != null ? source.maxClients : source.max)
@@ -208,7 +210,7 @@ export function normalizeSettings(input) {
   }
 }
 
-export function formFromSettings(input) {
+export function formFromSettings(input: any): SettingsForm {
   const source = input && typeof input === 'object' ? input : {}
   return {
     port: source.port != null && source.port !== '' ? String(source.port) : '',
@@ -218,11 +220,11 @@ export function formFromSettings(input) {
   }
 }
 
-export function sameForm(left, right) {
+export function sameForm(left: SettingsForm, right: SettingsForm): boolean {
   return left.port === right.port && left.roomName === right.roomName && left.autoStart === right.autoStart && left.maxClients === right.maxClients
 }
 
-export function baseService() {
+export function baseService(): ServiceState {
   return {
     status: 'unknown',
     running: false,
@@ -243,15 +245,15 @@ export function baseService() {
   }
 }
 
-export function unwrapService(input) {
+export function unwrapService(input: any): any {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null
   if (input.service && typeof input.service === 'object' && !Array.isArray(input.service)) return input.service
   if (input.state && typeof input.state === 'object' && !Array.isArray(input.state)) return input.state
   return input
 }
 
-export function mergeService(previous, input) {
-  const base = previous ? Object.assign({}, previous) : baseService()
+export function mergeService(previous: ServiceState | null | undefined, input: any): ServiceState {
+  const base: ServiceState = previous ? Object.assign({}, previous) : baseService()
   const source = unwrapService(input)
   if (!source) return base
 
@@ -271,7 +273,7 @@ export function mergeService(previous, input) {
 
   const rawLogs = source.logs != null ? source.logs : source.recentLogs
   if (Array.isArray(rawLogs)) {
-    base.logs = rawLogs.map(normalizeLog).filter(Boolean).slice(-MAX_LOGS)
+    base.logs = rawLogs.map(normalizeLog).filter((entry: LogEntry | null): entry is LogEntry => entry !== null).slice(-MAX_LOGS)
   }
 
   const online = toInt(source.onlineCount != null ? source.onlineCount : source.clientCount != null ? source.clientCount : source.online)
@@ -317,15 +319,15 @@ export function mergeService(previous, input) {
   return base
 }
 
-export function appendLog(previous, raw) {
+export function appendLog(previous: ServiceState | null | undefined, raw: any): ServiceState {
   const entry = normalizeLog(raw)
-  if (!entry) return previous
-  const base = previous ? Object.assign({}, previous) : baseService()
+  if (!entry) return previous || baseService()
+  const base: ServiceState = previous ? Object.assign({}, previous) : baseService()
   base.logs = (base.logs || []).concat(entry).slice(-MAX_LOGS)
   return base
 }
 
-export function pickService(payload) {
+export function pickService(payload: any): any {
   if (!payload || typeof payload !== 'object') return null
   if (payload.service && typeof payload.service === 'object' && !Array.isArray(payload.service)) return payload.service
   if (payload.state && typeof payload.state === 'object' && !Array.isArray(payload.state)) return payload.state
@@ -335,7 +337,7 @@ export function pickService(payload) {
   return null
 }
 
-export function pickLog(payload) {
+export function pickLog(payload: any): any {
   if (!payload || typeof payload !== 'object') return null
   if (payload.log && typeof payload.log === 'object' && !Array.isArray(payload.log)) return payload.log
   if (payload.entry && typeof payload.entry === 'object' && !Array.isArray(payload.entry)) return payload.entry

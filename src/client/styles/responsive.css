@@ -1,17 +1,50 @@
-/* 顶栏标签默认会被宿主截到 88px；我们的插件名较长，放开这一格，完整显示。
-   只影响 View 标签的文本宽度，不改变按钮/布局。 */
-[data-conversation-tabs] [role="tab"] [class*="tabLabel"]{max-width:none}
-@media (prefers-reduced-motion:reduce){.dlan-switch-knob{transition:none}}
-@media (max-width:520px){
-  .dlan-launcher{right:12px;bottom:12px;height:36px;padding:0 12px}
-  .dlan-panel{right:12px;bottom:60px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);height:min(80vh,640px);border-radius:12px}
-  .dlan-view{padding:12px 12px calc(var(--dsh-composer-height, 152px) + 12px)}
-  .dlan-panel-embedded{border-radius:10px}
-  .dlan-panel-embedded .dlan-head{padding:10px 12px}
-  .dlan-panel-embedded .dlan-body{padding:10px}
-  .dlan-qr{width:88px;height:88px;padding:4px}
-  .dlan-addr-row{gap:10px}
-  .dlan-head{padding:8px 10px}
-  .dlan-body{padding:8px}
+/* DSH top-bar label width + panel responsive refinements. */
+[data-conversation-tabs] [role="tab"] [class*="tabLabel"] { max-width: none; }
+
+@container (min-width: 600px) {
+  .dlan-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
 }
-@media (max-height:520px){.dlan-panel{height:calc(100vh - 84px)}}
+
+@container (max-width: 700px) {
+  .dlan-qr { width: 86px; height: 86px; }
+  .dlan-addr-row { gap: 10px; }
+}
+
+@container (max-width: 620px) {
+  .dlan-head { padding: 16px; }
+  .dlan-body { padding: 14px; }
+  .dlan-card { padding: 14px; border-radius: 14px; }
+  .dlan-card-status { padding: 17px; }
+  .dlan-card-status .dlan-status-name { font-size: 24px; }
+  .dlan-title { font-size: 17px; }
+  .dlan-tabs { margin-left: 0; }
+  .dlan-qr { width: 86px; height: 86px; }
+}
+
+@media (max-width: 520px) {
+  .dlan-launcher { right: 12px; bottom: 12px; height: 40px; padding: 0 12px; }
+  .dlan-panel { right: 12px; bottom: 60px; width: calc(100vw - 24px); max-width: calc(100vw - 24px); height: min(80vh, 640px); border-radius: 14px; }
+  .dlan-view { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 12px); }
+  .dlan-panel-embedded { border-radius: 14px; }
+  .dlan-head { padding: 14px 12px 12px; gap: 10px; }
+  .dlan-brand { flex-basis: 160px; gap: 10px; }
+  .dlan-brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+  .dlan-title { font-size: 17px; }
+  .dlan-tabs { width: 100%; margin-left: 0; }
+  .dlan-tab { flex: 1 1 0; min-height: 36px; }
+  .dlan-body { padding: 12px; gap: 12px; }
+  .dlan-card { padding: 14px 13px; border-radius: 14px; }
+  .dlan-card-status { padding: 16px; }
+  .dlan-card-status .dlan-status-name { font-size: 23px; }
+  .dlan-addr-row { gap: 10px; }
+  .dlan-qr { width: 84px; height: 84px; }
+  .dlan-columns { gap: 12px; }
+}
+
+@media (max-height: 520px) {
+  .dlan-panel { height: calc(100vh - 84px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlan-switch-knob { transition: none; }
+}

@@ -1,6 +1,21 @@
-import { h, Fragment } from './lib/react.js'
-import { interpolate } from './lib/util.js'
-import { formatTime } from './format.js'
+import { h, Fragment } from './lib/react'
+import { interpolate } from './lib/util'
+import { formatTime } from './format'
+import type { RemoteState, ServiceStatus, Translator } from './types'
+
+interface RemoteControlCardProps {
+  t: Translator
+  active: string
+  idBase: string
+  remote: RemoteState
+  status: ServiceStatus
+  pendingAction: string
+  error: string
+  onToggle: () => void
+  onRespond: (requestId: string, control: boolean) => void
+  onDeny: (requestId: string) => void
+  onStop: () => void
+}
 
 export function RemoteControlCard({
   t,
@@ -14,7 +29,7 @@ export function RemoteControlCard({
   onRespond,
   onDeny,
   onStop,
-}) {
+}: RemoteControlCardProps) {
   const rawPlatform = typeof remote.platform === 'string' ? remote.platform.trim() : ''
   const platformKey = rawPlatform.toLowerCase()
   const isMac = !rawPlatform || platformKey === 'macos' || platformKey === 'darwin'
@@ -27,7 +42,7 @@ export function RemoteControlCard({
         : rawPlatform
   const titleText = isMac ? t('remoteTitle') : interpolate(t('remoteTitlePlatform'), '{platform}', platformLabel)
   const anyBusy = !!pendingAction
-  const remoteButton = (pendingKey, labelKey, busyKey, className, onClick) => (
+  const remoteButton = (pendingKey: string, labelKey: string, busyKey: string, className: string, onClick: () => void) => (
     <button
       type="button"
       className={'dlan-btn ' + (className || '')}
@@ -38,7 +53,7 @@ export function RemoteControlCard({
       {pendingAction === pendingKey ? t(busyKey) : t(labelKey)}
     </button>
   )
-  const permissionRow = (labelKey, value) => {
+  const permissionRow = (labelKey: string, value: unknown) => {
     const state = value === true ? 'granted' : value === false ? 'denied' : 'unchecked'
     return (
       <div className="dlan-remote-perm" data-state={state}>
@@ -62,7 +77,7 @@ export function RemoteControlCard({
     : { screen: null, accessibility: null }
   const remoteHasActiveSession = remote.active === true || remoteSessionsList.length > 0
   return (
-    <section className="dlan-card dlan-remote" aria-labelledby={titleId}>
+    <section className={'dlan-card dlan-remote' + (remoteHasActiveSession ? ' dlan-remote-has-session' : '')} aria-labelledby={titleId}>
       <div className="dlan-card-head">
         <span id={titleId}>{titleText}</span>
         <span className="dlan-pill">{remote.enabled ? t('remoteOn') : t('remoteOff')}</span>
@@ -102,8 +117,10 @@ export function RemoteControlCard({
             : null}
           <div className="dlan-remote-group">
             <div className="dlan-card-head"><span>{t('remotePermissions')}</span></div>
-            {permissionRow('remotePermScreen', remotePermissions.screen)}
-            {permissionRow('remotePermAccessibility', remotePermissions.accessibility)}
+            <div className="dlan-perm-grid">
+              {permissionRow('remotePermScreen', remotePermissions.screen)}
+              {permissionRow('remotePermAccessibility', remotePermissions.accessibility)}
+            </div>
           </div>
           <div className="dlan-remote-group">
             <div className="dlan-card-head">

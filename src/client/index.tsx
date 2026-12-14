@@ -1,14 +1,14 @@
 // DSH Client entry (generated into root client.js by scripts/build-client.mjs).
 // React comes from the host module table via factory(require); only this
 // conversation.view tab is registered (no shell.overlay launcher).
-import { h } from './lib/react.js'
+import { h } from './lib/react'
 import baseCss from './styles/base.css'
 import serviceCss from './styles/service.css'
 import formsCss from './styles/forms.css'
 import remoteCss from './styles/remote.css'
 import responsiveCss from './styles/responsive.css'
-import { NS, dictionaries, isZh, readLocale } from './i18n.js'
-import { LanApp } from './LanApp.jsx'
+import { NS, dictionaries, isZh, readLocale } from './i18n'
+import { LanApp } from './LanApp'
 
 const CSS = [baseCss, serviceCss, formsCss, remoteCss, responsiveCss].join('\n')
 
@@ -25,7 +25,7 @@ function installStyles() {
 
 export const inject = ['slots', 'locale']
 
-export function apply(ctx) {
+export function apply(ctx: any) {
   ctx.effect(() => installStyles(), 'lan: styles')
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'lan: locale')
   const tSlot = typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : null

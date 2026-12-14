@@ -1,4 +1,19 @@
-import { h, Fragment } from './lib/react.js'
+import { h, Fragment } from './lib/react'
+import type { SettingsForm, Translator } from './types'
+
+interface SettingsPanelProps {
+  t: Translator
+  form: SettingsForm
+  updateForm: (patch: Partial<SettingsForm>) => void
+  settingsError: string
+  saveError: string
+  saveNote: string
+  saving: boolean
+  saveSettings: () => void
+  canOpenChat: boolean
+  openChatHint: string
+  openChat: () => void
+}
 
 export function SettingsPanel({
   t,
@@ -12,7 +27,7 @@ export function SettingsPanel({
   canOpenChat,
   openChatHint,
   openChat,
-}) {
+}: SettingsPanelProps) {
   return (
     <>
       {settingsError ? <div className="dlan-note dlan-warn" role="status">{settingsError}</div> : null}

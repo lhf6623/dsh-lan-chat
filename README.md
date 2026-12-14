@@ -10,7 +10,7 @@
   仍失败才改用 Hub 内存中转，**不写磁盘**。
 - 远程控制（可选）：受控端是 **Hub 所在 macOS 电脑上的显示器**（枚举本机所有在线屏幕，主屏/外接屏可在观看端随时切换，默认主屏），浏览器端零安装。默认关闭；每次会话都要在本机 DSH 面板里逐次批准（可选「允许控制」或「仅观看」），随时可停止；未批准拿不到画面，也发不了键鼠。
 - 手机全屏：手机进入远程控制会自动切换为全屏沉浸布局（隐藏页头、画面铺满视口）；可点「全屏/退出全屏」，支持 1×/2× 放大和拖动查看细节、横屏提示、屏幕切换及可收起的文字/快捷按键工具栏。
-- 界面：深松绿房间侧栏、暖白画布、柿橙色信号和本机打包的 Instrument Sans（「直接连线」设计）；手机端收成深色顶栏，所有触控目标至少 44px。
+- 界面：深松绿房间侧栏、暖白画布、柿橙色信号和本机打包的 Instrument Sans（「直接连线」设计）；手机端收成深色顶栏，所有触控目标至少 44px。DSH 的「局域网聊天服务」面板也使用同一套深松绿/柿橙设计，源码已全部是 TypeScript/TSX。
 
 设计与取舍见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)；界面设计、设计变量与所用 SKILL 见 [docs/DESIGN.md](docs/DESIGN.md)；功能/用法/限制见 [docs/DETAIL.md](docs/DETAIL.md)。
 
@@ -31,7 +31,7 @@
 ```sh
 npm install                # React/Vite/Tailwind/Radix 等前端依赖
 npm run build              # Vite 构建 web/ 静态页 + esbuild 打包 client.js
-npm run typecheck          # 前端 TypeScript 类型检查
+npm run typecheck          # 浏览器前端 + DSH 面板（src/client）TypeScript 检查
 npm test                   # 自动 build 后跑远程控制 + STUN/RTC + Hub smoke + 管理面 + client 装配自测
 node scripts/smoke.mjs     # Hub：启动/停止/重启、加入、聊天、SSE、信令、围栏、不落盘
 node scripts/rtc-retry.test.mjs  # 直连失败自动重试（桩 PeerConnection，无需浏览器）
@@ -41,6 +41,8 @@ node scripts/remote-http.test.mjs     # 远程控制 HTTP：申请/批准/拉帧
 node scripts/admin-harness.mjs  # 桩 DSH ctx：/api/lan/service、settings、启停、围栏
 node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/样式/locale 装配
 ```
+
+`frontend/tsconfig.json` 管浏览器聊天页；`src/client/tsconfig.json` 管 DSH 面板（严格类型检查）。`src/client/tsconfig.build.json` 只用于让 esbuild 以宿主提供的 `h` factory 输出 JSX，React 仍走 external。
 
 结构：
 
@@ -57,10 +59,10 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 | `frontend/src/styles/` | 设计变量、房间侧栏、消息、输入框、文件卡、远程控制的 CSS；说明见 [docs/DESIGN.md](docs/DESIGN.md) |
 | `frontend/src/assets/fonts/` | 随页面打包的 Instrument Sans（SIL OFL，许可文件同目录） |
 | `frontend/src/lib/rtc/` | WebRTC 文件传输（按共享协议/基类/发送端拆成多个 JS 模块） |
-| `src/client/` | DSH 面板源码（React/JSX + CSS 模块），`client.js` 由 esbuild 打包成 DSH 模块工厂 |
+| `src/client/` | DSH 面板源码（React 19 TypeScript/TSX + CSS 模块），`client.js` 由 esbuild 打包成 DSH 模块工厂 |
 | `client.js` | 生成的 DSH 浏览器半边（服务管理/远程授权）— 改源码请编辑 `src/client/` |
 | `web/` | 构建生成的静态聊天页：`index.html`、`app.js`、`app.css`（不要手改，改 `frontend/src/`） |
-| `scripts/build-client.mjs` | 把 `src/client/index.jsx` 打成 `client.js`（React 由 DSH 宿主提供） |
+| `scripts/build-client.mjs` | 把 `src/client/index.tsx` 打成 `client.js`（React 由 DSH 宿主提供） |
 
 ## 开发时怎么热更新
 
@@ -84,4 +86,4 @@ plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan-chat
 - 远程控制 MVP：Hub 所在 macOS 电脑的多块显示器都可看、可键鼠控制（观看端「屏幕」下拉切换）；默认关闭 + 开启开关 + 每次批准。画面/输入不落盘；不编码/不加密，仅限可信局域网。其他系统/其他电脑作为被控端、剪贴板/文件互传不在本版。
 - 已用真实 macOS 屏幕/键鼠与真实 Chrome 跑通申请、批准、拉帧、控制、仅观看、刷新恢复、本机停止；真实 DSH 面板的开关/批准/停止也已验证。双屏实测：内置 1512×982 与外接 2560×1080 可切屏，画面分别变为 1280×831 与 1280×540，外接屏上的鼠标归一化坐标命中该屏中心，刷新后仍保持所选屏。
 - 前端已迁到 React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog；浏览器端与 DSH 面板的手写源码均按功能拆分，最大手写文件 <500 行。手机 390×844 自动沉浸、横屏 844×390、切屏、1×/2× 放大拖动、刷新恢复与仅观看均已用无头 Chrome E2E 验证；聊天与 WebRTC 直传/中转文件 E2E 也已回归。
-- UI 已按「直接连线」方向重做：深松绿房间侧栏（桌面）/深色顶栏（手机）、暖白画布、柿橙信号色、Direct Line 品牌记号；加入页海报、信息流、输入框、文件卡、对话框与远程控制统一到同一套 tokens。可用 UI SKILL 已装在 `~/.dsh/skills/`（frontend-design、ui-ux-pro-max、web-design-guidelines），来源和用法见 [docs/DESIGN.md](docs/DESIGN.md)。
+- UI 已按「直接连线」方向重做：深松绿房间侧栏（桌面）/深色顶栏（手机）、暖白画布、柿橙信号色、Direct Line 品牌记号；加入页海报、信息流、输入框、文件卡、对话框与远程控制统一到同一套 tokens。DSH 服务面板也有同一套品牌头、状态 hero、权限双列卡、地址/客户端双栏和日志区；`src/client/` 全部迁到 TS/TSX 并清掉 JSX 入口。可用 UI SKILL 已装在 `~/.dsh/skills/`（frontend-design、ui-ux-pro-max、web-design-guidelines），来源和用法见 [docs/DESIGN.md](docs/DESIGN.md)。

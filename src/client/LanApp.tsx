@@ -1,9 +1,12 @@
-import { h, Fragment } from './lib/react.js'
-import { useLanController } from './useLanController.js'
-import { ServicePanel } from './ServicePanel.jsx'
-import { SettingsPanel } from './SettingsPanel.jsx'
+import { h, Fragment } from './lib/react'
+import { useLanController } from './useLanController'
+import { ServicePanel } from './ServicePanel'
+import { SettingsPanel } from './SettingsPanel'
+import { BrandMark } from './BrandMark'
 
-export function LanApp(props) {
+interface LanAppProps { ctx: any; embedded?: boolean }
+
+export function LanApp(props: LanAppProps) {
   const { ctx } = props
   const isEmbedded = !!props.embedded
   const {
@@ -77,9 +80,12 @@ export function LanApp(props) {
       aria-label={t('title')}
     >
       <div className="dlan-head">
-        <div className="dlan-head-main">
-          <span className="dlan-title">{t('title')}</span>
-          <span className="dlan-head-sub">{statusLabel + ' · ' + onlineCount + ' ' + t('online')}</span>
+        <div className="dlan-brand">
+          <span className="dlan-brand-mark" aria-hidden="true"><BrandMark size={22} /></span>
+          <div className="dlan-head-main">
+            <span className="dlan-title">{t('title')}</span>
+            <span className="dlan-head-sub">{statusLabel + ' · ' + onlineCount + ' ' + t('online')}</span>
+          </div>
         </div>
         <div className="dlan-tabs" role="tablist" aria-label={t('title')}>
           <button

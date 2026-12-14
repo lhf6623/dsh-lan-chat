@@ -1,8 +1,35 @@
-import { h, Fragment } from './lib/react.js'
-import { SHOWN_LOGS } from './model.js'
-import { formatTime } from './format.js'
-import { QrCode } from './QrCode.jsx'
-import { RemoteControlCard } from './RemoteControlCard.jsx'
+import { h, Fragment } from './lib/react'
+import { SHOWN_LOGS } from './model'
+import { formatTime } from './format'
+import { QrCode } from './QrCode'
+import { RemoteControlCard } from './RemoteControlCard'
+import type { LogEntry, RemoteState, ServiceClient, ServiceState, ServiceStatus, ServiceUrl, Translator } from './types'
+
+interface ServicePanelProps {
+  t: Translator
+  active: string
+  idBase: string
+  service: ServiceState | null
+  status: ServiceStatus
+  statusLabel: string
+  uptimeText: string
+  sseState: string
+  loadError: string
+  actionPending: string | null
+  runAction: (action: string) => void
+  remote: RemoteState
+  remoteError: string
+  remotePendingAction: string
+  toggleRemote: () => void
+  respondRemoteRequest: (requestId: string, control: boolean) => void
+  denyRemoteRequest: (requestId: string) => void
+  stopRemote: () => void
+  urls: ServiceUrl[]
+  clients: ServiceClient[]
+  logs: LogEntry[]
+  copiedUrl: string
+  copyAddress: (url: string) => void
+}
 
 export function ServicePanel({
   t,
@@ -28,11 +55,11 @@ export function ServicePanel({
   logs,
   copiedUrl,
   copyAddress,
-}) {
+}: ServicePanelProps) {
   if (!service) {
     return <div className="dlan-empty dlan-empty-center">{loadError ? t('loadFailed') : t('loading')}</div>
   }
-  const actionButton = (action, labelKey, busyKey, className, disabled) => (
+  const actionButton = (action: string, labelKey: string, busyKey: string, className: string, disabled: boolean) => (
     <button
       type="button"
       className={'dlan-btn ' + (className || '')}
@@ -46,7 +73,7 @@ export function ServicePanel({
   const shownLogs = logs.slice(-SHOWN_LOGS)
   return (
     <>
-      <section className="dlan-card">
+      <section className="dlan-card dlan-card-status">
         <div className="dlan-status">
           <span className="dlan-dot" data-status={status} aria-hidden="true" />
           <div className="dlan-status-text">
@@ -84,7 +111,8 @@ export function ServicePanel({
         onDeny={denyRemoteRequest}
         onStop={stopRemote}
       />
-      <section className="dlan-card">
+      <div className="dlan-columns">
+      <section className="dlan-card dlan-card-address">
         <div className="dlan-card-head"><span>{t('addresses')}</span></div>
         {urls.length === 0 ? (
           <div className="dlan-empty">{t('noAddresses')}</div>
@@ -120,7 +148,7 @@ export function ServicePanel({
           </ul>
         )}
       </section>
-      <section className="dlan-card">
+      <section className="dlan-card dlan-card-clients">
         <div className="dlan-card-head">
           <span>{t('clients')}</span>
           <span className="dlan-pill">{String(clients.length)}</span>
@@ -131,8 +159,13 @@ export function ServicePanel({
           <ul className="dlan-client-list">
             {clients.map((client, index) => (
               <li key={client.id + '-' + index} className="dlan-client">
-                <span className="dlan-client-name" title={client.name || t('unnamed')}>{client.name || t('unnamed')}</span>
-                <span className="dlan-client-ip">{client.ip || '—'}</span>
+                <span className="dlan-client-avatar" aria-hidden="true">
+                  {Array.from(client.name || t('unnamed'))[0] || '?'}
+                </span>
+                <div className="dlan-client-main">
+                  <span className="dlan-client-name" title={client.name || t('unnamed')}>{client.name || t('unnamed')}</span>
+                  <span className="dlan-client-ip">{client.ip || '—'}</span>
+                </div>
                 <span
                   className="dlan-client-time"
                   title={t('joined') + ': ' + (client.joinedAt != null ? formatTime(client.joinedAt, active) : '—')}
@@ -144,7 +177,8 @@ export function ServicePanel({
           </ul>
         )}
       </section>
-      <section className="dlan-card">
+      </div>
+      <section className="dlan-card dlan-card-logs">
         <div className="dlan-card-head">
           <span>{t('logs')}</span>
           <span

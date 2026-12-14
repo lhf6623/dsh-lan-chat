@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { withDetail } from './lib/util.js'
-import { readLocale, translate } from './i18n.js'
-import { requestJson, copyText } from './api.js'
-import { formatUptime } from './format.js'
+import { withDetail } from './lib/util'
+import { readLocale, translate } from './i18n'
+import { requestJson, copyText } from './api'
+import { formatUptime } from './format'
 import {
   appendLog,
   formFromSettings,
@@ -13,11 +13,13 @@ import {
   pickService,
   sameForm,
   statusKey,
-} from './model.js'
+} from './model'
+import type { RemoteState, ServiceSettings, ServiceState, SettingsForm } from './types'
 
 const { useState, useEffect, useCallback, useRef } = React
 
-export function useLanController(ctx, isEmbedded) {
+const errorPayload = (error: unknown): any => (error as { payload?: any } | null)?.payload
+export function useLanController(ctx: any, isEmbedded: boolean) {
   const idBase = isEmbedded ? 'dlan-view' : 'dlan-panel'
   const [active, setActive] = useState(() => readLocale(ctx))
   useEffect(() => {
@@ -30,20 +32,20 @@ export function useLanController(ctx, isEmbedded) {
     }
   }, [ctx])
 
-  const t = useCallback((key) => translate(active, key), [active])
+  const t = useCallback((key: string) => translate(active, key), [active])
   const tRef = useRef(t)
   tRef.current = t
 
   const [open, setOpen] = useState(!!isEmbedded)
   const [tab, setTab] = useState('service')
-  const [service, setService] = useState(null)
-  const [settings, setSettings] = useState(null)
-  const [form, setForm] = useState({ port: '', roomName: '', autoStart: false, maxClients: '' })
+  const [service, setService] = useState<ServiceState | null>(null)
+  const [settings, setSettings] = useState<ServiceSettings | null>(null)
+  const [form, setForm] = useState<SettingsForm>({ port: '', roomName: '', autoStart: false, maxClients: '' })
   const formDirtyRef = useRef(false)
   const [loadError, setLoadError] = useState('')
   const [settingsError, setSettingsError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [actionPending, setActionPending] = useState(null)
+  const [actionPending, setActionPending] = useState<string | null>(null)
   const [sseState, setSseState] = useState('connecting')
   const [saving, setSaving] = useState(false)
   const [saveNote, setSaveNote] = useState('')
@@ -52,11 +54,11 @@ export function useLanController(ctx, isEmbedded) {
   const [remotePendingAction, setRemotePendingAction] = useState('')
   const [remoteError, setRemoteError] = useState('')
   const [now, setNow] = useState(() => Date.now())
-  const copyTimerRef = useRef(null)
-  const bodyRef = useRef(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const bodyRef = useRef<HTMLDivElement | null>(null)
   const remotePendingRef = useRef('')
 
-  const applySettings = useCallback((next) => {
+  const applySettings = useCallback((next: ServiceSettings | null) => {
     setSettings(next)
     if (!formDirtyRef.current) {
       setForm((current) => {
@@ -66,7 +68,7 @@ export function useLanController(ctx, isEmbedded) {
     }
   }, [])
 
-  const applyRemote = useCallback((nextRemote) => {
+  const applyRemote = useCallback((nextRemote: any) => {
     setService((previous) => {
       if (!previous) return previous
       return Object.assign({}, previous, {
@@ -98,7 +100,7 @@ export function useLanController(ctx, isEmbedded) {
     }
   }, [applySettings])
 
-  const handleEvent = useCallback((payload) => {
+  const handleEvent = useCallback((payload: any) => {
     if (!payload || typeof payload !== 'object') return
     const type = typeof payload.type === 'string' ? payload.type : ''
     const nextService = pickService(payload)
@@ -176,7 +178,7 @@ export function useLanController(ctx, isEmbedded) {
 
   useEffect(() => {
     if (!open || isEmbedded) return undefined
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
@@ -228,6 +230,7 @@ export function useLanController(ctx, isEmbedded) {
         active: false,
         pending: [],
         sessions: [],
+        displays: [],
         permissions: { screen: null, accessibility: null },
         error: '',
       }
@@ -247,7 +250,7 @@ export function useLanController(ctx, isEmbedded) {
     })
   }
 
-  const updateForm = (patch) => {
+  const updateForm = (patch: Partial<SettingsForm>) => {
     formDirtyRef.current = true
     setSaveNote('')
     setSaveError('')
@@ -262,7 +265,7 @@ export function useLanController(ctx, isEmbedded) {
     loadSettings()
   }
 
-  const runAction = async (action) => {
+  const runAction = async (action: string) => {
     if (actionPending) return
     setActionPending(action)
     setActionError('')
@@ -284,7 +287,7 @@ export function useLanController(ctx, isEmbedded) {
       setLoadError('')
       await refreshService()
     } catch (error) {
-      const failedService = error && error.payload && error.payload.service
+      const failedService = errorPayload(error)?.service
       if (failedService && typeof failedService === 'object') setService((previous) => mergeService(previous, failedService))
       else refreshService()
       setActionError(withDetail(tRef.current('actionFailed'), error))
@@ -293,7 +296,7 @@ export function useLanController(ctx, isEmbedded) {
     }
   }
 
-  const remoteErrorMessage = (error) => {
+  const remoteErrorMessage = (error: any) => {
     const rawCode = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : ''
     const code = String(rawCode || '').trim()
     if (code === 'service-stopped') return tRef.current('remoteErrServiceStopped')
@@ -303,7 +306,7 @@ export function useLanController(ctx, isEmbedded) {
     return withDetail(tRef.current('remoteActionFailed'), error)
   }
 
-  const runRemoteRequest = async (pendingKey, path, body) => {
+  const runRemoteRequest = async (pendingKey: string, path: string, body: Record<string, any>) => {
     if (remotePendingRef.current) return
     remotePendingRef.current = pendingKey
     setRemotePendingAction(pendingKey)
@@ -345,9 +348,10 @@ export function useLanController(ctx, isEmbedded) {
         applySettings(nextSettings)
       }
     } catch (error) {
-      const failedService = error && error.payload && error.payload.service
+      const failurePayload = errorPayload(error)
+      const failedService = failurePayload?.service
       if (failedService && typeof failedService === 'object') setService((previous) => mergeService(previous, failedService))
-      const failedRemote = error && error.payload && error.payload.remote
+      const failedRemote = failurePayload?.remote
       if (failedRemote && typeof failedRemote === 'object') applyRemote(failedRemote)
       setRemoteError(remoteErrorMessage(error))
     } finally {
@@ -360,11 +364,11 @@ export function useLanController(ctx, isEmbedded) {
     runRemoteRequest('toggle', '/api/lan/settings', { remoteControl: remote.enabled !== true })
   }
 
-  const respondRemoteRequest = (requestId, control) => {
+  const respondRemoteRequest = (requestId: string, control: boolean) => {
     runRemoteRequest('approve:' + requestId + ':' + (control ? 'control' : 'view'), '/api/lan/remote', { action: 'approve', requestId, control })
   }
 
-  const denyRemoteRequest = (requestId) => {
+  const denyRemoteRequest = (requestId: string) => {
     runRemoteRequest('deny:' + requestId, '/api/lan/remote', { action: 'deny', requestId })
   }
 
@@ -372,7 +376,7 @@ export function useLanController(ctx, isEmbedded) {
     runRemoteRequest('stop', '/api/lan/remote', { action: 'stop' })
   }
 
-  const copyAddress = async (url) => {
+  const copyAddress = async (url: string) => {
     const ok = await copyText(url)
     if (!ok) {
       setActionError(tRef.current('copyFailed'))
@@ -427,7 +431,7 @@ export function useLanController(ctx, isEmbedded) {
       setSettingsError('')
       refreshService()
     } catch (error) {
-      const failedService = error && error.payload && error.payload.service
+      const failedService = errorPayload(error)?.service
       if (failedService && typeof failedService === 'object') setService((previous) => mergeService(previous, failedService))
       setSaveError(withDetail(tRef.current('saveFailed'), error))
     } finally {
@@ -435,7 +439,7 @@ export function useLanController(ctx, isEmbedded) {
     }
   }
 
-  const onTabKeyDown = (event) => {
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     const next = tab === 'service' ? 'settings' : 'service'

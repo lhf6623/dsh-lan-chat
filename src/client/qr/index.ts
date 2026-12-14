@@ -1,11 +1,12 @@
-import { QR_SIZE, qrMatrix } from './encoder.js'
+import { QR_SIZE, qrMatrix } from './encoder'
 
-const qrCache = new Map()
+type QrValue = { size: number; path: string } | null
+const qrCache = new Map<string, QrValue>()
 
-export function qrFor(text) {
-  if (qrCache.has(text)) return qrCache.get(text)
+export function qrFor(text: string): QrValue {
+  if (qrCache.has(text)) return qrCache.get(text) ?? null
   const matrix = qrMatrix(text)
-  let value = null
+  let value: QrValue = null
   if (matrix) {
     let path = ''
     for (let row = 0; row < QR_SIZE; row += 1) {

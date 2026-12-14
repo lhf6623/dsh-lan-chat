@@ -3,8 +3,8 @@
 > 一句话：一台常开的电脑装 DeepSeek Harness + 本插件做 Hub，同事用浏览器打开地址就能聊天、传文件；
 > 聊天记录只存在各自浏览器，文件走 WebRTC 直传，服务器不落内容。
 
-状态：**Hub 服务端模式、远程控制（macOS 多显示器）与 React 前端均已落地**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
-详细接口/存储/安全设计见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)。
+状态：**Hub 服务端模式、远程控制（macOS 多显示器）、React 前端与「直接连线」界面重设计均已落地**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
+详细接口/存储/安全设计见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)；视觉方向、设计变量与 UI SKILL 来源见 [docs/DESIGN.md](docs/DESIGN.md)。
 
 ---
 
@@ -45,6 +45,7 @@ HubServer（插件 Host 半边，0.0.0.0:47110）
 - 不用 WebSocket：聊天/信令走 SSE + POST，足够且好调试。
 - 文件走 WebRTC DataChannel；Hub 只转发 SDP/ICE/文件报价。
 - 浏览器前端：React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog + lucide-react；`web/` 是构建产物（`app.js`/`app.css`），源码按组件、hooks、lib 与样式分文件。
+- 界面语言「直接连线（Direct Line）」：300px 深松绿房间侧栏（手机为深色顶栏/抽屉）+ 暖白聊天画布 + 唯一柿橙信号色 + 本机打包 Instrument Sans；组件全部为 TS/TSX，设计系统与 SKILL 来源记在 `docs/DESIGN.md`。
 - DSH 面板：`src/client/` 源码（React/JSX），esbuild 打包成根 `client.js` 的 DSH 模块工厂，React 由宿主提供。
 
 ## 3. 存储（核心约束）
@@ -83,7 +84,8 @@ dsh-lan-chat/
 │   └── src/{components,hooks,lib,styles}/
 ├── web/                   # 生成物：Vite 构建的聊天页（index.html/app.js/app.css）
 ├── locale/{en,zh}.json
-├── docs/{DETAIL.md,SERVER-MODE.md}
+├── docs/{DETAIL.md,SERVER-MODE.md,DESIGN.md}
+├── docs/screenshots/     # 界面回归截图（加入页、聊天、深/浅色、手机、远程）
 ├── scripts/smoke.mjs      # Hub 自测（无需浏览器）
 └── scripts/client-harness.mjs
 ```
@@ -100,6 +102,7 @@ dsh-lan-chat/
 | M5 | 远程控制 MVP：Hub 所在 macOS 电脑，多显示器可切换 | 申请→本机批准（允许控制/仅观看）→看到画面并键鼠控制→随时停止；未批准无画面无输入 | ✅ 已完成（验证见下） |
 | M6 | 远程控制多显示器：枚举主屏/外接屏，观看端切换并正确映射键鼠 | 双屏真实画面分辨率不同、切屏后坐标命中目标屏、刷新恢复所选屏 | ✅ 已完成 |
 | M7 | 前端框架化 + 手机沉浸全屏 | React/TS/Vite/Tailwind/Radix 重构；手写源文件 <500 行；手机自动全屏、横屏、1×/2× 放大拖动、工具浮层；聊天/文件/远程 E2E 回归 | ✅ 已完成 |
+| M8 | 界面重设计「直接连线」+ 设计 SKILL | 深松绿侧栏/顶栏、暖白画布、柿橙信号与 Direct Line 记号；加入页/聊天/远程统一 tokens；390×844 触控目标 ≥44、无横向溢出；安装并实测 UI SKILL | ✅ 已完成 |
 
 ## 6. 风险与对策
 
@@ -138,6 +141,8 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 真实 Chrome（无头，连接真实 Hub）：申请→等待→批准→出帧→鼠标/文字/按键→断开→仅观看→刷新恢复→本机停止→取消申请全部通过；
 真实 DSH 面板：打开远程开关（屏幕录制/辅助功能显示已授权）→收到待批准请求→点「允许控制」→显示「正在控制」→点「停止远程控制」→观看端自动结束。
 
+UI 重设计（Direct Line）：`npm run typecheck` 与完整 `npm test` 通过；20 项无头 Chrome E2E 全过；390×844 / 1280×900 无横向溢出，390 宽度下所有可见交互控件（含在线成员抽屉关闭）≥44px；Instrument Sans 本地加载成功。说明见 `docs/DESIGN.md`，截图见 `docs/screenshots/`。
+
 ## 8. 已确认的决定
 
 1. 不再要求同事装 DSH；Hub + 浏览器是主模式。
@@ -146,3 +151,4 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 4. 远程控制 MVP：受控端是 Hub 所在 macOS 电脑上的所有在线显示器，默认主屏，观看端可切换；浏览器端零安装。默认关闭、单独开关、每次会话本机明确批准；可仅观看或允许控制；任何时刻可停止。其他电脑/系统需以后另装被控端 agent。
 5. 不做账号体系；同网段知道地址即可加入，后续可选访问口令。
 6. 前端统一到 React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog；`web/` 与 `client.js` 是构建产物。手机远程控制进入会话自动沉浸全屏，提供 1×/2× 放大拖动与可收起工具栏（不牺牲切屏/输入）。
+7. UI 走「直接连线（Direct Line）」：克制、单一强调色、清晰层级；拒绝模板感的玻璃/渐变/统一圆角堆叠。现有 `frontend-design`、`ui-ux-pro-max`、`web-design-guidelines` 三份用户级 SKILL 已作为设计和审查输入，详细边界见 `docs/DESIGN.md`。

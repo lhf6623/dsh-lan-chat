@@ -82,8 +82,8 @@
 }
 
 .remote-connection[data-state="online"] .remote-connection-dot {
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
 }
 
 .remote-connection[data-state="retrying"] .remote-connection-dot {
@@ -141,7 +141,7 @@
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 16px;
-  background: radial-gradient(circle at 28% 16%, #11261f, #06100c 70%);
+  background: radial-gradient(circle at 28% 16%, #12251d, #07110e 70%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #cfe7dd;
+  color: #e3ebe3;
   font-size: 12px;
   pointer-events: none;
 }
@@ -184,7 +184,7 @@
   width: 22px;
   height: 22px;
   border: 2px solid rgba(255, 255, 255, 0.22);
-  border-top-color: #5eead4;
+  border-top-color: var(--accent-bright);
   border-radius: 50%;
   animation: remote-spin 0.9s linear infinite;
 }

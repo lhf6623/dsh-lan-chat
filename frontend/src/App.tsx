@@ -88,11 +88,12 @@ export function App() {
     <>
       <Gate store={store} snap={snap} />
       <div id="app" className="app" hidden={!snap.appVisible} ref={appRef}>
-        <TopBar store={store} controller={controller} snap={snap} />
-        <div className="layout">
-          <ChatPanel store={store} snap={snap} />
+        <a className="skip-link" href="#text-input">跳到消息输入框</a>
+        <div className="room-rail">
+          <TopBar store={store} controller={controller} snap={snap} />
           <PeoplePanel store={store} snap={snap} />
         </div>
+        <ChatPanel store={store} snap={snap} />
         <div id="people-backdrop" className="people-backdrop" hidden={!snap.peopleOpen}
           onClick={() => store.setPeopleOpen(false)} />
       </div>

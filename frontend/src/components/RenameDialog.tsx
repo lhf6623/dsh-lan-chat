@@ -27,8 +27,9 @@ export function RenameDialog({ store, snap }: { store: ChatStore; snap: ChatSnap
             <Dialog.Description className="dialog-sub">新昵称会立即显示给所有在线同事。</Dialog.Description>
             <label className="field" htmlFor="rename-input">
               <span>昵称</span>
-              <input id="rename-input" ref={inputRef} type="text" maxLength={24} autoComplete="nickname"
-                autoCapitalize="off" spellCheck={false} required />
+              <input id="rename-input" ref={inputRef} name="name" type="text" maxLength={24} autoComplete="nickname"
+                autoCapitalize="off" spellCheck={false} required aria-describedby="rename-error"
+                aria-invalid={snap.renameError ? true : undefined} />
             </label>
             <p id="rename-error" className="form-error" role="alert">{snap.renameError}</p>
             <div className="dialog-actions">

@@ -67,13 +67,13 @@
 
 .remote-dialog.immersive .remote-toolbar-main { flex: 1 1 auto; flex-wrap: wrap; }
 .remote-dialog.immersive .remote-connection { color: #c8dbd2; }
-.remote-dialog.immersive .remote-mode[data-mode="control"] { background: #2dd4bf; color: #04201b; }
+.remote-dialog.immersive .remote-mode[data-mode="control"] { background: #ff7b52; color: #231109; }
 .remote-dialog.immersive .remote-mode[data-mode="watch"] { color: #f5b14c; border-color: rgba(245, 177, 76, 0.42); background: rgba(245, 177, 76, 0.16); }
 .remote-dialog.immersive .remote-toolbar .ghost-btn {
-  min-height: 40px;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 10px;
+  min-height: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 11px;
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
   color: #edf5f1;

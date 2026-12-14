@@ -1,6 +1,6 @@
 {
   "name": "dsh-lan-chat",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "DSH 局域网聊天插件：一台机器装插件做 Hub，同事用浏览器打开地址即可聊天、传文件；在逐次授权下还可远程控制这台 macOS 电脑，聊天、文件与画面不落服务器盘。",
   "type": "module",

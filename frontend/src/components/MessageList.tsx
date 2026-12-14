@@ -1,7 +1,8 @@
 // MessageList: timeline rendering with date separators, sender continuation and jump-to-latest.
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { MessageSquare, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 import { dayKey, formatClock, formatDay, hueFromString, initialOf } from '../lib/util.js';
 import type { ChatStore } from '../lib/chat-store';
 import type { ChatSnapshot, ChatItem, TextItem } from '../lib/chat-types';
@@ -96,9 +97,9 @@ export function MessageList({ store, snap }: { store: ChatStore; snap: ChatSnaps
         {rows}
       </div>
       <div id="empty" className="empty" hidden={snap.timeline.length > 0}>
-        <div className="empty-mark" aria-hidden="true"><MessageSquare size={28} strokeWidth={1.7} /></div>
+        <div className="empty-mark" aria-hidden="true"><BrandMark size={34} /></div>
         <p className="empty-title">还没有消息</p>
-        <p className="empty-text">说句话，和同网段的同事打个招呼吧。也可以把文件拖进来直接发送。</p>
+        <p className="empty-text">房间已经开着。在下面说第一句话，或者把文件拖进来，直接送到同事的浏览器。</p>
       </div>
       <button id="jump-latest" type="button" className="jump-btn" hidden={pendingNew === 0} onClick={jumpLatest}>
         {pendingNew > 0 ? '回到最新 · ' + pendingNew + ' 条' : '回到最新'}

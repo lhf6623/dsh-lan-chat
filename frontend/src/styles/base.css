@@ -1,62 +1,102 @@
-/* 局域网聊天：无构建、无外部资源的深色/浅色主题。 */
+/* Theme tokens and base elements. Palette: deep pine rail, warm paper canvas, persimmon signal. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../assets/fonts/InstrumentSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../assets/fonts/InstrumentSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  color-scheme: light dark;
-  --font-sans: -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
-  --bg: #f2f5f2;
-  --bg-accent: #dcebe2;
-  --surface: #ffffff;
-  --surface-2: #f5f8f6;
-  --surface-3: #e9efeb;
-  --text: #13201b;
-  --text-soft: #46564e;
-  --muted: #6d7d75;
-  --border: rgba(19, 45, 34, 0.12);
-  --border-strong: rgba(19, 45, 34, 0.2);
-  --accent: #0f766e;
-  --accent-strong: #0b5d57;
-  --accent-soft: rgba(15, 118, 110, 0.12);
+  color-scheme: light;
+  --font-sans: "Instrument Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --bg: #f2f2ea;
+  --surface: #fbfcf8;
+  --surface-2: #eceee5;
+  --surface-3: #dee4d8;
+  --text: #16271f;
+  --text-soft: #3c5147;
+  --muted: #54665c;
+  --border: rgba(22, 39, 31, 0.13);
+  --border-strong: rgba(22, 39, 31, 0.24);
+  --rail: #173c31;
+  --rail-2: #214b3d;
+  --rail-3: #2b5949;
+  --rail-line: rgba(233, 245, 235, 0.16);
+  --rail-text: #f4f7f1;
+  --rail-muted: #a8bbb2;
+  --rail-danger: #ffb3a6;
+  --accent: #c2451c;
+  --accent-strong: #a63711;
+  --accent-bright: #f06b3d;
+  --accent-soft: #f5e1d7;
   --accent-contrast: #ffffff;
-  --bubble-other: #ffffff;
-  --bubble-self: #0f766e;
-  --bubble-self-text: #ffffff;
-  --danger: #b42318;
-  --danger-soft: rgba(180, 35, 24, 0.1);
-  --warning: #a15c07;
-  --success: #15803d;
-  --shadow-sm: 0 1px 2px rgba(16, 37, 28, 0.05), 0 4px 14px rgba(16, 37, 28, 0.05);
-  --shadow-lg: 0 24px 60px rgba(16, 37, 28, 0.2);
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
+  --bubble-other: #fbfcf8;
+  --bubble-self: #1d4b3c;
+  --bubble-self-text: #f4f7f1;
+  --danger: #a92c1f;
+  --danger-soft: #f7e4de;
+  --warning: #85550c;
+  --warning-soft: #f6ebd1;
+  --success: #1b7241;
+  --success-soft: #e1f0e5;
+  --focus: #c2451c;
+  --shadow-xs: 0 1px 2px rgba(16, 37, 28, 0.05);
+  --shadow-sm: 0 2px 6px rgba(16, 37, 28, 0.07);
+  --shadow-float: 0 16px 40px rgba(23, 48, 39, 0.10), 0 2px 5px rgba(23, 48, 39, 0.05);
+  --shadow-lg: 0 30px 80px rgba(11, 28, 21, 0.24);
+  --radius-sm: 9px;
+  --radius-md: 13px;
+  --radius-lg: 19px;
+  --radius-xl: 24px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #09110e;
-    --bg-accent: #12241e;
-    --surface: #111b18;
-    --surface-2: #16231f;
-    --surface-3: #1c2b26;
-    --text: #edf5f1;
-    --text-soft: #b7c7c0;
-    --muted: #8da198;
-    --border: rgba(213, 240, 229, 0.12);
-    --border-strong: rgba(213, 240, 229, 0.22);
-    --accent: #2dd4bf;
-    --accent-strong: #5eead4;
-    --accent-soft: rgba(45, 212, 191, 0.14);
-    --accent-contrast: #05201b;
-    --bubble-other: #17241f;
-    --bubble-self: #0f5f57;
-    --bubble-self-text: #effffb;
-    --danger: #f97066;
-    --danger-soft: rgba(249, 112, 102, 0.14);
-    --warning: #f5b14c;
-    --success: #4ade80;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
-    --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+    --bg: #0d1512;
+    --surface: #15211d;
+    --surface-2: #1b2923;
+    --surface-3: #24362e;
+    --text: #f2f0e6;
+    --text-soft: #c8d3cb;
+    --muted: #a7b8ae;
+    --border: rgba(231, 240, 226, 0.12);
+    --border-strong: rgba(231, 240, 226, 0.24);
+    --rail: #0a1b15;
+    --rail-2: #122b22;
+    --rail-3: #1d3d31;
+    --rail-line: rgba(226, 242, 230, 0.15);
+    --rail-text: #f4f7f1;
+    --rail-muted: #9db3a9;
+    --rail-danger: #ffb3a6;
+    --accent: #ff7b52;
+    --accent-strong: #ff9b78;
+    --accent-bright: #ff7b52;
+    --accent-soft: rgba(255, 123, 82, 0.15);
+    --accent-contrast: #231109;
+    --bubble-other: #18251f;
+    --bubble-self: #ff7b52;
+    --bubble-self-text: #231109;
+    --danger: #ff9a8f;
+    --danger-soft: rgba(255, 115, 102, 0.14);
+    --warning: #f4be6d;
+    --warning-soft: rgba(244, 190, 109, 0.15);
+    --success: #87d8a1;
+    --success-soft: rgba(101, 207, 143, 0.15);
+    --focus: #ff7b52;
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.56);
   }
 }
 
@@ -69,14 +109,17 @@ body {
   height: 100%;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--text);
-  background-color: var(--bg);
-  background-image: radial-gradient(1100px 640px at 12% -12%, var(--bg-accent), transparent 62%),
-    radial-gradient(900px 560px at 108% 8%, var(--surface-2), transparent 58%);
-  background-attachment: fixed;
+  background: var(--bg);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -94,8 +137,32 @@ button {
   cursor: pointer;
 }
 
+button,
+a,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(194, 69, 28, 0.16);
+}
+
+.skip-link {
+  position: absolute;
+  top: -64px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  font-weight: 600;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus { top: 12px; }
+
 button:disabled {
-  cursor: default;
+  cursor: not-allowed;
   opacity: 0.55;
 }
 
@@ -104,14 +171,32 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
 .app {
+  width: 100%;
   height: 100vh;
   height: 100dvh;
-  display: flex;
-  flex-direction: column;
   min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

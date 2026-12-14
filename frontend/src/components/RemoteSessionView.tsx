@@ -187,9 +187,13 @@ export function RemoteSessionView({ controller, snap, viewport, setCanvasNode }:
               <button id="btn-remote-pan" type="button" className="ghost-btn" aria-pressed={viewport.panMode}
                 onClick={() => {
                   const next = !viewport.panMode;
-                  viewport.setPanMode(next);
-                  // 开启拖动后收起工具面板，否则底部浮层会挡住大半张可拖动的画面。
-                  if (next) viewport.setToolsOpen(false);
+                  if (next) {
+                    // 先收起工具面板，等它离开命中区域后再铺满整块的拖动层，避免首帧被挡住。
+                    viewport.setToolsOpen(false);
+                    window.requestAnimationFrame(() => viewport.setPanMode(true));
+                  } else {
+                    viewport.setPanMode(false);
+                  }
                 }}>
                 <Hand size={15} aria-hidden="true" /><span>{viewport.panMode ? '结束拖动' : '拖动画面'}</span>
               </button>
@@ -206,7 +210,7 @@ export function RemoteSessionView({ controller, snap, viewport, setCanvasNode }:
             remoteTextRef.current!.value = '';
           }}>
           <label className="remote-sr" htmlFor="remote-text">向电脑输入文字</label>
-          <input id="remote-text" className="remote-text" type="text" maxLength={1024} placeholder="向电脑输入文字…"
+          <input id="remote-text" className="remote-text" name="remote-text" type="text" maxLength={1024} placeholder="向电脑输入文字…"
             enterKeyHint="send" autoComplete="off" autoCapitalize="off" spellCheck={false}
             ref={remoteTextRef} />
           <button id="remote-text-send" type="submit" className="primary-btn remote-send">发送</button>

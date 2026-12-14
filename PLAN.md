@@ -3,7 +3,7 @@
 > 一句话：一台常开的电脑装 DeepSeek Harness + 本插件做 Hub，同事用浏览器打开地址就能聊天、传文件；
 > 聊天记录只存在各自浏览器，文件走 WebRTC 直传，服务器不落内容。
 
-状态：**服务端模式改造中**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
+状态：**Hub 服务端模式已落地；远程控制 MVP（macOS 被控端）加入中**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
 详细接口/存储/安全设计见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)。
 
 ---
@@ -22,6 +22,8 @@
 **不能做的事**：不要把 DSH GUI（65380）暴露到局域网。那等于把 agent、终端、文件、会话交给同事；
 所以 Hub 必须是独立端口上的最小聊天页 + 受限 API。
 
+远程控制也不走浏览器采集：被控端由 Hub 的 Host 进程用系统能力采集画面、注入键鼠，所以 LAN HTTP 下也能用；浏览器只是观看/发送输入。
+
 ## 2. 架构
 
 ```
@@ -31,6 +33,8 @@
 HubServer（插件 Host 半边，0.0.0.0:47110）
   ├─ /                 静态聊天页（web/，无构建）
   ├─ /api/chat/*       加入、状态、发消息、SSE、WebRTC 信令
+  ├─ /api/chat/remote/* 远程控制：申请/状态、拉看屏幕帧、键鼠输入、断开
+  ├─ 内存中只留最新屏幕帧；输入事件不落盘、不记日志
   └─ 不写聊天/文件内容到磁盘
 
 服务器机 DSH（127.0.0.1）
@@ -50,6 +54,7 @@ HubServer（插件 Host 半边，0.0.0.0:47110）
 | 在线状态 | 内存 | 无 |
 | 配置 | `$DSH_HOME/lan/settings.json` | 昵称存 localStorage |
 | 日志 | 内存最近 200 条，不含正文 | 无 |
+| 屏幕画面 / 键鼠输入 | 仅当前远程会话的内存：最新 JPEG 一帧 + 输入队列；结束即丢弃，不写盘 | 只用于 canvas 显示/发送事件，不持久化 |
 
 `$DSH_HOME/lan/` 只允许 `identity.json`、`settings.json`；不出现 `messages.json`、`inbox/`、`uploads/`。
 
@@ -66,9 +71,12 @@ dsh-lan-chat/
 │   ├── http.js            # JSON/cookie/Host-Origin 围栏/SSE/MIME
 │   ├── chat-room.js       # 内存房间：客户端、最近消息、信令路由
 │   ├── hub-server.js      # 0.0.0.0 HTTP：静态页 + /api/chat/*
+│   ├── remote-control.js  # 远程控制内存会话状态机（默认关闭/逐次批准/单会话/超时）
+│   ├── remote/            # macOS 屏幕采集 + Swift 键鼠注入 + 键码白名单
 │   └── service.js         # 启动/停止/重启、状态、日志
 ├── client.js              # DSH 浏览器半边：服务管理面板
 ├── web/                   # 同事浏览器聊天页（原生 ES modules，无构建）
+│   ├── remote.js/.css     # 观看端：申请/批准等待、画面、键鼠/触控/文字输入
 ├── locale/{en,zh}.json
 ├── docs/{DETAIL.md,SERVER-MODE.md}
 ├── scripts/smoke.mjs      # Hub 自测（无需浏览器）
@@ -84,6 +92,7 @@ dsh-lan-chat/
 | M2 | WebRTC 文件直传（单人/群发在线） | 两台浏览器传文件，进度/完成/拒绝/取消正常 | ✅ 已完成 |
 | M3 | 群发文件、移动端打磨、可选访问口令 | 多人同时接收；手机可用；口令可后加 | 🟡 部分完成（口令待做） |
 | M4 | 可选：HTTPS、二维码、独立 daemon | 不依赖 DSH 常驻 | 待定 |
+| M5 | 远程控制 MVP：Hub 所在 macOS 主显示器 | 申请→本机批准（允许控制/仅观看）→看到画面并键鼠控制→随时停止；未批准无画面无输入 | ✅ 已完成（验证见下） |
 
 ## 6. 风险与对策
 
@@ -91,16 +100,21 @@ dsh-lan-chat/
 |---|---|
 | 服务器机休眠/DSH 退出 | 面板状态提示；用常开机；后续独立 daemon |
 | IP 变化 | 面板显示所有网卡地址；路由器 DHCP 保留；后续 mDNS/二维码 |
-| 企业 WiFi AP 隔离/禁 UDP | Hub 模式只需访问服务器；P2P 失败自动改用 Hub 内存中转（不落盘） |
+| 企业 WiFi AP 隔离/禁 UDP | Hub 模式只需访问服务器；Hub 自带 STUN 绕开被拦的 mDNS；P2P 再失败会换新连接重试一次，仍失败改用 Hub 内存中转（不落盘） |
 | 端口暴露 | 只暴露聊天页 + `/api/chat/*`；Host/Origin 校验；限速；可选口令 |
 | 文件直传要求双方在线 | UI 明确提示；不做离线/断点续传（v1） |
 | 浏览器兼容 | 原生 SSE/fetch 兼容面广；WebRTC 失败自动转内存中转；大文件依赖 File System Access API |
 | DSH 升级 | 只用 `ctx.webServer` / `ctx.connection` / `ctx.effect` / `ctx.locale` / `ctx.slots` |
+| 远程控制被滥用/误操作 | 默认关闭；本机面板单独开关；每次会话逐次批准（控制/仅观看/拒绝）；同一时刻仅一个会话；本机随时停止；观看端离开立即撤销，断网/关页 4 秒宽限后撤销，空闲 45 秒自动撤销；输入白名单/限速；停止时释放按键 |
+| 远程控制权限/平台 | 仅 macOS 主显示器；未支持系统明确拒绝；屏幕录制/辅助功能未授权在面板显示；不宣称跨平台 |
+| 远程控制传输未加密 | 仅限可信局域网；与聊天同用 HTTP，不暴露 DSH GUI、不上传外网；HTTPS 另立里程碑 |
 
 ## 7. 验证
 
 ```sh
-npm test                 # smoke + 管理面装配 + client 装配
+npm test                 # smoke + 管理面装配 + client 装配 + 远程控制测试
+node scripts/remote-control.test.mjs  # 远程控制状态机（假 provider）
+node scripts/remote-http.test.mjs     # 远程控制 HTTP 申请/批准/拉帧/输入/撤销
 node scripts/smoke.mjs   # Hub：启动/停止/重启、加入、聊天、SSE、信令、围栏、不落盘
 node scripts/admin-harness.mjs  # /api/lan 管理面
 ```
@@ -111,10 +125,15 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 已用真实 Chrome（LAN HTTP，两个隔离 profile）跑通：加入、双向文字、在线数、文件直传、Blob 下载 SHA-256 校验、
 拒绝/取消、刷新后本地历史、Hub 停止→重启后自动重连。DSH 面板也已在真实页面验证启停和在线数刷新。
 
+远程控制：`remote-control.test.mjs` 7 项、`remote-http.test.mjs` 8 项、admin-harness 集成断言与完整 `npm test` 全绿。
+真实 macOS provider 已验证权限 true/true、主显示器 JPEG（1280×831）拉帧、真实主机光标移动、文字/按键注入请求与停止后释放。
+真实 Chrome（无头，连接真实 Hub）：申请→等待→批准→出帧→鼠标/文字/按键→断开→仅观看→刷新恢复→本机停止→取消申请全部通过；
+真实 DSH 面板：打开远程开关（屏幕录制/辅助功能显示已授权）→收到待批准请求→点「允许控制」→显示「正在控制」→点「停止远程控制」→观看端自动结束。
+
 ## 8. 已确认的决定
 
 1. 不再要求同事装 DSH；Hub + 浏览器是主模式。
 2. 聊天/文件不落服务器盘；聊天本地 IndexedDB，文件 WebRTC 直传。
 3. DSH 面板只做服务管理，不显示聊天正文。
-4. v1 不做屏幕共享/远程控制；浏览器采集屏幕需要 HTTPS，后续单独立项。
+4. 远程控制 MVP：受控端只有 Hub 所在 macOS 电脑的主显示器；浏览器端零安装。默认关闭、单独开关、每次会话本机明确批准；可仅观看或允许控制；任何时刻可停止。其他电脑/系统需以后另装被控端 agent。
 5. 不做账号体系；同网段知道地址即可加入，后续可选访问口令。

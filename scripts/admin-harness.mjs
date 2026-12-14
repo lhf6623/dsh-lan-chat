@@ -12,6 +12,23 @@ process.env.DSH_HOME = tempHome
 
 const { apply } = await import('../index.js')
 
+const remoteInjected = []
+const fakeRemoteProvider = {
+  platform: 'macos',
+  supported: true,
+  label: 'test',
+  async probe() { return { screen: true, accessibility: true } },
+  async capture() { return { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), mime: 'image/jpeg', width: 320, height: 200 } },
+  async createInjector() {
+    const injector = {
+      async send(ops) { remoteInjected.push(...ops) },
+      async releaseAll() {},
+      async stop() {},
+    }
+    return injector
+  },
+}
+
 const disposers = []
 const registrations = []
 const ctx = {
@@ -39,6 +56,8 @@ apply(ctx, {
   roomName: 'Admin Test',
   maxClients: 5,
   maxFileBytes: 1024 * 1024,
+  remoteControl: false,
+  remoteProvider: fakeRemoteProvider,
 })
 
 const registration = registrations.find((item) => item.path === '/api/lan' && item.kind === 'prefix')
@@ -70,6 +89,8 @@ try {
     if (status !== 200) throw new Error(`HTTP ${status}`)
     if (body.service.running) throw new Error('should be stopped')
     if (body.service.roomName !== 'Admin Test') throw new Error(`roomName ${body.service.roomName}`)
+    if (body.service.remote?.enabled !== false) throw new Error('remote should default off')
+    if (body.service.remote?.pending?.length !== 0) throw new Error('remote pending should be empty')
   })
 
   await check('POST start 能启动服务', async () => {
@@ -108,6 +129,66 @@ try {
     })
     if (!body.ok) throw new Error(body.error || 'restart failed')
     if (!body.service.running) throw new Error('not running after restart')
+  })
+
+  await check('远程控制可在管理面开启，默认仍需逐次批准', async () => {
+    const before = await json('/api/lan/remote')
+    if (before.body.remote.enabled !== false) throw new Error('should start disabled')
+    const { status, body } = await json('/api/lan/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ remoteControl: true }),
+    })
+    if (status !== 200 || !body.ok) throw new Error('enable failed')
+    if (body.settings.remoteControl !== true) throw new Error('settings did not persist remoteControl')
+    if (body.service.remote.enabled !== true) throw new Error('remote not enabled in live service')
+    if (body.service.remote.pending.length !== 0) throw new Error('enabling must not auto-approve')
+  })
+
+  await check('浏览器申请后，管理面批准/停止远程控制走真实 Hub 端口', async () => {
+    const service = await json('/api/lan/service')
+    const hubPort = service.body.service.port
+    const hubBase = `http://127.0.0.1:${hubPort}`
+    const joined = await fetch(`${hubBase}/api/chat/join`, {
+      method: 'POST',
+      headers: { origin: hubBase, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: '远程观看端' }),
+    })
+    if (!joined.ok) throw new Error(`join hub HTTP ${joined.status}`)
+    const cookie = (joined.headers.get('set-cookie') ?? '').split(';')[0]
+    const requested = await fetch(`${hubBase}/api/chat/remote/request`, {
+      method: 'POST',
+      headers: { origin: hubBase, cookie, 'content-type': 'application/json' },
+      body: '{}',
+    })
+    const requestBody = await requested.json()
+    if (requested.status !== 200 || !requestBody.request?.id) throw new Error('request failed')
+    const pending = await json('/api/lan/remote')
+    if (pending.body.remote.pending.length !== 1) throw new Error('pending not visible in admin api')
+    if (pending.body.remote.pending[0].clientName !== '远程观看端') throw new Error('pending name mismatch')
+    const approved = await json('/api/lan/remote', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ action: 'approve', requestId: requestBody.request.id, control: true }),
+    })
+    if (approved.status !== 200 || approved.body.remote.sessions.length !== 1) throw new Error('approve failed')
+    const frame = await fetch(`${hubBase}/api/chat/remote/screen?after=0`, { headers: { origin: hubBase, cookie } })
+    if (frame.status !== 200 || frame.headers.get('content-type') !== 'image/jpeg') throw new Error(`frame HTTP ${frame.status}`)
+    const bytes = Buffer.from(await frame.arrayBuffer())
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('not a JPEG frame')
+    const input = await fetch(`${hubBase}/api/chat/remote/input`, {
+      method: 'POST',
+      headers: { origin: hubBase, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ events: [{ t: 'm', x: 0.5, y: 0.5 }] }),
+    })
+    if (input.status !== 200) throw new Error(`input HTTP ${input.status}`)
+    if (remoteInjected.length !== 1 || remoteInjected[0].op !== 'mouseMove') throw new Error('injector not called')
+    const stopped = await json('/api/lan/remote', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ action: 'stop' }),
+    })
+    if (stopped.body.remote.active) throw new Error('active after stop')
   })
 
   await check('POST stop 能停止服务', async () => {

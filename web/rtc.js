@@ -8,7 +8,14 @@ const LOW_WATER = 256 * 1024;
 const CONNECT_TIMEOUT = 60000;
 const FINISH_TIMEOUT = 60000;
 const DISCONNECT_GRACE = 10000;
-const P2P_FALLBACK_MS = 15000;
+/** 单次点对点尝试的等待时间；超时后换一条新连接重试，再退回中转。 */
+const P2P_ATTEMPT_MS = 12000;
+/** 点对点最多尝试次数（首次 + 1 次重试）。 */
+const P2P_MAX_ATTEMPTS = 2;
+/** 重试前稍等，避开浏览器刚判定失败时的抖动。 */
+const P2P_RETRY_DELAY = 400;
+/** 重试仍失败后，同一对设备在此时段内直接走中转，避免每次传输都先等一轮失败。 */
+const P2P_COOLDOWN_MS = 5 * 60 * 1000;
 const RELAY_CHUNK = 1024 * 1024;
 const RELAY_WAIT_MS = 5 * 60 * 1000;
 const ACTIVE_STATUS = new Set(['offered', 'accepted', 'connecting', 'transferring', 'finishing']);
@@ -79,6 +86,7 @@ export class FileTransferManager {
     this.getSelfName = opts.getSelfName || (() => '我');
     this.getPeerName = opts.getPeerName || (() => '同事');
     this.getMaxFileBytes = opts.getMaxFileBytes || (() => 64 * 1024 * 1024);
+    this.getIceServers = opts.getIceServers || (() => []);
     this.onNew = opts.onNew || (() => {});
     this.onUpdate = opts.onUpdate || (() => {});
     this.onError = opts.onError || (() => {});
@@ -86,11 +94,21 @@ export class FileTransferManager {
     this.forceRelay = opts.forceRelay === true;
     this.records = new Map();
     this.internals = new Map();
+    this.p2pCooldowns = new Map();
   }
 
   get supported() {
     // 即使浏览器没有 WebRTC，也还能走 Hub 内存中转。
     return true;
+  }
+
+  iceServers() {
+    try {
+      const value = this.getIceServers();
+      return Array.isArray(value) ? value : [];
+    } catch {
+      return [];
+    }
   }
 
   get(transferId) {
@@ -126,6 +144,10 @@ export class FileTransferManager {
       role: 'sender',
       file,
       canceled: false,
+      attempt: 0,
+      opened: false,
+      retrying: false,
+      retryTimer: null,
       pendingIce: [],
       chunks: null,
       queue: null,
@@ -179,6 +201,9 @@ export class FileTransferManager {
       role: 'receiver',
       handle: null,
       writable: null,
+      attempt: -1,
+      opened: false,
+      waitingRetry: false,
       chunks: [],
       received: 0,
       finishing: false,
@@ -288,15 +313,20 @@ export class FileTransferManager {
         this.cleanup(transferId, false);
       }
     } else if (type === 'webrtc-offer') {
-      this.handleOffer(transferId, data.sdp || data.offer || data.description).catch((error) => {
+      this.handleOffer(transferId, data.sdp || data.offer || data.description, data.attempt).catch((error) => {
         this.fail(transferId, '建立 P2P 连接失败：' + asMessage(error));
       });
+    } else if (type === 'p2p-retry') {
+      // 接收端先发现直连失败时，通知发送端立即重试，不用等满一个超时周期。
+      const state = this.internals.get(transferId);
+      if (state && Number.isInteger(data.attempt) && data.attempt !== state.attempt) return;
+      this.retryOrFallback(transferId, '对方报告直连失败');
     } else if (type === 'webrtc-answer') {
-      this.handleAnswer(transferId, data.sdp || data.answer || data.description).catch((error) => {
+      this.handleAnswer(transferId, data.sdp || data.answer || data.description, data.attempt).catch((error) => {
         this.fail(transferId, '建立 P2P 连接失败：' + asMessage(error));
       });
     } else if (type === 'webrtc-ice') {
-      this.handleIce(transferId, data.candidate).catch(() => {});
+      this.handleIce(transferId, data.candidate, data.attempt).catch(() => {});
     }
   }
 
@@ -310,7 +340,7 @@ export class FileTransferManager {
     this.touch(record, true);
     internals.started = true;
     this.startSender(record.id).catch((error) => {
-      this.fallbackToRelay(record.id, '建立连接失败：' + asMessage(error));
+      this.retryOrFallback(record.id, '建立连接失败：' + asMessage(error));
     });
   }
 
@@ -322,7 +352,22 @@ export class FileTransferManager {
       this.fallbackToRelay(transferId, 'forced');
       return;
     }
-    const pc = new RTCPeerConnection({ iceServers: [] });
+    const cooldownUntil = this.p2pCooldowns.get(record.peerId) || 0;
+    if (Date.now() < cooldownUntil) {
+      this.fallbackToRelay(transferId, 'cooldown');
+      return;
+    }
+    internals.attempt = 0;
+    internals.opened = false;
+    this.createSenderPeer(transferId);
+    await this.sendOffer(transferId);
+  }
+
+  createSenderPeer(transferId) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || internals.canceled) return null;
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers() });
     internals.pc = pc;
     const channel = pc.createDataChannel('lan-file', { ordered: true });
     channel.binaryType = 'arraybuffer';
@@ -330,6 +375,8 @@ export class FileTransferManager {
     internals.dc = channel;
     channel.onopen = () => {
       if (internals.canceled) return;
+      internals.opened = true;
+      this.p2pCooldowns.delete(record.peerId);
       this.clearTimer(internals);
       this.clearFallbackTimer(internals);
       record.status = 'transferring';
@@ -344,18 +391,67 @@ export class FileTransferManager {
     pc.onicecandidate = (event) => {
       if (!event.candidate) return;
       const candidate = typeof event.candidate.toJSON === 'function' ? event.candidate.toJSON() : event.candidate;
-      this.sendSignal(record.peerId, { type: 'webrtc-ice', transferId, candidate }).catch(() => {});
+      this.sendSignal(record.peerId, { type: 'webrtc-ice', transferId, attempt: internals.attempt, candidate }).catch(() => {});
     };
     pc.onconnectionstatechange = () => this.onConnectionState(transferId);
-    this.armFallbackTimer(transferId, P2P_FALLBACK_MS);
+    return pc;
+  }
 
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
+  async sendOffer(transferId) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || !internals.pc || internals.canceled) return;
+    this.armFallbackTimer(transferId, P2P_ATTEMPT_MS);
+    const offer = await internals.pc.createOffer();
+    await internals.pc.setLocalDescription(offer);
     await this.sendSignal(record.peerId, {
       type: 'webrtc-offer',
       transferId,
-      sdp: { type: 'offer', sdp: pc.localDescription.sdp },
+      attempt: internals.attempt,
+      sdp: { type: 'offer', sdp: internals.pc.localDescription.sdp },
     });
+  }
+
+  /** 直连失败时先换一条全新的连接重试一次；仍失败才退回中转。 */
+  retryOrFallback(transferId, reason) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || record.direction !== 'out') return;
+    if (!isActive(record.status) || internals.relayStarted || internals.retrying) return;
+    if (record.status === 'finishing' || record.transferred >= record.size) return;
+    const canRetry = !internals.opened
+      && record.transferred === 0
+      && !internals.canceled
+      && internals.attempt + 1 < P2P_MAX_ATTEMPTS;
+    if (!canRetry) {
+      this.fallbackToRelay(transferId, reason);
+      return;
+    }
+    internals.retrying = true;
+    this.clearFallbackTimer(internals);
+    const nextAttempt = internals.attempt + 1;
+    this.onNotice('点对点直连失败，正在自动重试…');
+    if (internals.retryTimer) clearTimeout(internals.retryTimer);
+    internals.retryTimer = setTimeout(() => {
+      internals.retryTimer = null;
+      const current = this.records.get(transferId);
+      const state = this.internals.get(transferId);
+      if (!current || !state || state.canceled || !isActive(current.status) || state.relayStarted) return;
+      // 换一条全新的 PeerConnection（等价于手动再发一次），而不是只做 ICE 重启。
+      this.closePc(state);
+      state.opened = false;
+      state.attempt = nextAttempt;
+      state.retrying = false;
+      try {
+        if (!this.createSenderPeer(transferId)) return;
+      } catch (error) {
+        this.fallbackToRelay(transferId, '建立连接失败：' + asMessage(error));
+        return;
+      }
+      this.sendOffer(transferId).catch((error) => {
+        this.fallbackToRelay(transferId, '建立连接失败：' + asMessage(error));
+      });
+    }, P2P_RETRY_DELAY);
   }
 
   async sendFile(transferId) {
@@ -415,20 +511,27 @@ export class FileTransferManager {
     const record = this.records.get(transferId);
     const internals = this.internals.get(transferId);
     if (!record || !internals || record.direction !== 'out' || !isActive(record.status) || internals.relayStarted) return;
+    if (reason !== 'forced' && reason !== 'cooldown' && internals.attempt > 0 && record.transferred === 0) {
+      this.p2pCooldowns.set(record.peerId, Date.now() + P2P_COOLDOWN_MS);
+    }
     internals.relayStarted = true;
+    internals.retrying = false;
     this.clearTimer(internals);
     this.clearFallbackTimer(internals);
-    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
-    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
-    internals.dc = null;
-    internals.pc = null;
+    if (internals.retryTimer) {
+      clearTimeout(internals.retryTimer);
+      internals.retryTimer = null;
+    }
+    this.closePc(internals);
     record.transport = 'relay';
     record.transferred = 0;
     record.speed = 0;
     record.error = '';
     record.status = 'transferring';
     this.touch(record, true);
-    this.onNotice('P2P 直连失败，已改用服务器中转（不落盘）');
+    this.onNotice(reason === 'cooldown'
+      ? '这台设备直连不稳定，已改用服务器中转（不落盘）'
+      : 'P2P 直连失败，已改用服务器中转（不落盘）');
     this.startRelay(transferId).catch((error) => {
       this.fail(transferId, '服务器中转失败：' + asMessage(error));
     });
@@ -491,10 +594,7 @@ export class FileTransferManager {
     internals.relayPending = true;
     this.clearTimer(internals);
     this.clearFallbackTimer(internals);
-    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
-    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
-    internals.dc = null;
-    internals.pc = null;
+    this.closePc(internals);
     record.transport = 'relay';
     record.status = 'transferring';
     record.transferred = 0;
@@ -514,10 +614,7 @@ export class FileTransferManager {
     internals.relayPending = false;
     this.clearTimer(internals);
     this.clearFallbackTimer(internals);
-    try { if (internals.dc) internals.dc.close(); } catch { /* 已关闭 */ }
-    try { if (internals.pc) internals.pc.close(); } catch { /* 已关闭 */ }
-    internals.dc = null;
-    internals.pc = null;
+    this.closePc(internals);
     if (internals.writable) {
       try { Promise.resolve(internals.writable.abort()).catch(() => {}); } catch { /* 忽略 */ }
     }
@@ -574,7 +671,7 @@ export class FileTransferManager {
     internals.fallbackTimer = setTimeout(() => {
       const record = this.records.get(transferId);
       if (record && isActive(record.status) && !internals.relayStarted) {
-        this.fallbackToRelay(transferId, 'P2P timeout');
+        this.retryOrFallback(transferId, 'P2P 连接超时');
       }
     }, milliseconds);
   }
@@ -583,6 +680,28 @@ export class FileTransferManager {
     if (!internals) return;
     if (internals.fallbackTimer) clearTimeout(internals.fallbackTimer);
     internals.fallbackTimer = null;
+  }
+
+  /** 关闭 PeerConnection/DataChannel，并摘掉回调，避免关闭事件反过来触发重试。 */
+  closePc(internals) {
+    if (!internals) return;
+    const pc = internals.pc;
+    const channel = internals.dc;
+    internals.pc = null;
+    internals.dc = null;
+    if (pc) {
+      pc.onicecandidate = null;
+      pc.onconnectionstatechange = null;
+      pc.ondatachannel = null;
+    }
+    if (channel) {
+      channel.onopen = null;
+      channel.onclose = null;
+      channel.onmessage = null;
+      channel.onerror = null;
+    }
+    try { if (channel) channel.close(); } catch { /* 已关闭 */ }
+    try { if (pc) pc.close(); } catch { /* 已关闭 */ }
   }
 
   waitForDrain(channel, internals) {
@@ -619,23 +738,41 @@ export class FileTransferManager {
     });
   }
 
-  async handleOffer(transferId, sdp) {
+  async handleOffer(transferId, sdp, attemptValue) {
     const record = this.records.get(transferId);
     const internals = this.internals.get(transferId);
     if (!record || !internals || record.direction !== 'in') return;
-    if (record.status !== 'accepted' || internals.pc) return;
+    if (record.status !== 'accepted' && record.status !== 'transferring') return;
+    if (internals.relayStarted || internals.relayPending || internals.finishing) return;
+    const attempt = Number.isInteger(attemptValue) ? attemptValue : 0;
+    // 重复的旧 offer 忽略；更大的 attempt 表示发送方在做直连重试。
+    if (internals.pc && attempt <= internals.attempt) return;
     const description = sdp && typeof sdp === 'object' ? sdp : { type: 'offer', sdp: typeof sdp === 'string' ? sdp : '' };
     if (typeof description.sdp !== 'string' || !description.sdp) return;
 
-    const pc = new RTCPeerConnection({ iceServers: [] });
-    internals.pc = pc;
-    pc.ondatachannel = (event) => this.setupReceiverChannel(transferId, event.channel);
-    pc.onicecandidate = (event) => {
-      if (!event.candidate) return;
-      const candidate = typeof event.candidate.toJSON === 'function' ? event.candidate.toJSON() : event.candidate;
-      this.sendSignal(record.peerId, { type: 'webrtc-ice', transferId, candidate }).catch(() => {});
-    };
-    pc.onconnectionstatechange = () => this.onConnectionState(transferId);
+    if (internals.pc && attempt > internals.attempt) {
+      // 发送方换了一条全新连接重试，接收端也重新建一条，效果等同手动再发一次。
+      this.closePc(internals);
+      internals.opened = false;
+      internals.received = 0;
+      if (Array.isArray(internals.chunks)) internals.chunks = [];
+    }
+    internals.attempt = attempt;
+    internals.waitingRetry = false;
+    this.armTimer(transferId, CONNECT_TIMEOUT, '等待发送方建立 P2P 连接超时');
+
+    let pc = internals.pc;
+    if (!pc || pc.connectionState === 'closed') {
+      pc = new RTCPeerConnection({ iceServers: this.iceServers() });
+      internals.pc = pc;
+      pc.ondatachannel = (event) => this.setupReceiverChannel(transferId, event.channel);
+      pc.onicecandidate = (event) => {
+        if (!event.candidate) return;
+        const candidate = typeof event.candidate.toJSON === 'function' ? event.candidate.toJSON() : event.candidate;
+        this.sendSignal(record.peerId, { type: 'webrtc-ice', transferId, attempt: internals.attempt, candidate }).catch(() => {});
+      };
+      pc.onconnectionstatechange = () => this.onConnectionState(transferId);
+    }
 
     await pc.setRemoteDescription({ type: 'offer', sdp: description.sdp });
     await this.flushIce(internals);
@@ -644,14 +781,16 @@ export class FileTransferManager {
     await this.sendSignal(record.peerId, {
       type: 'webrtc-answer',
       transferId,
+      attempt,
       sdp: { type: 'answer', sdp: pc.localDescription.sdp },
     });
   }
 
-  async handleAnswer(transferId, sdp) {
+  async handleAnswer(transferId, sdp, attemptValue) {
     const record = this.records.get(transferId);
     const internals = this.internals.get(transferId);
     if (!record || !internals || record.direction !== 'out' || !internals.pc) return;
+    if (Number.isInteger(attemptValue) && attemptValue !== internals.attempt) return;
     const description = sdp && typeof sdp === 'object' ? sdp : { type: 'answer', sdp: typeof sdp === 'string' ? sdp : '' };
     if (typeof description.sdp !== 'string' || !description.sdp) return;
     if (internals.pc.signalingState === 'stable') return;
@@ -659,12 +798,22 @@ export class FileTransferManager {
     await this.flushIce(internals);
   }
 
-  async handleIce(transferId, candidate) {
+  async handleIce(transferId, candidate, attemptValue) {
     const internals = this.internals.get(transferId);
     if (!internals || !candidate || typeof candidate !== 'object') return;
     if (typeof candidate.candidate !== 'string') return;
-    if (!internals.pc || !internals.pc.remoteDescription) {
-      internals.pendingIce.push(candidate);
+    const attempt = Number.isInteger(attemptValue) ? attemptValue : null;
+    if (!internals.pc) {
+      internals.pendingIce.push({ candidate, attempt });
+      return;
+    }
+    if (attempt != null && attempt !== internals.attempt) {
+      // 下一轮直连的候选先存着，等对应的 offer 到达后再加。
+      if (attempt > internals.attempt) internals.pendingIce.push({ candidate, attempt });
+      return;
+    }
+    if (!internals.pc.remoteDescription) {
+      internals.pendingIce.push({ candidate, attempt });
       return;
     }
     try {
@@ -677,7 +826,11 @@ export class FileTransferManager {
   async flushIce(internals) {
     if (!internals || !internals.pc) return;
     const pending = internals.pendingIce.splice(0);
-    for (const candidate of pending) {
+    for (const entry of pending) {
+      const queued = entry && typeof entry === 'object' && entry.candidate && typeof entry.candidate === 'object' ? entry : null;
+      const candidate = queued ? queued.candidate : entry;
+      const attempt = queued && Number.isInteger(queued.attempt) ? queued.attempt : null;
+      if (attempt != null && attempt !== internals.attempt) continue;
       try {
         await internals.pc.addIceCandidate(candidate);
       } catch {
@@ -694,6 +847,7 @@ export class FileTransferManager {
     channel.binaryType = 'arraybuffer';
     channel.onopen = () => {
       if (internals.canceled) return;
+      internals.opened = true;
       this.clearTimer(internals);
       record.status = 'transferring';
       record.error = '';
@@ -816,8 +970,8 @@ export class FileTransferManager {
     if (internals && internals.finishing) return;
     if (internals && (internals.relayStarted || internals.relayPending)) return;
     if (!isActive(record.status)) return;
-    if (record.direction === 'out') this.fallbackToRelay(transferId, '数据通道已关闭');
-    else this.prepareRelayReceiver(transferId);
+    if (record.direction === 'out') this.retryOrFallback(transferId, '数据通道已关闭');
+    else this.waitRelayOrRetry(transferId);
   }
 
   onConnectionState(transferId) {
@@ -833,23 +987,35 @@ export class FileTransferManager {
         clearTimeout(internals.disconnectTimer);
         internals.disconnectTimer = null;
       }
-    } else if (state === 'failed') {
+    } else if (state === 'failed' || state === 'closed') {
       if (record.transferred >= record.size && record.status === 'finishing') return;
-      if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接失败');
-      else this.prepareRelayReceiver(transferId);
-    } else if (state === 'closed') {
-      if (record.transferred >= record.size && record.status === 'finishing') return;
-      if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接已关闭');
-      else this.prepareRelayReceiver(transferId);
+      if (record.direction === 'out') this.retryOrFallback(transferId, state === 'closed' ? 'P2P 连接已关闭' : 'P2P 连接失败');
+      else this.waitRelayOrRetry(transferId);
     } else if (state === 'disconnected' && !internals.disconnectTimer) {
       internals.disconnectTimer = setTimeout(() => {
         const current = this.records.get(transferId);
         if (current && isActive(current.status)) {
-          if (record.direction === 'out') this.fallbackToRelay(transferId, 'P2P 连接中断');
-          else this.prepareRelayReceiver(transferId);
+          if (record.direction === 'out') this.retryOrFallback(transferId, 'P2P 连接中断');
+          else this.waitRelayOrRetry(transferId);
         }
       }, DISCONNECT_GRACE);
     }
+  }
+
+  /** 接收端：直连失败先等发送方重试，等不到再转服务器中转。 */
+  waitRelayOrRetry(transferId) {
+    const record = this.records.get(transferId);
+    const internals = this.internals.get(transferId);
+    if (!record || !internals || record.direction !== 'in' || !isActive(record.status)) return;
+    if (internals.relayStarted || internals.relayPending || internals.finishing) return;
+    if (internals.received > 0 || internals.opened) {
+      this.prepareRelayReceiver(transferId);
+      return;
+    }
+    if (internals.waitingRetry) return;
+    internals.waitingRetry = true;
+    this.onNotice('点对点直连失败，正在等待重试…');
+    this.sendSignal(record.peerId, { type: 'p2p-retry', transferId, attempt: internals.attempt }).catch(() => {});
   }
 
   armTimer(transferId, milliseconds, message) {
@@ -888,20 +1054,15 @@ export class FileTransferManager {
     internals.canceled = true;
     this.clearTimer(internals);
     this.clearFallbackTimer(internals);
+    if (internals.retryTimer) {
+      clearTimeout(internals.retryTimer);
+      internals.retryTimer = null;
+    }
     if (internals.disconnectTimer) {
       clearTimeout(internals.disconnectTimer);
       internals.disconnectTimer = null;
     }
-    try {
-      if (internals.dc) internals.dc.close();
-    } catch {
-      // 已关闭
-    }
-    try {
-      if (internals.pc) internals.pc.close();
-    } catch {
-      // 已关闭
-    }
+    this.closePc(internals);
     if (abortWrite && internals.writable) {
       try {
         Promise.resolve(internals.writable.abort()).catch(() => {});

@@ -41,3 +41,21 @@ export const RELAY_TTL_MS = 10 * 60 * 1000
 
 /** 单次中转分块上限。 */
 export const RELAY_CHUNK_LIMIT = 2 * 1024 * 1024
+
+/** 远程控制：待批准请求的寿命。 */
+export const REMOTE_PENDING_TTL_MS = 60_000
+
+/** 远程控制：观看端没有拉帧/没有输入多久后自动结束会话。 */
+export const REMOTE_IDLE_MS = 45_000
+
+/** 远程控制：两次截屏之间的目标间隔（截屏本身约 0.2–0.4s）。 */
+export const REMOTE_CAPTURE_INTERVAL_MS = 120
+
+/** 远程控制：同一时间最多等待批准的请求数。 */
+export const REMOTE_MAX_PENDING = 8
+
+/** 远程控制：拉帧长轮询的等待上限。 */
+export const REMOTE_FRAME_WAIT_MS = 15_000
+
+/** 远程控制：单个观看端每秒最多提交的输入事件数。 */
+export const REMOTE_INPUT_RATE_LIMIT = 2_000

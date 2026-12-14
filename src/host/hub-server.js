@@ -12,6 +12,8 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { ChatRoom } from './chat-room.js'
+import { StunServer } from './stun.js'
+import { RemoteControlManager } from './remote-control.js'
 import { localAddresses } from './store.js'
 import {
   HEARTBEAT_MS,
@@ -70,10 +72,20 @@ export class HubServer {
   #files = new Map()
   #relayBytes = 0
   #fileTimer = null
+  #stun = null
+  #stunPort = 0
+  #remote = null
+  #remoteProvider
+  #onRemoteChange
+  #remoteAbortGraceMs
+  #remotePollGeneration = new Map()
 
-  constructor({ settings = {}, logger } = {}) {
+  constructor({ settings = {}, logger, remoteProvider, onRemoteChange, remoteAbortGraceMs } = {}) {
     this.#settings = settings
     this.#logger = logger
+    this.#remoteProvider = remoteProvider
+    this.#onRemoteChange = onRemoteChange
+    this.#remoteAbortGraceMs = Number.isFinite(remoteAbortGraceMs) ? Math.max(0, remoteAbortGraceMs) : 4_000
   }
 
   get port() {
@@ -109,10 +121,17 @@ export class HubServer {
       this.#server = null
       throw error
     }
+    await this.#startStun()
     this.#room = new ChatRoom({
       name: this.#settings.roomName || '局域网聊天',
       maxClients: this.#settings.maxClients || 100,
       logger: this.#logger,
+    })
+    this.#remote = new RemoteControlManager({
+      enabled: this.#settings.remoteControl === true,
+      provider: this.#remoteProvider,
+      logger: this.#logger,
+      onChange: () => this.#notifyRemoteChange(),
     })
     this.#startedAt = Date.now()
     this.#fileTimer = setInterval(() => this.#sweepFiles(), 60_000)
@@ -124,6 +143,13 @@ export class HubServer {
   async stop() {
     const server = this.#server
     this.#server = null
+    const remote = this.#remote
+    this.#remote = null
+    const stun = this.#stun
+    this.#stun = null
+    this.#stunPort = 0
+    await remote?.close()
+    await stun?.stop()
     if (this.#fileTimer) clearInterval(this.#fileTimer)
     this.#fileTimer = null
     this.#files.clear()
@@ -147,11 +173,13 @@ export class HubServer {
     return {
       running: Boolean(this.#server),
       port: this.#port || null,
+      stunPort: this.#stunPort || null,
       urls: this.#server ? this.urls() : [],
       startedAt: this.#startedAt || null,
       roomName: this.#room?.name ?? this.#settings.roomName ?? '局域网聊天',
       clients,
       online: clients.filter((client) => client.online).length,
+      remote: this.remoteState(),
     }
   }
 
@@ -170,11 +198,56 @@ export class HubServer {
     if (this.#room) this.#room.maxClients = value
   }
 
+  remoteState() {
+    if (this.#remote) return this.#remote.state()
+    return {
+      enabled: this.#settings.remoteControl === true,
+      supported: typeof this.#remoteProvider?.supported === 'boolean' ? this.#remoteProvider.supported : false,
+      platform: this.#remoteProvider?.platform || process.platform,
+      active: false,
+      pending: [],
+      sessions: [],
+      permissions: { screen: null, accessibility: null },
+      error: '',
+    }
+  }
+
+  setRemoteControlEnabled(enabled) {
+    if (this.#remote) this.#remote.setEnabled(enabled === true)
+  }
+
+  remoteAction(body = {}) {
+    if (!this.#remote) throw Object.assign(new Error('service-stopped'), { code: 'service-stopped' })
+    const action = String(body.action ?? '')
+    if (action === 'approve') return this.#remote.approve(body.requestId, { control: body.control === true })
+    if (action === 'deny') return this.#remote.deny(body.requestId)
+    if (action === 'stop') return this.#remote.stop(body.sessionId)
+    throw Object.assign(new Error('bad-action'), { code: 'bad-action' })
+  }
+
   #limits() {
     return {
       maxMessageChars: MAX_MESSAGE_CHARS,
       maxFileBytes: this.#settings.maxFileBytes || 64 * 1024 * 1024,
       maxClients: this.#settings.maxClients || 100,
+    }
+  }
+
+  #ice() {
+    return { stunPort: this.#stunPort || null }
+  }
+
+  /** 顺手起一个极简 STUN（UDP，仅局域网），帮两端绕开被拦的 mDNS 候选。 */
+  async #startStun() {
+    const wanted = this.#port > 0 && this.#port < 65535 ? this.#port + 1 : 0
+    const stun = new StunServer({ port: wanted, logger: this.#logger })
+    try {
+      this.#stunPort = await stun.start()
+      this.#stun = stun
+    } catch (error) {
+      this.#stun = null
+      this.#stunPort = 0
+      this.#logger?.warn?.(`[lan-chat] STUN 启动失败，直连可能受 mDNS 影响：${error?.message ?? error}`)
     }
   }
 
@@ -233,6 +306,26 @@ export class HubServer {
       this.#events(req, res, url)
       return
     }
+    if (pathname === '/api/chat/remote/status' && req.method === 'GET') {
+      this.#remoteStatus(req, res)
+      return
+    }
+    if (pathname === '/api/chat/remote/request' && req.method === 'POST') {
+      await this.#remoteRequest(req, res)
+      return
+    }
+    if (pathname === '/api/chat/remote/leave' && req.method === 'POST') {
+      await this.#remoteLeave(req, res)
+      return
+    }
+    if (pathname === '/api/chat/remote/screen' && req.method === 'GET') {
+      await this.#remoteScreen(req, res, url)
+      return
+    }
+    if (pathname === '/api/chat/remote/input' && req.method === 'POST') {
+      await this.#remoteInput(req, res)
+      return
+    }
     if (pathname === '/api/files' && req.method === 'POST') {
       await this.#fileCreate(req, res)
       return
@@ -251,6 +344,10 @@ export class HubServer {
       return
     }
     if (pathname.startsWith('/api/files/')) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+      return
+    }
+    if (pathname.startsWith(LOCAL_API + '/remote/')) {
       sendJson(res, 404, { ok: false, error: 'not-found' })
       return
     }
@@ -287,7 +384,7 @@ export class HubServer {
       const self = this.#room.join({ id, name, ip: remoteIp(req) })
       setCookie(res, 'lan_client', id)
       const snapshot = this.#room.snapshot()
-      sendJson(res, 200, { ok: true, self, ...snapshot, limits: this.#limits() })
+      sendJson(res, 200, { ok: true, self, ...snapshot, limits: this.#limits(), ice: this.#ice() })
     } catch (error) {
       if (error?.code === 'room-full') {
         sendJson(res, 429, { ok: false, error: 'room-full' })
@@ -307,11 +404,12 @@ export class HubServer {
         room: { name: this.#room.name },
         clients: [],
         messages: [],
+        ice: this.#ice(),
       })
       return
     }
     this.#room.touch(id)
-    sendJson(res, 200, { ok: true, self, ...this.#room.snapshot(), limits: this.#limits() })
+    sendJson(res, 200, { ok: true, self, ...this.#room.snapshot(), limits: this.#limits(), ice: this.#ice() })
   }
 
   async #send(req, res) {
@@ -380,7 +478,7 @@ export class HubServer {
     const self = this.#room.getClient(id)
     sseHead(res)
     const unsubscribe = this.#room.subscribe(id, (payload) => sseSend(res, payload))
-    sseSend(res, { type: 'ready', self, ...this.#room.snapshot({ since }), limits: this.#limits() })
+    sseSend(res, { type: 'ready', self, ...this.#room.snapshot({ since }), limits: this.#limits(), ice: this.#ice() })
     this.#room.broadcastPresence()
     const heartbeat = setInterval(() => ssePing(res), HEARTBEAT_MS)
     heartbeat.unref?.()
@@ -388,6 +486,133 @@ export class HubServer {
       clearInterval(heartbeat)
       unsubscribe()
     })
+  }
+
+  // ---------------------------------------------------------------- 远程控制
+  // 受控端 = Hub 所在电脑；只有本机管理员批准的浏览器会话能拉帧/注入键鼠。
+
+  #remoteViewer(req, res) {
+    const id = this.#clientId(req)
+    if (!id || !this.#room.hasClient(id)) {
+      sendJson(res, 401, { ok: false, error: 'not-joined' })
+      return null
+    }
+    return this.#room.getClient(id)
+  }
+
+  #remoteStatus(req, res) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    // 刷新后的页面会先 /status 再重新拉帧；记一次活动，避免中止后的宽限误杀正在恢复的会话。
+    this.#remotePollGeneration.set(client.id, (this.#remotePollGeneration.get(client.id) ?? 0) + 1)
+    if (!this.#remote) {
+      sendJson(res, 503, { ok: false, error: 'service-stopped' })
+      return
+    }
+    sendJson(res, 200, { ok: true, ...this.#remote.viewerStatus(client.id) })
+  }
+
+  async #remoteRequest(req, res) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    if (!this.#remote) {
+      sendJson(res, 503, { ok: false, error: 'service-stopped' })
+      return
+    }
+    await readBody(req, 2 * 1024).catch(() => null)
+    try {
+      const result = this.#remote.request(client.id, client.name)
+      sendJson(res, 200, { ok: true, ...result })
+    } catch (error) {
+      const status = error?.code === 'remote-disabled' ? 403 : error?.code === 'remote-busy' ? 409 : error?.code === 'too-many-requests' ? 429 : 400
+      sendJson(res, status, { ok: false, error: error?.code || 'remote-request-failed' })
+    }
+  }
+
+  async #remoteLeave(req, res) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    await readBody(req, 2 * 1024).catch(() => null)
+    this.#remote?.leave(client.id)
+    sendJson(res, 200, { ok: true })
+  }
+
+  async #remoteScreen(req, res, url) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    if (!this.#remote) {
+      sendJson(res, 503, { ok: false, error: 'service-stopped' })
+      return
+    }
+    const after = url.searchParams.get('after') ?? '0'
+    const generation = (this.#remotePollGeneration.get(client.id) ?? 0) + 1
+    this.#remotePollGeneration.set(client.id, generation)
+    let settled = false
+    // 拉帧长轮询被中止时留一个很短的宽限：页面刷新会立刻重新发起 /screen，新请求到来就保留同一会话；
+    // 真正关闭页面/断网时宽限内没有新请求，则撤销会话，不用等 45 秒空闲超时。
+    res.once('close', () => {
+      if (settled) return
+      const timer = setTimeout(() => {
+        if (this.#remotePollGeneration.get(client.id) === generation) this.#remote?.leave(client.id)
+      }, this.#remoteAbortGraceMs)
+      timer.unref?.()
+    })
+    const result = await this.#remote.waitFrame(client.id, after)
+    settled = true
+    if (res.writableEnded || res.destroyed) return
+    if (result.error) {
+      if (result.error === 'capture-failed') {
+        sendJson(res, 503, { ok: false, error: 'capture-failed', detail: result.detail || '' })
+      } else {
+        sendJson(res, 403, { ok: false, error: result.error })
+      }
+      return
+    }
+    if (result.empty) {
+      res.writeHead(204, { 'cache-control': 'no-store', 'x-frame-seq': String(result.seq || 0) })
+      res.end()
+      return
+    }
+    res.writeHead(200, {
+      'content-type': result.mime || 'image/jpeg',
+      'content-length': result.frame.length,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'x-frame-seq': String(result.seq),
+      'x-frame-width': String(result.width || 0),
+      'x-frame-height': String(result.height || 0),
+    })
+    res.end(result.frame)
+  }
+
+  async #remoteInput(req, res) {
+    const client = this.#remoteViewer(req, res)
+    if (!client) return
+    if (!this.#remote) {
+      sendJson(res, 503, { ok: false, error: 'service-stopped' })
+      return
+    }
+    let body
+    try {
+      body = await readJson(req, 64 * 1024)
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'bad-json' })
+      return
+    }
+    try {
+      const count = await this.#remote.input(client.id, body?.events)
+      sendJson(res, 200, { ok: true, count })
+    } catch (error) {
+      const code = error?.code || 'bad-input'
+      const status = code === 'too-fast' ? 429 : code === 'input-unavailable' ? 503 : code === 'bad-input' ? 400 : 403
+      sendJson(res, status, { ok: false, error: code })
+    }
+  }
+
+  #notifyRemoteChange() {
+    try { this.#onRemoteChange?.() } catch (error) {
+      this.#logger?.warn?.(`[lan-chat] 远程控制状态回调失败：${error?.message ?? error}`)
+    }
   }
 
   // ---------------------------------------------------------------- 文件内存中转

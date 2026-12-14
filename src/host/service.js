@@ -7,6 +7,7 @@ export class HubService {
   #settings
   #identity
   #logger
+  #remoteProvider
   #logs = []
   #subscribers = new Set()
   #starting = false
@@ -14,10 +15,11 @@ export class HubService {
   #statusTimer = null
   #statusSignature = ''
 
-  constructor({ identity, settings, logger } = {}) {
+  constructor({ identity, settings, logger, remoteProvider } = {}) {
     this.#identity = identity
     this.#settings = settings ?? {}
     this.#logger = logger
+    this.#remoteProvider = remoteProvider
   }
 
   get settings() {
@@ -35,7 +37,12 @@ export class HubService {
     this.#error = null
     this.#publish({ type: 'service', service: this.status() })
     try {
-      const server = new HubServer({ settings: this.#settings, logger: this.#logger })
+      const server = new HubServer({
+        settings: this.#settings,
+        logger: this.#logger,
+        remoteProvider: this.#remoteProvider,
+        onRemoteChange: () => this.#publish({ type: 'service', service: this.status() }),
+      })
       await server.start()
       this.#server = server
       this.log('info', `服务已启动：${server.urls().join(' / ') || `端口 ${server.port}`}`)
@@ -80,6 +87,16 @@ export class HubService {
     }
     return {
       ...base,
+      remote: this.#server?.remoteState() ?? base.remote ?? {
+        enabled: this.#settings.remoteControl === true,
+        supported: false,
+        platform: process.platform,
+        active: false,
+        pending: [],
+        sessions: [],
+        permissions: { screen: null, accessibility: null },
+        error: '',
+      },
       running: Boolean(this.#server?.running),
       starting: this.#starting,
       error: this.#error,
@@ -95,6 +112,7 @@ export class HubService {
       roomName: this.#settings.roomName || '局域网聊天',
       maxClients: this.#settings.maxClients || 100,
       maxFileBytes: this.#settings.maxFileBytes,
+      remoteControl: this.#settings.remoteControl === true,
     }
   }
 
@@ -104,11 +122,30 @@ export class HubService {
     if (this.#server?.running) {
       this.#server.setRoomName(next.roomName)
       this.#server.setMaxClients(next.maxClients)
+      this.#server.setRemoteControlEnabled(next.remoteControl === true)
     }
     const restartRequired = Boolean(this.#server?.running) && previous.port !== next.port
     this.#statusSignature = ''
     this.#publish({ type: 'service', service: this.status() })
     return { restartRequired }
+  }
+
+  remoteState() {
+    return this.#server?.remoteState() ?? {
+      enabled: this.#settings.remoteControl === true,
+      supported: false,
+      platform: process.platform,
+      active: false,
+      pending: [],
+      sessions: [],
+      permissions: { screen: null, accessibility: null },
+      error: '',
+    }
+  }
+
+  remoteAction(payload) {
+    if (!this.#server) throw Object.assign(new Error('service-stopped'), { code: 'service-stopped' })
+    return this.#server.remoteAction(payload)
   }
 
   subscribe(listener) {

@@ -85,6 +85,7 @@ export function snapshotFrom(payload) {
     clients: Array.isArray(state.clients) ? state.clients : [],
     messages: Array.isArray(state.messages) ? state.messages : [],
     limits: state.limits && typeof state.limits === 'object' ? state.limits : {},
+    ice: state.ice && typeof state.ice === 'object' ? state.ice : {},
   };
 }
 

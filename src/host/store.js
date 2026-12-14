@@ -84,6 +84,7 @@ export function loadSettings(config = {}, dir = lanDir()) {
     roomName: cleanRoomName(saved.roomName ?? config.roomName, '局域网聊天'),
     maxClients: clampInt(saved.maxClients ?? config.maxClients, MAX_CLIENTS, 1, 500),
     maxFileBytes: clampInt(saved.maxFileBytes ?? config.maxFileBytes, DEFAULT_MAX_FILE_BYTES, 1, 4 * 1024 * 1024 * 1024),
+    remoteControl: typeof saved.remoteControl === 'boolean' ? saved.remoteControl : config.remoteControl === true,
   }
 }
 
@@ -96,6 +97,7 @@ export function saveSettings(patch, dir = lanDir()) {
   if (next.roomName !== undefined) next.roomName = cleanRoomName(next.roomName, '局域网聊天')
   if (next.maxClients !== undefined) next.maxClients = clampInt(next.maxClients, MAX_CLIENTS, 1, 500)
   if (next.maxFileBytes !== undefined) next.maxFileBytes = clampInt(next.maxFileBytes, DEFAULT_MAX_FILE_BYTES, 1, 4 * 1024 * 1024 * 1024)
+  if (next.remoteControl !== undefined) next.remoteControl = next.remoteControl === true
   writeJson(file, next)
   return next
 }

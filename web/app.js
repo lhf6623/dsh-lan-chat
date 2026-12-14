@@ -3,6 +3,7 @@
 import * as store from './db.js';
 import { ChatStream, describeError, getState, joinRoom, sendSignal, sendText } from './api.js';
 import { FileTransferManager } from './rtc.js';
+import { initRemote } from './remote.js';
 import {
   MAX_TEXT,
   dayKey,
@@ -130,6 +131,7 @@ const state = {
   room: null,
   clients: [],
   limits: { maxMessageChars: DEFAULT_MAX_TEXT, maxFileBytes: DEFAULT_MAX_FILE },
+  ice: {},
   timeline: [],
   items: new Map(),
   cardEls: new Map(),
@@ -150,6 +152,7 @@ const state = {
 };
 
 let refreshTimer = null;
+let remote = null;
 
 // ---------- 通用 UI ----------
 
@@ -590,10 +593,23 @@ function getMaxFileBytes() {
   return state.limits.maxFileBytes || DEFAULT_MAX_FILE;
 }
 
+/** Hub 顺手提供的 STUN；有它就能拿到真实 IP 的 srflx 候选，绕开被拦的 mDNS。 */
+function getIceServers() {
+  const port = Number(state.ice && state.ice.stunPort);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) return [];
+  const host = location.hostname;
+  if (!host || host.includes(':')) return [];
+  return [{ urls: 'stun:' + host + ':' + port }];
+}
+
 function applySnapshot(snapshot, options) {
   if (!snapshot) return;
   const opts = options || {};
   updateLimits(snapshot);
+  if (snapshot.ice && typeof snapshot.ice === 'object') {
+    const stunPort = Number(snapshot.ice.stunPort);
+    state.ice = { stunPort: Number.isInteger(stunPort) && stunPort > 0 && stunPort < 65536 ? stunPort : 0 };
+  }
   if (snapshot.room) {
     state.room = snapshot.room;
     updateRoomTitle();
@@ -634,6 +650,8 @@ function enterChat() {
       els.text.focus({ preventScroll: true });
     });
   }
+  // 刷新后若本浏览器仍有自己的远程控制会话，自动恢复观看界面。
+  if (remote) remote.resume();
 }
 
 // ---------- 连接与加入 ----------
@@ -952,6 +970,7 @@ function createRtc() {
       return client && client.name ? client.name : '同事';
     },
     getMaxFileBytes,
+    getIceServers: () => getIceServers(),
     onNew: handleRtcNew,
     onUpdate: handleRtcUpdate,
     onError: (message) => toast(message, 'warn'),
@@ -1283,6 +1302,10 @@ function wireEvents() {
 
 async function boot() {
   wireEvents();
+  remote = initRemote({
+    canOpen: () => !!state.self,
+    notify: (message, kind) => toast(message, kind),
+  });
   createRtc();
   updateRoomTitle();
   els.text.maxLength = getMaxMessageChars();

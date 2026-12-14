@@ -89,6 +89,45 @@ window.__ModuleLoader__.load({
       joined: '加入时间',
       ip: 'IP',
       noChatContent: '此面板只管理服务，不显示聊天内容。',
+      remoteTitle: '远程控制 · 本机（macOS）',
+      remoteTitlePlatform: '远程控制 · 本机（{platform}）',
+      remoteOn: '已开启',
+      remoteOff: '已关闭',
+      remoteAllowSwitch: '允许远程控制请求',
+      remoteIntro: '受控的是运行 Hub 的这台电脑，浏览器端无需安装。每次连接都需要在这里明确批准，可随时停止。仅限可信局域网使用。',
+      remoteOffHint: '远程控制已关闭。开启后，新的连接请求会显示在这里等待批准。',
+      remoteServiceStoppedHint: '服务未运行，启动服务后才能接收远程控制请求。',
+      remoteUnsupported: '当前平台不支持本机远程控制。',
+      remoteErrorLabel: '远程控制错误',
+      remoteActionFailed: '远程控制操作失败。',
+      remoteErrServiceStopped: '服务未运行，请先启动服务。',
+      remoteErrNotFound: '该请求已不存在，可能已被处理或过期。',
+      remoteErrBusy: '已有远程控制会话，请先停止。',
+      remoteErrBadAction: '远程控制请求无效。',
+      remotePermissions: '系统权限',
+      remotePermScreen: '屏幕录制',
+      remotePermAccessibility: '辅助功能',
+      remotePermGranted: '已授权',
+      remotePermDenied: '未授权',
+      remotePermUnchecked: '尚未检查',
+      remotePermGrantHint: '请到系统设置中为 DeepSeek Harness 授予此权限。',
+      remotePendingTitle: '待批准请求',
+      remoteNoPending: '当前没有待批准请求。',
+      remotePendingPrompt: '{name} 请求控制这台电脑',
+      remoteRequestedAt: '请求时间：{time}',
+      remoteApproveControl: '允许控制',
+      remoteApproveView: '仅观看',
+      remoteDeny: '拒绝',
+      remoteSessions: '进行中的会话',
+      remoteNoSessions: '当前没有远程会话。',
+      remoteControlling: '正在控制',
+      remoteViewing: '仅观看',
+      remoteStartedAt: '开始时间：{time}',
+      remoteActiveTitle: '远程控制正在进行',
+      remoteActiveWarning: '这台电脑的屏幕和输入可能正被对方操作。如非本人授权，请立即停止。',
+      remoteStop: '停止远程控制',
+      remoteStopping: '正在停止…',
+      remoteWorking: '处理中…',
       uptimeDay: '天',
       uptimeHour: '小时',
       uptimeMinute: '分',
@@ -167,6 +206,45 @@ window.__ModuleLoader__.load({
       joined: 'Joined',
       ip: 'IP',
       noChatContent: 'This panel manages the service only and never shows chat content.',
+      remoteTitle: 'Remote control · This computer (macOS)',
+      remoteTitlePlatform: 'Remote control · This computer ({platform})',
+      remoteOn: 'On',
+      remoteOff: 'Off',
+      remoteAllowSwitch: 'Allow remote control requests',
+      remoteIntro: 'This controls the computer running the Hub; the browser needs no install. Every connection must be approved here, and you can stop it at any time. Use only on a trusted LAN.',
+      remoteOffHint: 'Remote control is off. When enabled, new connection requests appear here for approval.',
+      remoteServiceStoppedHint: 'The service is not running. Start it to receive remote control requests.',
+      remoteUnsupported: 'This platform does not support remote control of this computer.',
+      remoteErrorLabel: 'Remote control error',
+      remoteActionFailed: 'Remote control action failed.',
+      remoteErrServiceStopped: 'The service is not running. Start it first.',
+      remoteErrNotFound: 'This request no longer exists; it may have been handled or expired.',
+      remoteErrBusy: 'A remote control session is already active. Stop it first.',
+      remoteErrBadAction: 'That remote control request is not valid.',
+      remotePermissions: 'System permissions',
+      remotePermScreen: 'Screen Recording',
+      remotePermAccessibility: 'Accessibility',
+      remotePermGranted: 'Granted',
+      remotePermDenied: 'Not granted',
+      remotePermUnchecked: 'Not checked yet',
+      remotePermGrantHint: 'Grant this permission to DeepSeek Harness in System Settings.',
+      remotePendingTitle: 'Pending requests',
+      remoteNoPending: 'No pending requests.',
+      remotePendingPrompt: '{name} is requesting to control this computer',
+      remoteRequestedAt: 'Requested: {time}',
+      remoteApproveControl: 'Allow control',
+      remoteApproveView: 'View only',
+      remoteDeny: 'Deny',
+      remoteSessions: 'Active sessions',
+      remoteNoSessions: 'No active sessions.',
+      remoteControlling: 'Controlling',
+      remoteViewing: 'View only',
+      remoteStartedAt: 'Started: {time}',
+      remoteActiveTitle: 'Remote control is active',
+      remoteActiveWarning: 'Someone may be viewing or operating this computer. If you did not authorize it, stop now.',
+      remoteStop: 'Stop remote control',
+      remoteStopping: 'Stopping…',
+      remoteWorking: 'Working…',
       uptimeDay: 'd',
       uptimeHour: 'h',
       uptimeMinute: 'm',
@@ -287,12 +365,38 @@ window.__ModuleLoader__.load({
 .dlan-switch{flex:0 0 auto;position:relative;width:38px;height:22px;padding:0;border-radius:11px;cursor:pointer;
   border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-interactive-bg-active)}
 .dlan-switch[aria-checked="true"]{background:var(--dsw-alias-state-success-primary);border-color:transparent}
+.dlan-switch[disabled]{opacity:.5;cursor:default;pointer-events:none}
 .dlan-switch-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
   background:var(--dsw-alias-switch-thumb);transition:transform .15s ease;
   box-shadow:0 1px 2px color-mix(in srgb, var(--dsw-alias-bg-mask-3) 30%, transparent)}
 .dlan-switch[aria-checked="true"] .dlan-switch-knob{transform:translateX(16px)}
 .dlan-save-note{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-success-primary);margin-bottom:8px;overflow-wrap:anywhere}
 .dlan-save-error{font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary);margin-bottom:8px;overflow-wrap:anywhere}
+.dlan-remote .dlan-card-head{margin-bottom:10px}
+.dlan-remote-group{margin-top:12px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-perm{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 0}
+.dlan-remote-perm + .dlan-remote-perm{border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-perm-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dlan-remote-perm-label{font-size:12px;font-weight:500}
+.dlan-remote-perm[data-state="granted"] .dlan-pill{color:var(--dsw-alias-state-success-primary)}
+.dlan-remote-perm[data-state="denied"] .dlan-pill{color:var(--dsw-alias-state-error-primary)}
+.dlan-remote-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dlan-remote-request{padding:8px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dlan-remote-request-text{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.dlan-remote-request .dlan-actions{margin-top:8px}
+.dlan-remote-request .dlan-note{margin-top:4px}
+.dlan-remote-alert{padding:8px 10px;border-radius:8px;
+  border:1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent);
+  background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);
+  font-size:12px;line-height:1.5;margin-bottom:8px}
+.dlan-remote-alert strong{display:block;font-weight:600;margin-bottom:2px}
+.dlan-remote-session{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 0;
+  border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-session:first-child{border-top:0;padding-top:0}
+.dlan-remote-session-name{font-weight:500;min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+.dlan-remote-session-time{flex:1 1 100%;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dlan-remote-mode[data-mode="control"]{color:var(--dsw-alias-state-error-primary);
+  background:var(--dsw-alias-interactive-bg-hover-danger)}
 /* 顶栏标签默认会被宿主截到 88px；我们的插件名较长，放开这一格，完整显示。
    只影响 View 标签的文本宽度，不改变按钮/布局。 */
 [data-conversation-tabs] [role="tab"] [class*="tabLabel"]{max-width:none}
@@ -441,6 +545,83 @@ window.__ModuleLoader__.load({
       return result
     }
 
+    function triState(value) {
+      if (value === true || value === 'true') return true
+      if (value === false || value === 'false') return false
+      return null
+    }
+
+    function normalizeRemotePending(items) {
+      const result = []
+      const seen = Object.create(null)
+      if (!Array.isArray(items)) return result
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index]
+        if (!item || typeof item !== 'object') continue
+        const rawId = item.id != null ? item.id : item.requestId != null ? item.requestId : ''
+        const id = rawId === '' ? '' : String(rawId)
+        if (!id || seen[id]) continue
+        seen[id] = true
+        const rawName = item.clientName != null ? item.clientName : item.name != null ? item.name : item.client != null ? item.client : ''
+        const at = item.at != null ? item.at : item.requestedAt != null ? item.requestedAt : item.time != null ? item.time : null
+        result.push({ id, clientName: rawName == null ? '' : String(rawName), at })
+      }
+      return result
+    }
+
+    function normalizeRemoteSessions(items) {
+      const result = []
+      if (!Array.isArray(items)) return result
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index]
+        if (!item || typeof item !== 'object') continue
+        const rawId = item.id != null ? item.id : item.sessionId != null ? item.sessionId : 'session-' + index
+        const rawName = item.clientName != null ? item.clientName : item.name != null ? item.name : item.client != null ? item.client : ''
+        const startedAt = item.startedAt != null ? item.startedAt : item.started != null ? item.started : item.at != null ? item.at : null
+        const lastSeenAt = item.lastSeenAt != null ? item.lastSeenAt : item.lastSeen != null ? item.lastSeen : null
+        result.push({
+          id: String(rawId),
+          clientName: rawName == null ? '' : String(rawName),
+          control: item.control === true || item.control === 'true',
+          startedAt,
+          lastSeenAt,
+        })
+      }
+      return result
+    }
+
+    function normalizeRemote(input, previous) {
+      const source = input && typeof input === 'object' && !Array.isArray(input) ? input : null
+      const prev = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : null
+      if (!source) return prev
+      const prevPermissions = prev && prev.permissions && typeof prev.permissions === 'object' ? prev.permissions : {}
+      const rawPermissions = source.permissions && typeof source.permissions === 'object' && !Array.isArray(source.permissions) ? source.permissions : null
+      const boolFrom = (key) => {
+        if (source[key] !== undefined) return source[key] === true || source[key] === 'true'
+        return !!(prev && (prev[key] === true || prev[key] === 'true'))
+      }
+      let screen = triState(prevPermissions.screen)
+      let accessibility = triState(prevPermissions.accessibility)
+      if (rawPermissions) {
+        if (rawPermissions.screen !== undefined) screen = triState(rawPermissions.screen)
+        if (rawPermissions.accessibility !== undefined) accessibility = triState(rawPermissions.accessibility)
+      }
+      return {
+        enabled: boolFrom('enabled'),
+        supported: boolFrom('supported'),
+        platform: typeof source.platform === 'string' ? source.platform : prev && typeof prev.platform === 'string' ? prev.platform : '',
+        active: boolFrom('active'),
+        pending: Array.isArray(source.pending) ? normalizeRemotePending(source.pending) : prev && Array.isArray(prev.pending) ? prev.pending : [],
+        sessions: Array.isArray(source.sessions) ? normalizeRemoteSessions(source.sessions) : prev && Array.isArray(prev.sessions) ? prev.sessions : [],
+        permissions: { screen, accessibility },
+        error: source.error !== undefined ? (source.error == null ? '' : String(source.error)) : prev && prev.error != null ? String(prev.error) : '',
+      }
+    }
+
+    function interpolate(template, token, value) {
+      return String(template == null ? '' : template).split(token).join(String(value == null ? '' : value))
+    }
+
     let LOG_SEQ = 0
     function nextLogId() {
       LOG_SEQ += 1
@@ -468,6 +649,7 @@ window.__ModuleLoader__.load({
         roomName: typeof source.roomName === 'string' ? source.roomName : typeof source.room === 'string' ? source.room : '',
         autoStart: source.autoStart === true || source.autoStart === 'true',
         maxClients: maxClients != null ? maxClients : null,
+        remoteControl: source.remoteControl === true || source.remoteControl === 'true',
       }
     }
 
@@ -501,6 +683,7 @@ window.__ModuleLoader__.load({
         maxClients: null,
         error: '',
         settings: null,
+        remote: null,
         updatedAt: 0,
       }
     }
@@ -545,6 +728,9 @@ window.__ModuleLoader__.load({
       const maxClients = toInt(source.maxClients != null ? source.maxClients : source.max != null ? source.max : settingsSource ? settingsSource.maxClients : null)
       if (maxClients != null) base.maxClients = maxClients
       if (settingsSource) base.settings = Object.assign({}, base.settings || {}, settingsSource)
+      if (source.remote && typeof source.remote === 'object' && !Array.isArray(source.remote)) {
+        base.remote = normalizeRemote(source.remote, base.remote)
+      }
 
       const error = source.error != null ? source.error : source.lastError
       if (error != null && error !== '') base.error = String(error)
@@ -937,9 +1123,12 @@ window.__ModuleLoader__.load({
       const [saveNote, setSaveNote] = React.useState('')
       const [saveError, setSaveError] = React.useState('')
       const [copiedUrl, setCopiedUrl] = React.useState('')
+      const [remotePendingAction, setRemotePendingAction] = React.useState('')
+      const [remoteError, setRemoteError] = React.useState('')
       const [now, setNow] = React.useState(() => Date.now())
       const copyTimerRef = React.useRef(null)
       const bodyRef = React.useRef(null)
+      const remotePendingRef = React.useRef('')
 
       const applySettings = React.useCallback((next) => {
         setSettings(next)
@@ -949,6 +1138,16 @@ window.__ModuleLoader__.load({
             return sameForm(current, target) ? current : target
           })
         }
+      }, [])
+
+      const applyRemote = React.useCallback((nextRemote) => {
+        setService((previous) => {
+          if (!previous) return previous
+          return Object.assign({}, previous, {
+            remote: normalizeRemote(nextRemote, previous.remote),
+            updatedAt: Date.now(),
+          })
+        })
       }, [])
 
       const refreshService = React.useCallback(async () => {
@@ -985,14 +1184,19 @@ window.__ModuleLoader__.load({
             setSettingsError('')
           }
         }
+        if (type === 'remote') {
+          const rawRemote = payload.remote && typeof payload.remote === 'object' && !Array.isArray(payload.remote) ? payload.remote : payload
+          applyRemote(rawRemote)
+        }
         const nextLog = pickLog(payload)
         if (nextLog) setService((previous) => appendLog(previous, nextLog))
         if (type === 'settings' && payload.settings && typeof payload.settings === 'object') {
           applySettings(normalizeSettings(payload.settings))
           setSettingsError('')
+          if (typeof payload.settings.remoteControl === 'boolean') applyRemote({ enabled: payload.settings.remoteControl })
         }
         if (type === 'error') setLoadError(String(payload.message || payload.error || tRef.current('requestFailed')))
-      }, [applySettings])
+      }, [applySettings, applyRemote])
 
       React.useEffect(() => {
         refreshService()
@@ -1088,6 +1292,22 @@ window.__ModuleLoader__.load({
       const chatUrl = primaryUrl || (service && service.port != null ? 'http://' + fallbackHost + ':' + service.port : '')
       const canOpenChat = !!(service && status === 'running' && chatUrl)
       const openChatHint = status === 'running' ? t('noAddresses') : t('openChatStopped')
+      const remote = service && service.remote && typeof service.remote === 'object'
+        ? service.remote
+        : {
+            enabled: !!(settings && settings.remoteControl === true),
+            supported: false,
+            platform: '',
+            active: false,
+            pending: [],
+            sessions: [],
+            permissions: { screen: null, accessibility: null },
+            error: '',
+          }
+      const remotePendingRequests = Array.isArray(remote.pending) ? remote.pending : []
+      const remoteSessionsList = Array.isArray(remote.sessions) ? remote.sessions : []
+      const remotePermissions = remote.permissions && typeof remote.permissions === 'object' ? remote.permissions : { screen: null, accessibility: null }
+      const remoteHasActiveSession = remote.active === true || remoteSessionsList.length > 0
       let uptimeText = ''
       if (service) {
         if (service.uptimeText) uptimeText = service.uptimeText
@@ -1150,6 +1370,85 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const remoteErrorMessage = (error) => {
+        const rawCode = error && error.payload && error.payload.error != null ? error.payload.error : error && error.message != null ? error.message : ''
+        const code = String(rawCode || '').trim()
+        if (code === 'service-stopped') return tRef.current('remoteErrServiceStopped')
+        if (code === 'not-found') return tRef.current('remoteErrNotFound')
+        if (code === 'remote-busy') return tRef.current('remoteErrBusy')
+        if (code === 'bad-action') return tRef.current('remoteErrBadAction')
+        return withDetail(tRef.current('remoteActionFailed'), error)
+      }
+
+      const runRemoteRequest = async (pendingKey, path, body) => {
+        if (remotePendingRef.current) return
+        remotePendingRef.current = pendingKey
+        setRemotePendingAction(pendingKey)
+        setRemoteError('')
+        try {
+          const payload = await requestJson(path, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+          const remoteControl = body && typeof body.remoteControl === 'boolean' ? body.remoteControl : null
+          let responseRemote = payload.remote && typeof payload.remote === 'object' && !Array.isArray(payload.remote) ? payload.remote : null
+          if (responseRemote && remoteControl != null && responseRemote.enabled === undefined) {
+            responseRemote = Object.assign({}, responseRemote, { enabled: remoteControl })
+          }
+          if (responseRemote) applyRemote(responseRemote)
+          const responseService = payload.service && typeof payload.service === 'object' && !Array.isArray(payload.service) ? payload.service : null
+          if (responseService) {
+            setService((previous) => {
+              const merged = mergeService(previous, responseService)
+              const serviceRemote = responseService.remote && typeof responseService.remote === 'object' ? responseService.remote : null
+              if (remoteControl != null && !(serviceRemote && serviceRemote.enabled !== undefined)) {
+                merged.remote = normalizeRemote({ enabled: remoteControl }, merged.remote)
+              }
+              return merged
+            })
+          } else if (remoteControl != null && !responseRemote) {
+            setService((previous) => {
+              if (!previous) return previous
+              return Object.assign({}, previous, {
+                remote: normalizeRemote({ enabled: remoteControl }, previous.remote),
+                updatedAt: Date.now(),
+              })
+            })
+          }
+          if (payload.settings && typeof payload.settings === 'object' && !Array.isArray(payload.settings)) {
+            const nextSettings = normalizeSettings(payload.settings)
+            if (remoteControl != null && payload.settings.remoteControl === undefined) nextSettings.remoteControl = remoteControl
+            applySettings(nextSettings)
+          }
+        } catch (error) {
+          const failedService = error && error.payload && error.payload.service
+          if (failedService && typeof failedService === 'object') setService((previous) => mergeService(previous, failedService))
+          const failedRemote = error && error.payload && error.payload.remote
+          if (failedRemote && typeof failedRemote === 'object') applyRemote(failedRemote)
+          setRemoteError(remoteErrorMessage(error))
+        } finally {
+          remotePendingRef.current = ''
+          setRemotePendingAction('')
+        }
+      }
+
+      const toggleRemote = () => {
+        runRemoteRequest('toggle', '/api/lan/settings', { remoteControl: remote.enabled !== true })
+      }
+
+      const respondRemoteRequest = (requestId, control) => {
+        runRemoteRequest('approve:' + requestId + ':' + (control ? 'control' : 'view'), '/api/lan/remote', { action: 'approve', requestId, control })
+      }
+
+      const denyRemoteRequest = (requestId) => {
+        runRemoteRequest('deny:' + requestId, '/api/lan/remote', { action: 'deny', requestId })
+      }
+
+      const stopRemote = () => {
+        runRemoteRequest('stop', '/api/lan/remote', { action: 'stop' })
+      }
+
       const copyAddress = async (url) => {
         const ok = await copyText(url)
         if (!ok) {
@@ -1193,7 +1492,7 @@ window.__ModuleLoader__.load({
             body: JSON.stringify(body),
           })
           const raw = payload.settings && typeof payload.settings === 'object' ? payload.settings : payload.config && typeof payload.config === 'object' ? payload.config : {}
-          const saved = normalizeSettings(Object.assign({}, body, raw))
+          const saved = normalizeSettings(Object.assign({}, settings || {}, body, raw))
           applySettings(saved)
           formDirtyRef.current = false
           setForm(formFromSettings(saved))
@@ -1236,6 +1535,191 @@ window.__ModuleLoader__.load({
         actionPending === action ? t(busyKey) : t(labelKey),
       )
 
+      const renderRemoteCard = () => {
+        const rawPlatform = typeof remote.platform === 'string' ? remote.platform.trim() : ''
+        const platformKey = rawPlatform.toLowerCase()
+        const isMac = !rawPlatform || platformKey === 'macos' || platformKey === 'darwin'
+        const platformLabel = isMac
+          ? 'macOS'
+          : platformKey === 'windows' || platformKey === 'win32'
+            ? 'Windows'
+            : platformKey === 'linux'
+              ? 'Linux'
+              : rawPlatform
+        const titleText = isMac ? t('remoteTitle') : interpolate(t('remoteTitlePlatform'), '{platform}', platformLabel)
+        const anyBusy = !!remotePendingAction
+        const remoteButton = (pendingKey, labelKey, busyKey, className, onClick) => h(
+          'button',
+          {
+            type: 'button',
+            className: 'dlan-btn ' + (className || ''),
+            disabled: anyBusy,
+            'aria-busy': remotePendingAction === pendingKey ? 'true' : 'false',
+            onClick,
+          },
+          remotePendingAction === pendingKey ? t(busyKey) : t(labelKey),
+        )
+        const permissionRow = (labelKey, value) => {
+          const state = value === true ? 'granted' : value === false ? 'denied' : 'unchecked'
+          return h(
+            'div',
+            { className: 'dlan-remote-perm', 'data-state': state },
+            h(
+              'div',
+              { className: 'dlan-remote-perm-main' },
+              h('span', { className: 'dlan-remote-perm-label' }, t(labelKey)),
+              value === false ? h('div', { className: 'dlan-note dlan-warn' }, t('remotePermGrantHint')) : null,
+            ),
+            h('span', { className: 'dlan-pill' }, value === true ? t('remotePermGranted') : value === false ? t('remotePermDenied') : t('remotePermUnchecked')),
+          )
+        }
+        const titleId = idBase + '-remote-title'
+        const switchLabelId = idBase + '-remote-switch-label'
+        const switchHintId = idBase + '-remote-switch-hint'
+        return h(
+          'section',
+          { className: 'dlan-card dlan-remote', 'aria-labelledby': titleId },
+          h(
+            'div',
+            { className: 'dlan-card-head' },
+            h('span', { id: titleId }, titleText),
+            h('span', { className: 'dlan-pill' }, remote.enabled ? t('remoteOn') : t('remoteOff')),
+          ),
+          remoteError ? h('div', { className: 'dlan-err', role: 'alert' }, remoteError) : null,
+          remote.error ? h('div', { className: 'dlan-err', role: 'status' }, t('remoteErrorLabel') + ': ' + remote.error) : null,
+          h(
+            'div',
+            { className: 'dlan-switch-row' },
+            h(
+              'div',
+              { className: 'dlan-switch-copy' },
+              h('strong', { id: switchLabelId }, t('remoteAllowSwitch')),
+              h('div', { id: switchHintId, className: 'dlan-hint' }, t('remoteIntro')),
+            ),
+            h(
+              'button',
+              {
+                id: idBase + '-remote-switch',
+                type: 'button',
+                className: 'dlan-switch',
+                role: 'switch',
+                'aria-checked': remote.enabled ? 'true' : 'false',
+                'aria-labelledby': switchLabelId,
+                'aria-describedby': switchHintId,
+                'aria-busy': remotePendingAction === 'toggle' ? 'true' : 'false',
+                disabled: anyBusy,
+                onClick: toggleRemote,
+              },
+              h('span', { className: 'dlan-switch-knob', 'aria-hidden': 'true' }),
+            ),
+          ),
+          remotePendingAction === 'toggle'
+            ? h('div', { className: 'dlan-note', role: 'status' }, t('remoteWorking'))
+            : null,
+          !remote.enabled
+            ? h('div', { className: 'dlan-note' }, t('remoteOffHint'))
+            : h(
+                React.Fragment,
+                null,
+                status !== 'running' && status !== 'starting'
+                  ? h('div', { className: 'dlan-note dlan-warn' }, t('remoteServiceStoppedHint'))
+                  : null,
+                remote.supported === false && status === 'running'
+                  ? h('div', { className: 'dlan-note dlan-warn' }, t('remoteUnsupported'))
+                  : null,
+                h(
+                  'div',
+                  { className: 'dlan-remote-group' },
+                  h('div', { className: 'dlan-card-head' }, h('span', null, t('remotePermissions'))),
+                  permissionRow('remotePermScreen', remotePermissions.screen),
+                  permissionRow('remotePermAccessibility', remotePermissions.accessibility),
+                ),
+                h(
+                  'div',
+                  { className: 'dlan-remote-group' },
+                  h(
+                    'div',
+                    { className: 'dlan-card-head' },
+                    h('span', null, t('remotePendingTitle')),
+                    remotePendingRequests.length > 0 ? h('span', { className: 'dlan-pill' }, String(remotePendingRequests.length)) : null,
+                  ),
+                  remotePendingRequests.length === 0
+                    ? h('div', { className: 'dlan-empty' }, t('remoteNoPending'))
+                    : h(
+                        'ul',
+                        { className: 'dlan-remote-list' },
+                        remotePendingRequests.map((request) => h(
+                          'li',
+                          { key: request.id, className: 'dlan-remote-request' },
+                          h(
+                            'div',
+                            { className: 'dlan-remote-request-text' },
+                            interpolate(t('remotePendingPrompt'), '{name}', request.clientName || t('unnamed')),
+                          ),
+                          request.at != null && formatTime(request.at, active)
+                            ? h('div', { className: 'dlan-note' }, interpolate(t('remoteRequestedAt'), '{time}', formatTime(request.at, active)))
+                            : null,
+                          h(
+                            'div',
+                            { className: 'dlan-actions' },
+                            remoteButton('approve:' + request.id + ':control', 'remoteApproveControl', 'remoteWorking', 'dlan-btn-small dlan-btn-primary', () => { respondRemoteRequest(request.id, true) }),
+                            remoteButton('approve:' + request.id + ':view', 'remoteApproveView', 'remoteWorking', 'dlan-btn-small', () => { respondRemoteRequest(request.id, false) }),
+                            remoteButton('deny:' + request.id, 'remoteDeny', 'remoteWorking', 'dlan-btn-small dlan-btn-danger', () => { denyRemoteRequest(request.id) }),
+                          ),
+                        )),
+                      ),
+                ),
+                h(
+                  'div',
+                  { className: 'dlan-remote-group' },
+                  h(
+                    'div',
+                    { className: 'dlan-card-head' },
+                    h('span', null, t('remoteSessions')),
+                    remoteSessionsList.length > 0 ? h('span', { className: 'dlan-pill' }, String(remoteSessionsList.length)) : null,
+                  ),
+                  remoteHasActiveSession
+                    ? h(
+                        React.Fragment,
+                        null,
+                        h(
+                          'div',
+                          { className: 'dlan-remote-alert', role: 'alert' },
+                          h('strong', null, t('remoteActiveTitle')),
+                          h('span', null, t('remoteActiveWarning')),
+                        ),
+                        remoteSessionsList.length > 0
+                          ? h(
+                              'ul',
+                              { className: 'dlan-remote-list' },
+                              remoteSessionsList.map((session, index) => {
+                                const startedText = session.startedAt != null ? formatTime(session.startedAt, active) : ''
+                                return h(
+                                  'li',
+                                  { key: session.id + '-' + index, className: 'dlan-remote-session' },
+                                  h(
+                                    'span',
+                                    { className: 'dlan-pill dlan-remote-mode', 'data-mode': session.control ? 'control' : 'view' },
+                                    session.control ? t('remoteControlling') : t('remoteViewing'),
+                                  ),
+                                  h('span', { className: 'dlan-remote-session-name' }, session.clientName || t('unnamed')),
+                                  h('span', { className: 'dlan-remote-session-time' }, interpolate(t('remoteStartedAt'), '{time}', startedText || '—')),
+                                )
+                              }),
+                            )
+                          : null,
+                        h(
+                          'div',
+                          { className: 'dlan-actions' },
+                          remoteButton('stop', 'remoteStop', 'remoteStopping', 'dlan-btn-danger', stopRemote),
+                        ),
+                      )
+                    : h('div', { className: 'dlan-empty' }, t('remoteNoSessions')),
+                ),
+              ),
+        )
+      }
+
       const renderServiceBody = () => {
         if (!service) {
           return h('div', { className: 'dlan-empty dlan-empty-center' }, loadError ? t('loadFailed') : t('loading'))
@@ -1275,6 +1759,7 @@ window.__ModuleLoader__.load({
             : sseState === 'connecting'
               ? h('div', { className: 'dlan-note', role: 'status' }, t('sseConnecting'))
               : null,
+          renderRemoteCard(),
           h(
             'section',
             { className: 'dlan-card' },

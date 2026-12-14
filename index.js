@@ -37,7 +37,7 @@ export function apply(ctx, config = {}) {
     info: (message) => ctx.logger?.info?.(message),
   }
 
-  const service = new HubService({ identity, settings, logger })
+  const service = new HubService({ identity, settings, logger, remoteProvider: config.remoteProvider })
 
   ctx.effect(() => {
     if (settings.enabled === false || settings.autoStart === false) return () => {}
@@ -186,6 +186,13 @@ async function handleAdmin({ service, dir, config, fence, req, res, getSettings,
       }
       patch.maxFileBytes = value
     }
+    if (body.remoteControl !== undefined) {
+      if (typeof body.remoteControl !== 'boolean') {
+        sendJson(res, 400, { ok: false, error: 'bad-remote-control' })
+        return
+      }
+      patch.remoteControl = body.remoteControl
+    }
     saveSettings(patch, dir)
     const next = loadSettings(config, dir)
     setSettings(next)
@@ -212,6 +219,30 @@ async function handleAdmin({ service, dir, config, fence, req, res, getSettings,
     return
   }
 
+  if (route === '/remote' && req.method === 'GET') {
+    sendJson(res, 200, { ok: true, remote: service.remoteState() })
+    return
+  }
+
+  if (route === '/remote' && req.method === 'POST') {
+    let body
+    try {
+      body = await readJson(req, 8 * 1024)
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'bad-json' })
+      return
+    }
+    try {
+      const remote = service.remoteAction(body)
+      sendJson(res, 200, { ok: true, remote })
+    } catch (error) {
+      const code = error?.code || 'remote-failed'
+      const status = code === 'service-stopped' ? 503 : code === 'not-found' ? 404 : code === 'remote-busy' ? 409 : 400
+      sendJson(res, status, { ok: false, error: code })
+    }
+    return
+  }
+
   sendJson(res, 404, { ok: false, error: 'not-found' })
 }
 
@@ -223,5 +254,6 @@ export function describeSettings(settings) {
     roomName: settings.roomName,
     maxClients: settings.maxClients,
     maxFileBytes: settings.maxFileBytes,
+    remoteControl: settings.remoteControl === true,
   }
 }

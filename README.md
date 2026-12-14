@@ -1,11 +1,14 @@
 # 局域网聊天（dsh-lan-chat）
 
-一台电脑装一次，全组用浏览器聊天、传文件。
+一台电脑装一次，全组用浏览器聊天、传文件；在明确授权下，还能远程控制这台电脑（macOS 主显示器 MVP）。
 
-- 服务器：一台常开的电脑装 DeepSeek Harness + 本插件，插件在 `0.0.0.0:47110` 起一个 Hub。
+- 服务器：一台常开的电脑装 DeepSeek Harness + 本插件，插件在 `0.0.0.0:47110` 起一个 Hub；
+  同时用 `端口+1` 的 UDP 起一个极简 STUN，帮手机/电脑绕开被路由器拦掉的 mDNS 候选。
 - 同事：浏览器打开 `http://服务器IP:47110`，首次填个昵称即可，不用装 DSH、不用登录。
 - 聊天记录：只在各自浏览器 IndexedDB 里；服务器只保留内存里的最近消息，重启即清空。
-- 文件：优先 WebRTC DataChannel 直传；直连被网络挡住时自动改用 Hub 内存中转，**不写磁盘**。
+- 文件：优先 WebRTC DataChannel 直传（Hub 的 STUN 提供真实 IP 候选）；直连失败会自动换一条新连接重试一次，
+  仍失败才改用 Hub 内存中转，**不写磁盘**。
+- 远程控制（可选）：受控端是 **Hub 所在 macOS 电脑的主显示器**，浏览器端零安装。默认关闭；每次会话都要在本机 DSH 面板里逐次批准（可选「允许控制」或「仅观看」），随时可停止；未批准拿不到画面，也发不了键鼠。
 
 设计与取舍见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)；功能/用法/限制见 [docs/DETAIL.md](docs/DETAIL.md)。
 
@@ -17,14 +20,19 @@
 4. 把面板里的 `http://192.168.x.x:47110` 发给同事，或直接打开同一地址。
    访问地址旁边有二维码，手机扫码即可打开。
 5. 同事首次进入填昵称；之后直接聊天。
+6. 远程控制：在 DSH「局域网聊天服务」→ **服务** →「远程控制 · 本机（macOS）」打开「允许远程控制请求」；聊天页顶部点「远程控制」申请，电脑上点「允许控制」或「仅观看」。首次使用要给 DeepSeek Harness 授予系统设置里的 **屏幕录制** 与 **辅助功能** 权限。
 
-面板里可以：启动/停止/重启服务、改端口、复制/打开访问地址、看在线设备、看最近日志。
+面板里可以：启动/停止/重启服务、改端口、复制/打开访问地址、看在线设备、看最近日志，以及批准/停止远程控制。
 
 ## 开发
 
 ```sh
-npm test                   # smoke + 管理面装配 + client 装配自测
+npm test                   # 远程控制 + STUN/RTC + Hub smoke + 管理面 + client 装配自测
 node scripts/smoke.mjs     # Hub：启动/停止/重启、加入、聊天、SSE、信令、围栏、不落盘
+node scripts/rtc-retry.test.mjs  # 直连失败自动重试（桩 PeerConnection，无需浏览器）
+node scripts/stun.test.mjs      # Hub 自带 STUN 的 Binding 响应
+node scripts/remote-control.test.mjs  # 远程控制会话状态机、授权、输入白名单（假 provider）
+node scripts/remote-http.test.mjs     # 远程控制 HTTP：申请/批准/拉帧/输入/断开/超时
 node scripts/admin-harness.mjs  # 桩 DSH ctx：/api/lan/service、settings、启停、围栏
 node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/样式/locale 装配
 ```
@@ -37,6 +45,8 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 | `src/host/hub-server.js` | 局域网 HTTP 服务：静态聊天页 + `/api/chat/*` + SSE + 信令 |
 | `src/host/chat-room.js` | 内存房间：客户端、在线状态、最近消息、信令路由 |
 | `src/host/service.js` | Hub 生命周期：启动/停止/重启、状态、日志 |
+| `src/host/remote-control.js` | 远程控制内存状态机：申请、批准、会话、拉帧长轮询、输入限速、超时撤销 |
+| `src/host/remote/` | 被控端 provider：macOS `screencapture` 采集 + Swift/CoreGraphics 键鼠注入；键码白名单 |
 | `src/host/store.js` | `$DSH_HOME/lan/` 下的身份与配置（不存聊天/文件内容） |
 | `client.js` | DSH 浏览器半边：服务管理面板 |
 | `web/` | 同事浏览器打开的聊天页（原生 JS/ES modules，无构建） |
@@ -59,4 +69,5 @@ plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan-chat
 
 - Hub + 浏览器文字聊天 + 本地历史 + WebRTC 文件直传 + DSH 服务管理面板，已跑通真实浏览器 E2E。
 - 服务器不落聊天/文件内容；文件要求收发双方同时在线。
-- 屏幕共享/远程控制不在本版本；浏览器采集屏幕需要 HTTPS。
+- 远程控制 MVP：Hub 所在 macOS 主显示器可看、可键鼠控制；默认关闭 + 开启开关 + 每次批准。画面/输入不落盘；不编码/不加密，仅限可信局域网。其他系统/其他电脑作为被控端、多显示器、剪贴板/文件互传不在本版。
+- 已用真实 macOS 屏幕/键鼠与真实 Chrome 跑通申请、批准、拉帧、控制、仅观看、刷新恢复、本机停止；真实 DSH 面板的开关/批准/停止也已验证。

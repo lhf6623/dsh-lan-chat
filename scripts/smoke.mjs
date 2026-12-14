@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import dgram from 'node:dgram'
 import { HubServer } from '../src/host/hub-server.js'
 import { HubService } from '../src/host/service.js'
 import { loadSettings, saveSettings } from '../src/host/store.js'
@@ -44,6 +45,31 @@ function waitFor(predicate, { timeoutMs = 4000, label = 'condition' } = {}) {
     }
     tick()
   })
+}
+
+async function stunBinding(port) {
+  const socket = dgram.createSocket('udp4')
+  await new Promise((resolve, reject) => {
+    socket.once('error', reject)
+    socket.bind(0, '127.0.0.1', resolve)
+  })
+  const clientPort = socket.address().port
+  const transactionId = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2]
+  const request = Buffer.alloc(20)
+  request.writeUInt16BE(0x0001, 0)
+  request.writeUInt16BE(0, 2)
+  request.writeUInt32BE(0x2112a442, 4)
+  Buffer.from(transactionId).copy(request, 8)
+  const response = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('STUN 响应超时')), 2000)
+    socket.once('message', (data) => {
+      clearTimeout(timer)
+      resolve(data)
+    })
+    socket.send(request, port, '127.0.0.1')
+  })
+  socket.close()
+  return { response, clientPort, transactionId }
 }
 
 async function startHub(settings = {}) {
@@ -162,6 +188,22 @@ async function main() {
     const ready = bobSse.events.find((event) => event.type === 'ready')
     if (ready.self.name !== 'Bob') throw new Error('self name wrong')
     if (!ready.clients.some((client) => client.name === 'Alice')) throw new Error('missing Alice in presence')
+  })
+
+  await check('Hub 自带 STUN：snapshot 带端口且能回 Binding 响应', async () => {
+    const stunPort = alice.body.ice && alice.body.ice.stunPort
+    if (!Number.isInteger(stunPort) || stunPort <= 0 || stunPort > 65535) throw new Error('join 里没有 ice.stunPort')
+    const ready = bobSse.events.find((event) => event.type === 'ready')
+    if (!ready.ice || ready.ice.stunPort !== stunPort) throw new Error('ready 里没有 ice.stunPort')
+    const { response, clientPort, transactionId } = await stunBinding(stunPort)
+    if (response.readUInt16BE(0) !== 0x0101) throw new Error('STUN 响应类型不对')
+    if (response.readUInt32BE(4) !== 0x2112a442) throw new Error('STUN magic cookie 不对')
+    if (response.subarray(8, 20).toString('hex') !== Buffer.from(transactionId).toString('hex')) {
+      throw new Error('STUN 事务 ID 不对')
+    }
+    if ((response.readUInt16BE(26) ^ 0x2112) !== clientPort) throw new Error('STUN 返回端口不对')
+    const ip = [0, 1, 2, 3].map((index) => response.readUInt8(28 + index) ^ [0x21, 0x12, 0xa4, 0x42][index]).join('.')
+    if (ip !== '127.0.0.1') throw new Error('STUN 返回地址不对：' + ip)
   })
 
   await check('群聊消息推送到对端且来源正确', async () => {

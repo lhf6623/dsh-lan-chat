@@ -96,6 +96,49 @@ if (localeRegistrations[0]?.namespace !== 'dsh-lan-chat') failures.push('locale 
 if (!localeRegistrations[0]?.dicts?.zh?.title) failures.push('缺少中文文案')
 if (!localeRegistrations[0]?.dicts?.en?.title) failures.push('缺少英文文案')
 
+const zhDict = localeRegistrations[0]?.dicts?.zh || {}
+const enDict = localeRegistrations[0]?.dicts?.en || {}
+for (const [lang, dict] of [['zh', zhDict], ['en', enDict]]) {
+  let jsonUi = null
+  try {
+    jsonUi = JSON.parse(fs.readFileSync(new URL(`../locale/${lang}.json`, import.meta.url), 'utf8')).ui
+  } catch (error) {
+    failures.push(`读取 locale/${lang}.json 失败: ${error.message}`)
+  }
+  if (jsonUi && typeof jsonUi === 'object') {
+    const inlineKeys = Object.keys(dict).sort()
+    const jsonKeys = Object.keys(jsonUi).sort()
+    if (JSON.stringify(inlineKeys) !== JSON.stringify(jsonKeys)) {
+      failures.push(`locale/${lang}.json 的 ui 键必须与内联 ${lang} 字典一致`)
+    } else {
+      for (const key of inlineKeys) {
+        if (dict[key] !== jsonUi[key]) {
+          failures.push(`locale/${lang}.json 的 ${key} 文案必须与内联 ${lang} 字典一致`)
+          break
+        }
+      }
+    }
+  }
+}
+
+const remoteKeys = [
+  'remoteTitle', 'remoteAllowSwitch', 'remoteIntro', 'remotePermScreen', 'remotePermAccessibility',
+  'remotePermGranted', 'remotePermDenied', 'remotePermUnchecked', 'remotePermGrantHint',
+  'remotePendingTitle', 'remotePendingPrompt', 'remoteApproveControl', 'remoteApproveView', 'remoteDeny',
+  'remoteSessions', 'remoteControlling', 'remoteViewing', 'remoteStartedAt', 'remoteActiveWarning',
+  'remoteStop', 'remoteErrorLabel', 'remoteActionFailed', 'remoteErrServiceStopped',
+  'remoteErrNotFound', 'remoteErrBusy', 'remoteErrBadAction', 'remoteWorking', 'remoteStopping',
+]
+for (const key of remoteKeys) {
+  if (typeof zhDict[key] !== 'string' || !zhDict[key]) failures.push(`缺少中文远程控制文案 ${key}`)
+  if (typeof enDict[key] !== 'string' || !enDict[key]) failures.push(`缺少英文远程控制文案 ${key}`)
+}
+if (zhDict.remoteTitle !== '远程控制 · 本机（macOS）') failures.push(`远程控制标题不对：${zhDict.remoteTitle}`)
+if (zhDict.remoteAllowSwitch !== '允许远程控制请求') failures.push(`远程控制开关文案不对：${zhDict.remoteAllowSwitch}`)
+if (source.includes('dangerouslySetInnerHTML')) failures.push('client.js 不应使用 dangerouslySetInnerHTML')
+if (!source.includes('/api/lan/remote')) failures.push('client.js 缺少远程控制操作接口 /api/lan/remote')
+if (!styleTags[0]?.textContent?.includes('.dlan-remote-alert')) failures.push('样式里缺少 .dlan-remote-alert')
+
 if (failures.length > 0) {
   console.error('client harness FAILED:')
   for (const failure of failures) console.error(`  ✗ ${failure}`)

@@ -208,7 +208,7 @@
 }
 
 .dialog::backdrop {
-  background: rgba(4, 14, 11, 0.54);
+  background: rgba(5, 13, 22, 0.54);
   backdrop-filter: blur(3px);
 }
 

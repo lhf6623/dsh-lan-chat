@@ -1,9 +1,9 @@
-/* Radix Dialog portals + new shared overlay bits (warm-green paper theme preserved). */
+/* Radix Dialog portals + shared overlay bits (cool paper theme). */
 .dialog-overlay {
   position: fixed;
   inset: 0;
   z-index: 88;
-  background: rgba(4, 14, 11, 0.52);
+  background: rgba(5, 13, 22, 0.52);
   backdrop-filter: blur(3px);
 }
 
@@ -20,7 +20,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(4, 14, 11, 0.6);
+  background: rgba(5, 13, 22, 0.6);
   backdrop-filter: blur(4px);
 }
 

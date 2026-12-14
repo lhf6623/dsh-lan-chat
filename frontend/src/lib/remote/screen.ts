@@ -263,7 +263,7 @@ export class ScreenLoop {
     const r = Math.max(7, Math.min(26, Math.min(w, h) * 0.022));
     ctx.save();
     ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(3, r * 0.5); ctx.strokeStyle = 'rgba(4, 14, 11, 0.62)'; ctx.stroke();
+    ctx.lineWidth = Math.max(3, r * 0.5); ctx.strokeStyle = 'rgba(5, 13, 22, 0.62)'; ctx.stroke();
     ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.strokeStyle = '#f8fffc'; ctx.stroke();
     ctx.beginPath(); ctx.arc(px, py, Math.max(2, r * 0.28), 0, Math.PI * 2);

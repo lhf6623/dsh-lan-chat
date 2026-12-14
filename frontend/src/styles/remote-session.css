@@ -141,7 +141,7 @@
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 16px;
-  background: radial-gradient(circle at 28% 16%, #12251d, #07110e 70%);
+  background: radial-gradient(circle at 28% 16%, #132334, #070c12 70%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #e3ebe3;
+  color: #e1e9f0;
   font-size: 12px;
   pointer-events: none;
 }

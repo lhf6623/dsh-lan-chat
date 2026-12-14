@@ -3,8 +3,17 @@ import { useEffect, useRef } from 'react';
 import type { ChatStore } from '../lib/chat-store';
 import type { ChatSnapshot } from '../lib/chat-types';
 import { BrandMark } from './BrandMark';
+import { ThemePicker } from './ThemePicker';
+import type { ThemePreference } from '../lib/theme';
 
-export function Gate({ store, snap }: { store: ChatStore; snap: ChatSnapshot }) {
+interface Props {
+  store: ChatStore;
+  snap: ChatSnapshot;
+  theme: ThemePreference;
+  onThemeChange: (next: ThemePreference) => void;
+}
+
+export function Gate({ store, snap, theme, onThemeChange }: Props) {
   const nameRef = useRef<HTMLInputElement>(null);
   const busy = snap.gateBusy;
 
@@ -55,6 +64,9 @@ export function Gate({ store, snap }: { store: ChatStore; snap: ChatSnapshot }) 
           {busy ? (snap.gateLabel || '请稍候…') : '进入聊天'}
         </button>
         <p className="gate-note">同网段直连，不经过外网，也不需要账号。</p>
+        <div className="gate-theme">
+          <ThemePicker value={theme} onChange={onThemeChange} />
+        </div>
       </form>
     </section>
   );

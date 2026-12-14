@@ -271,12 +271,10 @@
   font-size: 11.5px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .avatar {
-    color: hsl(var(--avatar-hue) 55% 82%);
-    background: hsl(var(--avatar-hue) 30% 23%);
-    border-color: hsl(var(--avatar-hue) 28% 36% / 0.65);
-  }
+:root[data-theme="dark"] .avatar {
+  color: hsl(var(--avatar-hue) 55% 82%);
+  background: hsl(var(--avatar-hue) 30% 23%);
+  border-color: hsl(var(--avatar-hue) 28% 36% / 0.65);
 }
 
 /* ---------- chat canvas ---------- */
@@ -482,6 +480,6 @@
   position: fixed;
   inset: 0;
   z-index: 35;
-  background: rgba(4, 12, 9, 0.52);
+  background: rgba(5, 13, 22, 0.52);
   backdrop-filter: blur(2px);
 }

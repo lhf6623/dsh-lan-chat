@@ -9,6 +9,7 @@ import { PeoplePanel } from './components/PeoplePanel';
 import { RenameDialog } from './components/RenameDialog';
 import { RemoteDialog } from './components/RemoteDialog';
 import { Toasts } from './components/Toasts';
+import { useThemePreference } from './hooks/useThemePreference';
 
 function hasFileDrag(event: DragEvent): boolean {
   const data = event.dataTransfer;
@@ -20,6 +21,7 @@ export function App() {
   const [store] = useState(() => new ChatStore());
   const [controller] = useState(() => new RemoteController({ notify: (message, kind) => store.notify(message, kind) }));
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [theme, changeTheme] = useThemePreference();
   const appRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -86,12 +88,12 @@ export function App() {
 
   return (
     <>
-      <Gate store={store} snap={snap} />
+      <Gate store={store} snap={snap} theme={theme} onThemeChange={changeTheme} />
       <div id="app" className="app" hidden={!snap.appVisible} ref={appRef}>
         <a className="skip-link" href="#text-input">跳到消息输入框</a>
         <div className="room-rail">
           <TopBar store={store} controller={controller} snap={snap} />
-          <PeoplePanel store={store} snap={snap} />
+          <PeoplePanel store={store} snap={snap} theme={theme} onThemeChange={changeTheme} />
         </div>
         <ChatPanel store={store} snap={snap} />
         <div id="people-backdrop" className="people-backdrop" hidden={!snap.peopleOpen}

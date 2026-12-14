@@ -1,15 +1,16 @@
-/* DSH panel · Direct Line. All colors fall back to DSH host tokens so light/dark themes keep working. */
+/* DSH panel · Direct Line. Host colours come from --dsw-alias-*; the brand rail/accent is ink navy + signal blue. */
 .dlan-view, .dlan-panel, .dlan-launcher {
-  --dlan-rail: #173c31;
-  --dlan-rail-2: #214b3d;
-  --dlan-rail-line: rgba(233, 245, 235, 0.16);
-  --dlan-rail-text: #f4f7f1;
-  --dlan-rail-muted: #a8bbb2;
-  --dlan-accent: #c2451c;
-  --dlan-accent-strong: #a63711;
-  --dlan-accent-bright: #ff8a65;
-  --dlan-accent-ink: #231109;
-  --dlan-accent-soft: rgba(194, 69, 28, 0.11);
+  --dlan-rail: #102433;
+  --dlan-rail-2: #193448;
+  --dlan-rail-line: rgba(228, 242, 250, 0.16);
+  --dlan-rail-text: #f2f7fb;
+  --dlan-rail-muted: #a9bdcc;
+  --dlan-accent: #235bd3;
+  --dlan-accent-strong: #1746a8;
+  --dlan-accent-bright: #75aefb;
+  --dlan-accent-bright-hover: #9dc4ff;
+  --dlan-accent-ink: #061b33;
+  --dlan-accent-soft: rgba(35, 91, 211, 0.12);
   --dlan-text: var(--dsw-alias-label-primary);
   --dlan-text-2: var(--dsw-alias-label-secondary);
   --dlan-text-3: var(--dsw-alias-label-caption);
@@ -40,7 +41,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 12px 30px rgba(11, 28, 21, 0.22);
+  box-shadow: 0 12px 30px rgba(6, 20, 34, 0.22);
 }
 .dlan-launcher:hover { background: var(--dlan-rail-2); }
 .dlan-launcher-label { white-space: nowrap; }
@@ -88,7 +89,7 @@
   border-radius: 18px;
   background: var(--dlan-surface);
   color: var(--dlan-text);
-  box-shadow: 0 24px 64px rgba(11, 28, 21, 0.25);
+  box-shadow: 0 24px 64px rgba(6, 20, 34, 0.25);
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
@@ -122,7 +123,7 @@
   min-height: 0;
   border-radius: 20px;
   border-color: var(--dlan-border);
-  box-shadow: 0 1px 2px rgba(16, 37, 28, 0.04);
+  box-shadow: 0 1px 2px rgba(8, 22, 36, 0.04);
 }
 
 .dlan-head {
@@ -344,7 +345,7 @@
 .dlan-card-status .dlan-actions .dlan-btn { border-color: var(--dlan-rail-line); background: rgba(255, 255, 255, 0.07); color: var(--dlan-rail-text); }
 .dlan-card-status .dlan-actions .dlan-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .dlan-card-status .dlan-actions .dlan-btn-primary { border-color: transparent; background: var(--dlan-accent-bright); color: var(--dlan-accent-ink); }
-.dlan-card-status .dlan-actions .dlan-btn-primary:hover { background: #ffa083; }
+.dlan-card-status .dlan-actions .dlan-btn-primary:hover { background: var(--dlan-accent-bright-hover); }
 .dlan-card-status .dlan-actions .dlan-btn-primary[disabled] { background: rgba(255, 255, 255, 0.06); color: var(--dlan-rail-muted); }
 .dlan-card-status .dlan-actions .dlan-btn-danger { color: #ffb3a6; border-color: rgba(255, 179, 166, 0.4); }
 .dlan-card-status .dlan-actions .dlan-btn-danger:hover { background: rgba(255, 120, 110, 0.16); }

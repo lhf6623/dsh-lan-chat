@@ -1,4 +1,4 @@
-/* Theme tokens and base elements. Palette: deep pine rail, warm paper canvas, persimmon signal. */
+/* Theme tokens and base elements. Palette: ink-navy rail, cool paper canvas, signal blue. */
 @font-face {
   font-family: "Instrument Sans";
   src: url("../assets/fonts/InstrumentSans-Regular.ttf") format("truetype");
@@ -17,41 +17,41 @@
 :root {
   color-scheme: light;
   --font-sans: "Instrument Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --bg: #f2f2ea;
-  --surface: #fbfcf8;
-  --surface-2: #eceee5;
-  --surface-3: #dee4d8;
-  --text: #16271f;
-  --text-soft: #3c5147;
-  --muted: #54665c;
-  --border: rgba(22, 39, 31, 0.13);
-  --border-strong: rgba(22, 39, 31, 0.24);
-  --rail: #173c31;
-  --rail-2: #214b3d;
-  --rail-3: #2b5949;
-  --rail-line: rgba(233, 245, 235, 0.16);
-  --rail-text: #f4f7f1;
-  --rail-muted: #a8bbb2;
+  --bg: #edf0f3;
+  --surface: #fbfcfe;
+  --surface-2: #e4e9ee;
+  --surface-3: #d8e0e7;
+  --text: #10202c;
+  --text-soft: #32495a;
+  --muted: #536878;
+  --border: rgba(16, 32, 44, 0.13);
+  --border-strong: rgba(16, 32, 44, 0.25);
+  --rail: #102433;
+  --rail-2: #193448;
+  --rail-3: #264b62;
+  --rail-line: rgba(228, 242, 250, 0.16);
+  --rail-text: #f2f7fb;
+  --rail-muted: #a9bdcc;
   --rail-danger: #ffb3a6;
-  --accent: #c2451c;
-  --accent-strong: #a63711;
-  --accent-bright: #f06b3d;
-  --accent-soft: #f5e1d7;
+  --accent: #235bd3;
+  --accent-strong: #1746a8;
+  --accent-bright: #4f86ee;
+  --accent-soft: #dbe6fb;
   --accent-contrast: #ffffff;
-  --bubble-other: #fbfcf8;
-  --bubble-self: #1d4b3c;
-  --bubble-self-text: #f4f7f1;
+  --bubble-other: #fbfcfe;
+  --bubble-self: #1d4b80;
+  --bubble-self-text: #f4f8fe;
   --danger: #a92c1f;
   --danger-soft: #f7e4de;
   --warning: #85550c;
   --warning-soft: #f6ebd1;
   --success: #1b7241;
   --success-soft: #e1f0e5;
-  --focus: #c2451c;
-  --shadow-xs: 0 1px 2px rgba(16, 37, 28, 0.05);
-  --shadow-sm: 0 2px 6px rgba(16, 37, 28, 0.07);
-  --shadow-float: 0 16px 40px rgba(23, 48, 39, 0.10), 0 2px 5px rgba(23, 48, 39, 0.05);
-  --shadow-lg: 0 30px 80px rgba(11, 28, 21, 0.24);
+  --focus: #235bd3;
+  --shadow-xs: 0 1px 2px rgba(8, 22, 36, 0.05);
+  --shadow-sm: 0 2px 6px rgba(8, 22, 36, 0.07);
+  --shadow-float: 0 16px 40px rgba(8, 22, 36, 0.10), 0 2px 5px rgba(8, 22, 36, 0.05);
+  --shadow-lg: 0 30px 80px rgba(6, 20, 34, 0.24);
   --radius-sm: 9px;
   --radius-md: 13px;
   --radius-lg: 19px;
@@ -59,45 +59,44 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #0d1512;
-    --surface: #15211d;
-    --surface-2: #1b2923;
-    --surface-3: #24362e;
-    --text: #f2f0e6;
-    --text-soft: #c8d3cb;
-    --muted: #a7b8ae;
-    --border: rgba(231, 240, 226, 0.12);
-    --border-strong: rgba(231, 240, 226, 0.24);
-    --rail: #0a1b15;
-    --rail-2: #122b22;
-    --rail-3: #1d3d31;
-    --rail-line: rgba(226, 242, 230, 0.15);
-    --rail-text: #f4f7f1;
-    --rail-muted: #9db3a9;
-    --rail-danger: #ffb3a6;
-    --accent: #ff7b52;
-    --accent-strong: #ff9b78;
-    --accent-bright: #ff7b52;
-    --accent-soft: rgba(255, 123, 82, 0.15);
-    --accent-contrast: #231109;
-    --bubble-other: #18251f;
-    --bubble-self: #ff7b52;
-    --bubble-self-text: #231109;
-    --danger: #ff9a8f;
-    --danger-soft: rgba(255, 115, 102, 0.14);
-    --warning: #f4be6d;
-    --warning-soft: rgba(244, 190, 109, 0.15);
-    --success: #87d8a1;
-    --success-soft: rgba(101, 207, 143, 0.15);
-    --focus: #ff7b52;
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.56);
-  }
+/* The preference is applied to <html data-theme>. "system" resolves to this attribute in theme.ts. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1218;
+  --surface: #121d26;
+  --surface-2: #1a2834;
+  --surface-3: #253848;
+  --text: #eef4f9;
+  --text-soft: #c6d5e1;
+  --muted: #99adbe;
+  --border: rgba(218, 235, 250, 0.12);
+  --border-strong: rgba(218, 235, 250, 0.24);
+  --rail: #081723;
+  --rail-2: #102739;
+  --rail-3: #1c3a52;
+  --rail-line: rgba(219, 239, 252, 0.15);
+  --rail-text: #f2f7fb;
+  --rail-muted: #9bb2c3;
+  --rail-danger: #ffb3a6;
+  --accent: #75aefb;
+  --accent-strong: #9dc4ff;
+  --accent-bright: #75aefb;
+  --accent-soft: rgba(117, 174, 251, 0.15);
+  --accent-contrast: #061b33;
+  --bubble-other: #14212b;
+  --bubble-self: #75aefb;
+  --bubble-self-text: #061b33;
+  --danger: #ff9a8f;
+  --danger-soft: rgba(255, 115, 102, 0.14);
+  --warning: #f4be6d;
+  --warning-soft: rgba(244, 190, 109, 0.15);
+  --success: #82d8ae;
+  --success-soft: rgba(101, 207, 143, 0.15);
+  --focus: #75aefb;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.56);
 }
 
 * {
@@ -141,7 +140,7 @@ button,
 a,
 select {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: rgba(194, 69, 28, 0.16);
+  -webkit-tap-highlight-color: var(--accent-soft);
 }
 
 .skip-link {

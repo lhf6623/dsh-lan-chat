@@ -5,8 +5,17 @@ import { hueFromString, initialOf } from '../lib/util.js';
 import type { ChatStore } from '../lib/chat-store';
 import type { ChatSnapshot } from '../lib/chat-types';
 import { peopleWithSelf } from '../lib/people';
+import type { ThemePreference } from '../lib/theme';
+import { ThemePicker } from './ThemePicker';
 
-export function PeoplePanel({ store, snap }: { store: ChatStore; snap: ChatSnapshot }) {
+interface Props {
+  store: ChatStore;
+  snap: ChatSnapshot;
+  theme: ThemePreference;
+  onThemeChange: (next: ThemePreference) => void;
+}
+
+export function PeoplePanel({ store, snap, theme, onThemeChange }: Props) {
   const self = snap.self;
   const people = peopleWithSelf(self, snap.clients);
   const count = people.length;
@@ -39,6 +48,7 @@ export function PeoplePanel({ store, snap }: { store: ChatStore; snap: ChatSnaps
       </p>
       <div className="people-foot">
         <p>同网段的同事打开这个页面地址即可加入，不需要安装任何东西。</p>
+        <ThemePicker value={theme} onChange={onThemeChange} tone="rail" />
       </div>
     </aside>
   );

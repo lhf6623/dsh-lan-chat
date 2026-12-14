@@ -1,0 +1,81 @@
+/* Appearance picker: used in the room rail (dark surface) and on the gate card (paper surface). */
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.theme-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.theme-picker-options {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.theme-picker-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.theme-picker-option:hover { background: var(--surface-3); color: var(--text); }
+
+.theme-picker-option[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: var(--shadow-xs);
+}
+
+.theme-picker-rail .theme-picker-label { color: var(--rail-muted); }
+.theme-picker-rail .theme-picker-options { border-color: var(--rail-line); background: rgba(0, 0, 0, 0.16); }
+.theme-picker-rail .theme-picker-option { color: var(--rail-muted); }
+.theme-picker-rail .theme-picker-option:hover { background: rgba(255, 255, 255, 0.08); color: var(--rail-text); }
+.theme-picker-rail .theme-picker-option[aria-pressed="true"] {
+  background: var(--rail-text);
+  color: var(--rail);
+  box-shadow: none;
+}
+
+.gate-theme {
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.gate-theme .theme-picker { justify-content: space-between; }
+.people-foot .theme-picker { margin-top: 11px; }
+
+@media (max-width: 860px) {
+  .theme-picker-option { min-height: 44px; }
+}

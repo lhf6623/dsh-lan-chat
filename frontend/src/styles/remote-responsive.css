@@ -1,0 +1,167 @@
+/* ---------- 响应式 ---------- */
+@media (max-width: 720px) {
+  .remote-dialog {
+    width: calc(100vw - 12px);
+    height: calc(100vh - 12px);
+    height: calc(100dvh - 12px);
+    max-width: calc(100vw - 12px);
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    border-radius: 20px;
+  }
+
+  .remote-head {
+    padding: 14px 16px 11px;
+  }
+
+  .remote-head h2 {
+    font-size: 17px;
+  }
+
+  .remote-lede {
+    font-size: 11.5px;
+  }
+
+  .remote-body {
+    padding: 12px 14px 12px;
+  }
+
+  .remote-error {
+    margin: 0 14px 12px;
+  }
+
+  .remote-stage {
+    min-height: 130px;
+    border-radius: 13px;
+  }
+
+  .remote-panel h3 {
+    font-size: 18px;
+  }
+
+  .remote-orbit {
+    width: 100px;
+    height: 100px;
+    border-radius: 30px;
+  }
+
+  .remote-orbit::before { width: 64px; height: 64px; }
+  .remote-orbit::after { width: 108px; height: 108px; }
+  .remote-orbit svg { width: 40px; height: 40px; }
+
+  .remote-key {
+    height: 42px;
+  }
+}
+
+@media (max-width: 640px) {
+  #btn-remote {
+    padding: 0 9px;
+  }
+
+  #btn-remote .remote-btn-label {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .remote-lede {
+    display: none;
+  }
+
+  .remote-text {
+    /* 避免 iOS 聚焦输入框时自动放大页面 */
+    font-size: 16px;
+  }
+
+  .remote-panel {
+    gap: 10px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .remote-intro-text,
+  .remote-waiting-text {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .remote-head {
+    padding: 12px 12px 9px;
+  }
+
+  .remote-body {
+    padding: 10px 10px 10px;
+  }
+
+  .remote-error {
+    margin: 0 10px 10px;
+  }
+
+  .remote-send {
+    padding: 0 14px;
+  }
+
+  .remote-close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .remote-watch-note {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+@media (max-height: 560px) {
+  .remote-lede {
+    display: none;
+  }
+
+  .remote-head {
+    padding-top: 9px;
+    padding-bottom: 8px;
+  }
+
+  .remote-body {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .remote-panel {
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .remote-orbit {
+    display: none;
+  }
+
+  .remote-stage {
+    min-height: 110px;
+  }
+
+  .remote-hint {
+    display: none;
+  }
+
+  .remote-beacon {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remote-beacon span,
+  .remote-spinner,
+  .remote-mode[data-mode="control"]::before,
+  .remote-connection-dot {
+    animation: none;
+  }
+
+  .remote-beacon span {
+    display: none;
+  }
+}

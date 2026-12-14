@@ -1,0 +1,25 @@
+.dlan-remote .dlan-card-head{margin-bottom:10px}
+.dlan-remote-group{margin-top:12px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-perm{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 0}
+.dlan-remote-perm + .dlan-remote-perm{border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-perm-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dlan-remote-perm-label{font-size:12px;font-weight:500}
+.dlan-remote-perm[data-state="granted"] .dlan-pill{color:var(--dsw-alias-state-success-primary)}
+.dlan-remote-perm[data-state="denied"] .dlan-pill{color:var(--dsw-alias-state-error-primary)}
+.dlan-remote-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dlan-remote-request{padding:8px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
+.dlan-remote-request-text{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.dlan-remote-request .dlan-actions{margin-top:8px}
+.dlan-remote-request .dlan-note{margin-top:4px}
+.dlan-remote-alert{padding:8px 10px;border-radius:8px;
+  border:1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent);
+  background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);
+  font-size:12px;line-height:1.5;margin-bottom:8px}
+.dlan-remote-alert strong{display:block;font-weight:600;margin-bottom:2px}
+.dlan-remote-session{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 0;
+  border-top:1px solid var(--dsw-alias-border-l1)}
+.dlan-remote-session:first-child{border-top:0;padding-top:0}
+.dlan-remote-session-name{font-weight:500;min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+.dlan-remote-session-time{flex:1 1 100%;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dlan-remote-mode[data-mode="control"]{color:var(--dsw-alias-state-error-primary);
+  background:var(--dsw-alias-interactive-bg-hover-danger)}

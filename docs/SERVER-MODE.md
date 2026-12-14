@@ -9,7 +9,7 @@
   │  HTTP + SSE（同源 /api/chat/*）
   ▼
 HubServer（插件 Host 半边，0.0.0.0:<port>）
-  ├─ /                 静态聊天页（web/，无构建）
+  ├─ /                 静态聊天页（frontend/ 的 React/TS 源码经 Vite 构建到 web/）
   ├─ /api/chat/*       加入、状态、发消息、SSE、WebRTC 信令
   ├─ /api/chat/remote/* 远程控制：申请/状态/多屏切换/画面拉帧/键鼠输入/断开
   ├─ UDP <port+1>      极简 STUN（仅 Binding 响应，帮两端拿真实 IP 候选）

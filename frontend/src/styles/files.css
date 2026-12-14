@@ -1,0 +1,146 @@
+/* ---------- 文件卡片 ---------- */
+.file-row {
+  display: flex;
+  width: 100%;
+  max-width: 880px;
+  margin: 2px auto 12px;
+}
+
+.file-row.out {
+  justify-content: flex-end;
+}
+
+.file-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(540px, 100%);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.file-row.out .file-card {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.file-card[data-status="offered"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm);
+}
+
+.file-glyph {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.file-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.file-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.file-meta {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.file-status {
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.file-card[data-status="failed"] .file-status {
+  color: var(--danger);
+}
+
+.file-card[data-status="completed"] .file-status {
+  color: var(--success);
+}
+
+.file-progress {
+  height: 4px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.file-bar {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.18s linear;
+}
+
+.file-progress.waiting .file-bar {
+  animation: bar-breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes bar-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.file-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 1px;
+}
+
+.file-actions:empty {
+  display: none;
+}
+
+.mini-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.mini-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.mini-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.mini-btn.primary:hover {
+  filter: brightness(1.05);
+}

@@ -1,7 +1,8 @@
 // Client 半边的装配自测：用桩 React / 桩 document 跑一遍 client.js 的 load + apply，
 // 确认模块 id、槽位注册、样式注入、locale 注册都发生在正确的位置。
 //
-// 它不验证渲染出来的界面长什么样（那要在真页面里看），但能挡住"装上后整块白掉"这类错误。
+// 除了装配检查，还会用桩 React 对中英文槽位组件做一次浅层虚拟渲染，确认关键文案和结构不会被构建打包弄坏。
+// 真实页面外观仍需在 DSH 里点开确认。
 //
 //   node scripts/client-harness.mjs
 import fs from 'node:fs'
@@ -51,6 +52,8 @@ const module = captured.factory((specifier) => {
 })
 if (typeof module.apply !== 'function') throw new Error('client 模块缺少 apply')
 
+let activeLocale = 'zh'
+
 const ctx = {
   effect: (callback) => {
     const dispose = callback()
@@ -65,7 +68,7 @@ const ctx = {
       const dict = (localeRegistrations.find((entry) => entry.namespace === namespace) || {}).dicts || {}
       return (dict.zh && dict.zh[key]) || (dict.en && dict.en[key]) || key
     },
-    getSnapshot: () => ({ active: 'zh' }),
+    getSnapshot: () => ({ active: activeLocale }),
     subscribe: () => () => {},
   },
   slots: {
@@ -73,8 +76,8 @@ const ctx = {
       callback()
       return () => {}
     },
-    register: (options) => {
-      registered.push(options)
+    register: (options, component) => {
+      registered.push({ ...options, component })
       return () => {}
     },
   },
@@ -128,6 +131,7 @@ const remoteKeys = [
   'remoteSessions', 'remoteControlling', 'remoteViewing', 'remoteStartedAt', 'remoteActiveWarning',
   'remoteStop', 'remoteErrorLabel', 'remoteActionFailed', 'remoteErrServiceStopped',
   'remoteErrNotFound', 'remoteErrBusy', 'remoteErrBadAction', 'remoteWorking', 'remoteStopping',
+  'remoteScreen',
 ]
 for (const key of remoteKeys) {
   if (typeof zhDict[key] !== 'string' || !zhDict[key]) failures.push(`缺少中文远程控制文案 ${key}`)
@@ -138,6 +142,46 @@ if (zhDict.remoteAllowSwitch !== '允许远程控制请求') failures.push(`远�
 if (source.includes('dangerouslySetInnerHTML')) failures.push('client.js 不应使用 dangerouslySetInnerHTML')
 if (!source.includes('/api/lan/remote')) failures.push('client.js 缺少远程控制操作接口 /api/lan/remote')
 if (!styleTags[0]?.textContent?.includes('.dlan-remote-alert')) failures.push('样式里缺少 .dlan-remote-alert')
+
+// 浅层虚拟渲染：桩 React 的 createElement 返回 { args }，这里展开函数组件并取文本。
+// 没有 effect / 真实 DOM，只够覆盖初始加载态，但能确认打包后的 JSX、文案与组件链可执行。
+function nodeText(node) {
+  if (node == null || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(nodeText).join(' ')
+  if (node && node.args) {
+    const args = node.args
+    const type = args[0]
+    const props = args[1] || {}
+    if (type === React.Fragment) return args.slice(2).map(nodeText).join(' ')
+    if (typeof type === 'function') return nodeText(type(props))
+    if (args.length > 2) return args.slice(2).map(nodeText).join(' ')
+    return nodeText(props.children)
+  }
+  return ''
+}
+
+try {
+  if (typeof view?.component !== 'function') {
+    failures.push('view 槽位缺少可渲染组件')
+  } else {
+    activeLocale = 'zh'
+    const zhText = nodeText(view.component())
+    if (!zhText.includes('局域网服务')) failures.push('中文虚拟渲染缺少面板标题')
+    if (!zhText.includes('服务')) failures.push('中文虚拟渲染缺少服务 tab')
+    if (!zhText.includes('设置')) failures.push('中文虚拟渲染缺少设置 tab')
+    if (!zhText.includes('正在读取服务状态…')) failures.push('中文虚拟渲染缺少初始加载文案')
+    activeLocale = 'en'
+    const enText = nodeText(view.component())
+    if (!enText.includes('LAN service')) failures.push('英文虚拟渲染缺少面板标题')
+    if (!enText.includes('Settings')) failures.push('英文虚拟渲染缺少设置 tab')
+    if (!enText.includes('Loading service status…')) failures.push('英文虚拟渲染缺少初始加载文案')
+  }
+} catch (error) {
+  failures.push('虚拟渲染抛出错误: ' + (error && error.message ? error.message : String(error)))
+} finally {
+  activeLocale = 'zh'
+}
 
 if (failures.length > 0) {
   console.error('client harness FAILED:')

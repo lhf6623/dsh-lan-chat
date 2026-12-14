@@ -1,0 +1,120 @@
+/* Radix Dialog portals + new shared overlay bits (warm-green paper theme preserved). */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  background: rgba(4, 14, 11, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.dialog.dialog-card {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  margin: auto;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.remote-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(4, 14, 11, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.remote-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+/* Small legibility helpers used by the compact toolbar. */
+.remote-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.remote-toolbar-actions .ghost-btn {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.remote-tools-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.remote-zoom-scroll {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.remote-zoom-inner {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+}
+
+.remote-zoom-inner > .remote-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.remote-stage.zoomed .remote-zoom-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.remote-pan-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: grab;
+  touch-action: none;
+  background: transparent;
+}
+
+.remote-pan-layer:active { cursor: grabbing; }
+
+.remote-orient-hint {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 11px;
+  border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning) 20%, var(--surface));
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+
+.remote-immersive-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.remote-immersive-actions .ghost-btn {
+  height: 36px;
+  font-size: 12px;
+}
+/* The legacy <=400px rule hides ghost-button labels; the remote toolbar needs its labels visible. */
+.remote-dialog .remote-toolbar .ghost-btn span { display: inline; }

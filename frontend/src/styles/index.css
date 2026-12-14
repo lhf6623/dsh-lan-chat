@@ -1,0 +1,17 @@
+/* Tailwind (no preflight: legacy theme CSS below already resets what it needs). */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@import "./base.css";
+@import "./layout.css";
+@import "./composer.css";
+@import "./files.css";
+@import "./gate.css";
+@import "./responsive.css";
+@import "./remote-dialog.css";
+@import "./remote-session.css";
+@import "./remote-display.css";
+@import "./remote-responsive.css";
+@import "./overlays.css";
+@import "./remote-immersive.css";

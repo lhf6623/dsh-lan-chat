@@ -9,6 +9,7 @@
 - 文件：优先 WebRTC DataChannel 直传（Hub 的 STUN 提供真实 IP 候选）；直连失败会自动换一条新连接重试一次，
   仍失败才改用 Hub 内存中转，**不写磁盘**。
 - 远程控制（可选）：受控端是 **Hub 所在 macOS 电脑上的显示器**（枚举本机所有在线屏幕，主屏/外接屏可在观看端随时切换，默认主屏），浏览器端零安装。默认关闭；每次会话都要在本机 DSH 面板里逐次批准（可选「允许控制」或「仅观看」），随时可停止；未批准拿不到画面，也发不了键鼠。
+- 手机全屏：手机进入远程控制会自动切换为全屏沉浸布局（隐藏页头、画面铺满视口）；可点「全屏/退出全屏」，支持 1×/2× 放大和拖动查看细节、横屏提示、屏幕切换及可收起的文字/快捷按键工具栏。
 
 设计与取舍见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)；功能/用法/限制见 [docs/DETAIL.md](docs/DETAIL.md)。
 
@@ -27,7 +28,10 @@
 ## 开发
 
 ```sh
-npm test                   # 远程控制 + STUN/RTC + Hub smoke + 管理面 + client 装配自测
+npm install                # React/Vite/Tailwind/Radix 等前端依赖
+npm run build              # Vite 构建 web/ 静态页 + esbuild 打包 client.js
+npm run typecheck          # 前端 TypeScript 类型检查
+npm test                   # 自动 build 后跑远程控制 + STUN/RTC + Hub smoke + 管理面 + client 装配自测
 node scripts/smoke.mjs     # Hub：启动/停止/重启、加入、聊天、SSE、信令、围栏、不落盘
 node scripts/rtc-retry.test.mjs  # 直连失败自动重试（桩 PeerConnection，无需浏览器）
 node scripts/stun.test.mjs      # Hub 自带 STUN 的 Binding 响应
@@ -48,16 +52,21 @@ node scripts/client-harness.mjs  # 用桩 React 跑一遍 client.js 的槽位/�
 | `src/host/remote-control.js` | 远程控制内存状态机：申请、批准、会话、拉帧长轮询、输入限速、超时撤销 |
 | `src/host/remote/` | 被控端 provider：macOS `screencapture` 采集 + Swift/CoreGraphics 键鼠注入；键码白名单 |
 | `src/host/store.js` | `$DSH_HOME/lan/` 下的身份与配置（不存聊天/文件内容） |
-| `client.js` | DSH 浏览器半边：服务管理面板 |
-| `web/` | 同事浏览器打开的聊天页（原生 JS/ES modules，无构建） |
+| `frontend/` | 浏览器聊天页源码：React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog + lucide-react；组件/hooks/lib/样式按功能拆分（单个手写文件 <500 行） |
+| `frontend/src/lib/rtc/` | WebRTC 文件传输（按共享协议/基类/发送端拆成多个 JS 模块） |
+| `src/client/` | DSH 面板源码（React/JSX + CSS 模块），`client.js` 由 esbuild 打包成 DSH 模块工厂 |
+| `client.js` | 生成的 DSH 浏览器半边（服务管理/远程授权）— 改源码请编辑 `src/client/` |
+| `web/` | 构建生成的静态聊天页：`index.html`、`app.js`、`app.css`（不要手改，改 `frontend/src/`） |
+| `scripts/build-client.mjs` | 把 `src/client/index.jsx` 打成 `client.js`（React 由 DSH 宿主提供） |
 
 ## 开发时怎么热更新
 
 本插件以链接目录（`link:`）装进 profile，所以：
 
 - 改 `index.js` / `src/host/*`（Host 半边）：在 **插件** 页把 `lan-chat` 停用再启用，或重启 DSH。
-- 改 `client.js`（DSH 面板）：刷新页面；若在跑 `pnpm run dev:web`，会直接热更。
-- 改 `web/`（同事聊天页）：直接刷新浏览器即可；Hub 每次请求都读磁盘。
+- 改 `frontend/src/*`：运行 `npm run build:web`（或 `npm run build`），刷新同事浏览器里的聊天页。
+- 改 `src/client/*`：运行 `npm run build:client`，刷新 DSH 页面；必要时在插件页停用再启用。「客户端热更」不代表 Host 代码也会重载。
+- 改 `web/` 是改构建产物，会被下一次 build 覆盖；源头在 `frontend/` 与 `src/client/`。
 
 安装命令（profile 里已装过一次；重装用）：
 
@@ -71,3 +80,4 @@ plugin_manager install_bundle  target: /Users/lhf/Documents/Github/dsh-lan-chat
 - 服务器不落聊天/文件内容；文件要求收发双方同时在线。
 - 远程控制 MVP：Hub 所在 macOS 电脑的多块显示器都可看、可键鼠控制（观看端「屏幕」下拉切换）；默认关闭 + 开启开关 + 每次批准。画面/输入不落盘；不编码/不加密，仅限可信局域网。其他系统/其他电脑作为被控端、剪贴板/文件互传不在本版。
 - 已用真实 macOS 屏幕/键鼠与真实 Chrome 跑通申请、批准、拉帧、控制、仅观看、刷新恢复、本机停止；真实 DSH 面板的开关/批准/停止也已验证。双屏实测：内置 1512×982 与外接 2560×1080 可切屏，画面分别变为 1280×831 与 1280×540，外接屏上的鼠标归一化坐标命中该屏中心，刷新后仍保持所选屏。
+- 前端已迁到 React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog；浏览器端与 DSH 面板的手写源码均按功能拆分，最大手写文件 <500 行。手机 390×844 自动沉浸、横屏 844×390、切屏、1×/2× 放大拖动、刷新恢复与仅观看均已用无头 Chrome E2E 验证；聊天与 WebRTC 直传/中转文件 E2E 也已回归。

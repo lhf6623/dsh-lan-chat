@@ -1,0 +1,221 @@
+/* 局域网聊天 · 远程控制观看端（沿用 app.css 的暖绿纸感变量） */
+
+#btn-remote {
+  color: var(--accent-strong);
+}
+
+#btn-remote:hover {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.remote-dialog {
+  width: min(1080px, calc(100vw - 24px));
+  height: min(900px, calc(100vh - 24px));
+  height: min(900px, calc(100dvh - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.remote-dialog[open] {
+  display: flex;
+}
+
+.remote-dialog::backdrop {
+  background: rgba(4, 14, 11, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.remote-shell {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.remote-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface) 92%);
+}
+
+.remote-head-copy {
+  min-width: 0;
+}
+
+.remote-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.remote-lede {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 56ch;
+}
+
+.remote-close {
+  width: 38px;
+  height: 38px;
+}
+
+.remote-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 20px 16px;
+}
+
+/* ---------- 申请 / 等待面板 ---------- */
+.remote-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(14px, 4vh, 38px) 16px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.remote-orbit {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 38px;
+  color: var(--accent-strong);
+  background: radial-gradient(circle at 30% 18%, var(--accent-soft), var(--surface-2) 68%);
+}
+
+.remote-orbit::before,
+.remote-orbit::after {
+  content: "";
+  position: absolute;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.16;
+}
+
+.remote-orbit::before {
+  width: 84px;
+  height: 84px;
+}
+
+.remote-orbit::after {
+  width: 138px;
+  height: 138px;
+}
+
+.remote-orbit svg {
+  position: relative;
+  z-index: 1;
+}
+
+.remote-panel h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.remote-intro-text,
+.remote-waiting-text {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.remote-intro-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.remote-request {
+  min-width: min(300px, 78vw);
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.remote-intro-actions .ghost-btn {
+  height: 34px;
+  font-size: 12px;
+}
+
+.remote-beacon {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.remote-beacon span {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: remote-ping 2.7s ease-out infinite;
+}
+
+.remote-beacon span:nth-child(2) { animation-delay: 0.9s; }
+.remote-beacon span:nth-child(3) { animation-delay: 1.8s; }
+
+.remote-beacon i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+
+@keyframes remote-ping {
+  0% { transform: scale(0.65); opacity: 0.7; }
+  70% { opacity: 0.12; }
+  100% { transform: scale(3.5); opacity: 0; }
+}
+
+.remote-waiting .ghost-btn {
+  height: 40px;
+  padding: 0 20px;
+  margin-top: 4px;
+}

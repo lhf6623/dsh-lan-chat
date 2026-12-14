@@ -65,7 +65,7 @@ globalThis.fetch = async (url, options) => {
   };
 };
 
-const { FileTransferManager } = await import('../web/rtc.js');
+const { FileTransferManager } = await import('../frontend/src/lib/rtc/index.js');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function makeSender(file) {

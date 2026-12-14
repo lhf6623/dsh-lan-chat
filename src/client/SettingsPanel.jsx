@@ -1,0 +1,110 @@
+import { h, Fragment } from './lib/react.js'
+
+export function SettingsPanel({
+  t,
+  form,
+  updateForm,
+  settingsError,
+  saveError,
+  saveNote,
+  saving,
+  saveSettings,
+  canOpenChat,
+  openChatHint,
+  openChat,
+}) {
+  return (
+    <>
+      {settingsError ? <div className="dlan-note dlan-warn" role="status">{settingsError}</div> : null}
+      <section className="dlan-card">
+        <div className="dlan-card-head"><span>{t('settingsSection')}</span></div>
+        <div className="dlan-field">
+          <label htmlFor="dlan-setting-port">{t('port')}</label>
+          <input
+            id="dlan-setting-port"
+            className="dlan-input"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="65535"
+            value={form.port}
+            onChange={(event) => updateForm({ port: event.target.value })}
+            aria-describedby="dlan-port-hint"
+          />
+          <div id="dlan-port-hint" className="dlan-hint">{t('portHint')}</div>
+        </div>
+        <div className="dlan-field">
+          <label htmlFor="dlan-setting-room">{t('roomName')}</label>
+          <input
+            id="dlan-setting-room"
+            className="dlan-input"
+            type="text"
+            maxLength={64}
+            value={form.roomName}
+            placeholder={t('roomNamePlaceholder')}
+            onChange={(event) => updateForm({ roomName: event.target.value })}
+          />
+        </div>
+        <div className="dlan-switch-row">
+          <div className="dlan-switch-copy">
+            <strong id="dlan-autostart-label">{t('autoStart')}</strong>
+            <div id="dlan-autostart-hint" className="dlan-hint">{t('autoStartHint')}</div>
+          </div>
+          <button
+            id="dlan-setting-autostart"
+            type="button"
+            className="dlan-switch"
+            role="switch"
+            aria-checked={form.autoStart ? 'true' : 'false'}
+            aria-labelledby="dlan-autostart-label"
+            aria-describedby="dlan-autostart-hint"
+            onClick={() => updateForm({ autoStart: !form.autoStart })}
+          >
+            <span className="dlan-switch-knob" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="dlan-field">
+          <label htmlFor="dlan-setting-max">{t('maxClients')}</label>
+          <input
+            id="dlan-setting-max"
+            className="dlan-input"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="100"
+            value={form.maxClients}
+            onChange={(event) => updateForm({ maxClients: event.target.value })}
+            aria-describedby="dlan-max-hint"
+          />
+          <div id="dlan-max-hint" className="dlan-hint">{t('maxClientsHint')}</div>
+        </div>
+      </section>
+      <section className="dlan-card">
+        {saveError ? <div className="dlan-save-error" role="alert">{saveError}</div> : null}
+        {saveNote ? <div className="dlan-save-note" role="status">{saveNote}</div> : null}
+        <div className="dlan-actions">
+          <button
+            type="button"
+            className="dlan-btn dlan-btn-primary"
+            disabled={saving}
+            aria-busy={saving ? 'true' : 'false'}
+            onClick={() => { saveSettings() }}
+          >
+            {saving ? t('saving') : t('save')}
+          </button>
+          <button
+            type="button"
+            className="dlan-btn"
+            disabled={!canOpenChat}
+            title={canOpenChat ? '' : openChatHint}
+            onClick={openChat}
+          >
+            {t('openChat')}
+          </button>
+        </div>
+        {!canOpenChat ? <div className="dlan-hint">{openChatHint}</div> : null}
+        <div className="dlan-hint">{t('noChatContent')}</div>
+      </section>
+    </>
+  )
+}

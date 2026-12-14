@@ -1,0 +1,231 @@
+/* ---------- 响应式 ---------- */
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .people {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(86vw, 330px);
+    padding-top: calc(17px + env(safe-area-inset-top));
+    padding-bottom: calc(17px + env(safe-area-inset-bottom));
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(104%);
+    transition: transform 0.24s ease;
+  }
+
+  .people.open {
+    transform: translateX(0);
+  }
+
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .topbar {
+    gap: 10px;
+  }
+
+  .empty {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .brand-text h1 {
+    font-size: 15px;
+  }
+
+  .conn {
+    font-size: 10.5px;
+  }
+
+  .top-actions {
+    gap: 6px;
+  }
+
+  .ghost-btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  .self-chip {
+    height: 38px;
+    max-width: 150px;
+    padding-right: 10px;
+  }
+
+  .self-chip #self-name {
+    max-width: 74px;
+  }
+
+  .messages {
+    padding: 14px 12px 10px;
+  }
+
+  .msg-body {
+    max-width: 88%;
+  }
+
+  .bubble {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .msg {
+    gap: 8px;
+  }
+
+  .composer {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .target-select {
+    max-width: 104px;
+    height: 38px;
+    font-size: 11px;
+    padding: 0 6px;
+  }
+
+  .text-input {
+    min-height: 38px;
+    padding: 8px 11px;
+    font-size: 14px;
+  }
+
+  .send-btn {
+    height: 38px;
+    padding: 0 13px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .composer-meta {
+    font-size: 10px;
+  }
+
+  .privacy-note {
+    display: none;
+  }
+
+  .file-card {
+    width: 100%;
+    padding: 10px 11px;
+    gap: 10px;
+  }
+
+  .file-glyph {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .file-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .file-actions .mini-btn {
+    padding: 5px 9px;
+  }
+
+  .jump-btn {
+    right: 14px;
+  }
+
+  .gate {
+    padding: 16px;
+  }
+
+  .gate-card {
+    padding: 24px;
+    border-radius: 22px;
+  }
+
+  .toasts {
+    bottom: calc(84px + var(--safe-bottom));
+  }
+}
+
+@media (max-width: 400px) {
+  .brand-mark {
+    display: none;
+  }
+
+  .topbar {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .top-actions {
+    gap: 4px;
+  }
+
+  .self-chip {
+    max-width: 116px;
+    gap: 6px;
+    padding-right: 8px;
+  }
+
+  .self-chip #self-name {
+    max-width: 46px;
+  }
+
+  .ghost-btn span:not(.count-pill) {
+    display: none;
+  }
+
+  .target-select {
+    max-width: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

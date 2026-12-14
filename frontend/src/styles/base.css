@@ -1,0 +1,117 @@
+/* 局域网聊天：无构建、无外部资源的深色/浅色主题。 */
+:root {
+  color-scheme: light dark;
+  --font-sans: -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
+  --bg: #f2f5f2;
+  --bg-accent: #dcebe2;
+  --surface: #ffffff;
+  --surface-2: #f5f8f6;
+  --surface-3: #e9efeb;
+  --text: #13201b;
+  --text-soft: #46564e;
+  --muted: #6d7d75;
+  --border: rgba(19, 45, 34, 0.12);
+  --border-strong: rgba(19, 45, 34, 0.2);
+  --accent: #0f766e;
+  --accent-strong: #0b5d57;
+  --accent-soft: rgba(15, 118, 110, 0.12);
+  --accent-contrast: #ffffff;
+  --bubble-other: #ffffff;
+  --bubble-self: #0f766e;
+  --bubble-self-text: #ffffff;
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.1);
+  --warning: #a15c07;
+  --success: #15803d;
+  --shadow-sm: 0 1px 2px rgba(16, 37, 28, 0.05), 0 4px 14px rgba(16, 37, 28, 0.05);
+  --shadow-lg: 0 24px 60px rgba(16, 37, 28, 0.2);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #09110e;
+    --bg-accent: #12241e;
+    --surface: #111b18;
+    --surface-2: #16231f;
+    --surface-3: #1c2b26;
+    --text: #edf5f1;
+    --text-soft: #b7c7c0;
+    --muted: #8da198;
+    --border: rgba(213, 240, 229, 0.12);
+    --border-strong: rgba(213, 240, 229, 0.22);
+    --accent: #2dd4bf;
+    --accent-strong: #5eead4;
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --accent-contrast: #05201b;
+    --bubble-other: #17241f;
+    --bubble-self: #0f5f57;
+    --bubble-self-text: #effffb;
+    --danger: #f97066;
+    --danger-soft: rgba(249, 112, 102, 0.14);
+    --warning: #f5b14c;
+    --success: #4ade80;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: radial-gradient(1100px 640px at 12% -12%, var(--bg-accent), transparent 62%),
+    radial-gradient(900px 560px at 108% 8%, var(--surface-2), transparent 58%);
+  background-attachment: fixed;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -1,0 +1,177 @@
+/* Fullscreen / immersive remote-control layout. All sizes account for safe areas. */
+.remote-dialog.immersive {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #050d0a;
+  color: #edf5f1;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.remote-dialog.immersive[open] { display: flex; }
+.remote-dialog.immersive .remote-shell { width: 100%; height: 100%; }
+.remote-dialog.immersive .remote-head { display: none; }
+.remote-dialog.immersive .remote-body { flex: 1 1 auto; min-height: 0; height: 100%; padding: 0; }
+.remote-dialog.immersive .remote-session {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+/* Floating top stack: toolbar + display chooser + portrait hint. */
+.remote-dialog.immersive .remote-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 8px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 8px);
+  pointer-events: none;
+}
+
+.remote-dialog.immersive .remote-top > * { pointer-events: auto; }
+
+.remote-dialog.immersive .remote-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(8, 22, 17, 0.72);
+  color: #edf5f1;
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+}
+
+.remote-dialog.immersive .remote-toolbar-main { flex: 1 1 auto; flex-wrap: wrap; }
+.remote-dialog.immersive .remote-connection { color: #c8dbd2; }
+.remote-dialog.immersive .remote-mode[data-mode="control"] { background: #2dd4bf; color: #04201b; }
+.remote-dialog.immersive .remote-mode[data-mode="watch"] { color: #f5b14c; border-color: rgba(245, 177, 76, 0.42); background: rgba(245, 177, 76, 0.16); }
+.remote-dialog.immersive .remote-toolbar .ghost-btn {
+  min-height: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #edf5f1;
+  font-size: 12px;
+}
+.remote-dialog.immersive .remote-toolbar .ghost-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.remote-dialog.immersive .remote-toolbar .ghost-btn.remote-disconnect { color: #ffb4ab; border-color: rgba(255, 120, 110, 0.5); }
+
+.remote-dialog.immersive .remote-display-row {
+  margin-top: 0;
+  padding: 6px 8px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(8, 22, 17, 0.72);
+  color: #edf5f1;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.remote-dialog.immersive .remote-display-label { color: #c8dbd2; }
+.remote-dialog.immersive .remote-display-select {
+  height: 40px;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #edf5f1;
+  font-size: 16px;
+}
+.remote-dialog.immersive .remote-display-select option { color: #13201b; background: #ffffff; }
+.remote-dialog.immersive .remote-display-row .remote-display-label,
+.remote-dialog.immersive .remote-display-count { color: #c8dbd2; }
+.remote-dialog.immersive .remote-orient-hint { display: inline-flex; }
+.remote-dialog.immersive .remote-watch-note { display: none; }
+
+/* The picture owns the whole viewport (contained, never cropped). */
+.remote-dialog.immersive .remote-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.remote-dialog.immersive .remote-error {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 32;
+  margin: 0;
+  padding: 8px 12px;
+  background: rgba(50, 12, 10, 0.86);
+  color: #ffb4ab;
+  border-color: rgba(255, 120, 110, 0.4);
+  pointer-events: none;
+}
+
+/* Bottom tool sheet: text input + quick keys, toggled from the toolbar. */
+.remote-dialog.immersive .remote-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  gap: 10px;
+  max-height: 64dvh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 12px);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px 18px 0 0;
+  background: rgba(8, 22, 17, 0.9);
+  color: #edf5f1;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.3);
+}
+.remote-dialog.immersive .remote-text {
+  height: 44px;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #edf5f1;
+  font-size: 16px;
+}
+.remote-dialog.immersive .remote-text::placeholder { color: #9fb6ac; }
+.remote-dialog.immersive .remote-send { height: 44px; }
+.remote-dialog.immersive .remote-key { height: 44px; border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #edf5f1; }
+.remote-dialog.immersive .remote-hint { color: #b7c7c0; font-size: 11.5px; }
+.remote-dialog.immersive .remote-immersive-actions .ghost-btn { color: #edf5f1; border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); }
+.remote-dialog.immersive .remote-immersive-actions .ghost-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* Keep the old 720px rules from shrinking the immersive dialog. */
+@media (max-width: 720px) {
+  .remote-dialog.immersive {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+}

@@ -3,7 +3,7 @@
 > 一句话：一台常开的电脑装 DeepSeek Harness + 本插件做 Hub，同事用浏览器打开地址就能聊天、传文件；
 > 聊天记录只存在各自浏览器，文件走 WebRTC 直传，服务器不落内容。
 
-状态：**Hub 服务端模式已落地；远程控制 MVP（macOS 被控端）加入中**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
+状态：**Hub 服务端模式、远程控制（macOS 多显示器）与 React 前端均已落地**。原 P2P 版本（每台机器都装插件）已放弃——同事不会为了聊天去装 DSH。
 详细接口/存储/安全设计见 [docs/SERVER-MODE.md](docs/SERVER-MODE.md)。
 
 ---
@@ -31,7 +31,7 @@
   │ HTTP + SSE（/api/chat/*）
   ▼
 HubServer（插件 Host 半边，0.0.0.0:47110）
-  ├─ /                 静态聊天页（web/，无构建）
+  ├─ /                 静态聊天页（frontend React 构建到 web/）
   ├─ /api/chat/*       加入、状态、发消息、SSE、WebRTC 信令
   ├─ /api/chat/remote/* 远程控制：申请/状态、拉看屏幕帧、键鼠输入、断开
   ├─ 内存中只留最新屏幕帧；输入事件不落盘、不记日志
@@ -44,6 +44,8 @@ HubServer（插件 Host 半边，0.0.0.0:47110）
 - 不用 UDP 发现，不用 P2P 节点协议；同事只需要能访问 Hub。
 - 不用 WebSocket：聊天/信令走 SSE + POST，足够且好调试。
 - 文件走 WebRTC DataChannel；Hub 只转发 SDP/ICE/文件报价。
+- 浏览器前端：React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog + lucide-react；`web/` 是构建产物（`app.js`/`app.css`），源码按组件、hooks、lib 与样式分文件。
+- DSH 面板：`src/client/` 源码（React/JSX），esbuild 打包成根 `client.js` 的 DSH 模块工厂，React 由宿主提供。
 
 ## 3. 存储（核心约束）
 
@@ -74,9 +76,12 @@ dsh-lan-chat/
 │   ├── remote-control.js  # 远程控制内存会话状态机（默认关闭/逐次批准/单会话/超时）
 │   ├── remote/            # macOS 屏幕采集 + Swift 键鼠注入 + 键码白名单
 │   └── service.js         # 启动/停止/重启、状态、日志
-├── client.js              # DSH 浏览器半边：服务管理面板
-├── web/                   # 同事浏览器聊天页（原生 ES modules，无构建）
-│   ├── remote.js/.css     # 观看端：申请/批准等待、画面、键鼠/触控/文字输入
+├── client.js              # 生成物：DSH 浏览器半边（esbuild 打包自 src/client）
+├── src/client/            # DSH 面板源码（LanApp、ServicePanel、RemoteControlCard、QR、CSS 分片）
+├── frontend/              # 浏览器前端源码（React/TS/Vite/Tailwind/Radix）
+│   ├── index.html
+│   └── src/{components,hooks,lib,styles}/
+├── web/                   # 生成物：Vite 构建的聊天页（index.html/app.js/app.css）
 ├── locale/{en,zh}.json
 ├── docs/{DETAIL.md,SERVER-MODE.md}
 ├── scripts/smoke.mjs      # Hub 自测（无需浏览器）
@@ -94,6 +99,7 @@ dsh-lan-chat/
 | M4 | 可选：HTTPS、二维码、独立 daemon | 不依赖 DSH 常驻 | 待定 |
 | M5 | 远程控制 MVP：Hub 所在 macOS 电脑，多显示器可切换 | 申请→本机批准（允许控制/仅观看）→看到画面并键鼠控制→随时停止；未批准无画面无输入 | ✅ 已完成（验证见下） |
 | M6 | 远程控制多显示器：枚举主屏/外接屏，观看端切换并正确映射键鼠 | 双屏真实画面分辨率不同、切屏后坐标命中目标屏、刷新恢复所选屏 | ✅ 已完成 |
+| M7 | 前端框架化 + 手机沉浸全屏 | React/TS/Vite/Tailwind/Radix 重构；手写源文件 <500 行；手机自动全屏、横屏、1×/2× 放大拖动、工具浮层；聊天/文件/远程 E2E 回归 | ✅ 已完成 |
 
 ## 6. 风险与对策
 
@@ -139,3 +145,4 @@ DSH 面板：启动/停止/重启、复制地址、看在线设备/日志；改�
 3. DSH 面板只做服务管理，不显示聊天正文。
 4. 远程控制 MVP：受控端是 Hub 所在 macOS 电脑上的所有在线显示器，默认主屏，观看端可切换；浏览器端零安装。默认关闭、单独开关、每次会话本机明确批准；可仅观看或允许控制；任何时刻可停止。其他电脑/系统需以后另装被控端 agent。
 5. 不做账号体系；同网段知道地址即可加入，后续可选访问口令。
+6. 前端统一到 React 19 + TypeScript + Vite + Tailwind CSS 4 + Radix Dialog；`web/` 与 `client.js` 是构建产物。手机远程控制进入会话自动沉浸全屏，提供 1×/2× 放大拖动与可收起工具栏（不牺牲切屏/输入）。

@@ -1,0 +1,114 @@
+// MessageList: timeline rendering with date separators, sender continuation and jump-to-latest.
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { MessageSquare, Upload } from 'lucide-react';
+import { dayKey, formatClock, formatDay, hueFromString, initialOf } from '../lib/util.js';
+import type { ChatStore } from '../lib/chat-store';
+import type { ChatSnapshot, ChatItem, TextItem } from '../lib/chat-types';
+import { FileCard } from './FileCard';
+
+function MessageRow({ item, selfId, continuation }: { item: TextItem; selfId: string; continuation: boolean }) {
+  const isSelf = item.fromId === selfId;
+  const time = new Date(item.at);
+  const style = { '--avatar-hue': String(hueFromString(item.fromId)) } as CSSProperties;
+  return (
+    <div className={'msg' + (isSelf ? ' self' : '') + (continuation ? ' continuation' : '')}>
+      <div className="avatar" aria-hidden="true" style={style}>{initialOf(item.fromName)}</div>
+      <div className="msg-body">
+        <div className="msg-head">
+          <span className="msg-name">{isSelf ? '我' : item.fromName}</span>
+          <time className="msg-time" dateTime={Number.isNaN(time.getTime()) ? undefined : time.toISOString()}>{formatClock(item.at)}</time>
+        </div>
+        <div className="bubble">{item.text}</div>
+      </div>
+    </div>
+  );
+}
+
+export function MessageList({ store, snap }: { store: ChatStore; snap: ChatSnapshot }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const nearBottomRef = useRef(true);
+  const prevCountRef = useRef(0);
+  const lastSignalRef = useRef(0);
+  const [pendingNew, setPendingNew] = useState(0);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const prevCount = prevCountRef.current;
+    prevCountRef.current = snap.timeline.length;
+    if (!snap.appVisible) return;
+    if (lastSignalRef.current !== snap.scrollSignal) {
+      lastSignalRef.current = snap.scrollSignal;
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+      setPendingNew(0);
+      return;
+    }
+    const added = snap.timeline.length - prevCount;
+    if (added <= 0) return;
+    if (nearBottomRef.current) {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+      setPendingNew(0);
+    } else {
+      setPendingNew((value) => value + added);
+    }
+  }, [snap.timeline, snap.scrollSignal, snap.appVisible]);
+
+  const onScroll = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 150;
+    nearBottomRef.current = near;
+    if (near) setPendingNew(0);
+  };
+
+  const jumpLatest = () => {
+    const box = boxRef.current;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    setPendingNew(0);
+  };
+
+  const rows: ReactNode[] = [];
+  let lastDay: string | null = null;
+  let lastSender: string | null = null;
+  let lastItemAt = 0;
+  const selfId = snap.self ? snap.self.id : '';
+  for (const item of snap.timeline) {
+    const key = dayKey(item.at);
+    if (key !== lastDay) {
+      lastDay = key; lastSender = null; lastItemAt = 0;
+      rows.push(<div key={'day-' + key + '-' + item.id} className="day-sep">{formatDay(item.at)}</div>);
+    }
+    if (item.kind === 'text') {
+      const continuation = item.fromId === lastSender && item.at - lastItemAt < 300000;
+      rows.push(<MessageRow key={item.id} item={item} selfId={selfId} continuation={continuation} />);
+      lastSender = item.fromId; lastItemAt = item.at;
+    } else {
+      rows.push(<FileCard key={item.id} item={item} store={store} />);
+      lastSender = null; lastItemAt = item.at;
+    }
+  }
+
+  return (
+    <div className="messages-wrap">
+      <div id="messages" className="messages" role="log" aria-label="聊天消息" aria-live="polite"
+        aria-relevant="additions" ref={boxRef} onScroll={onScroll}>
+        {rows}
+      </div>
+      <div id="empty" className="empty" hidden={snap.timeline.length > 0}>
+        <div className="empty-mark" aria-hidden="true"><MessageSquare size={28} strokeWidth={1.7} /></div>
+        <p className="empty-title">还没有消息</p>
+        <p className="empty-text">说句话，和同网段的同事打个招呼吧。也可以把文件拖进来直接发送。</p>
+      </div>
+      <button id="jump-latest" type="button" className="jump-btn" hidden={pendingNew === 0} onClick={jumpLatest}>
+        {pendingNew > 0 ? '回到最新 · ' + pendingNew + ' 条' : '回到最新'}
+      </button>
+      <div id="drop-hint" className="drop-hint" hidden={!snap.dropActive}>
+        <div className="drop-card">
+          <Upload size={30} strokeWidth={1.7} aria-hidden="true" />
+          <span>松手即可发送文件</span>
+        </div>
+      </div>
+    </div>
+  );
+}

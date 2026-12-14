@@ -1,0 +1,17 @@
+/* 顶栏标签默认会被宿主截到 88px；我们的插件名较长，放开这一格，完整显示。
+   只影响 View 标签的文本宽度，不改变按钮/布局。 */
+[data-conversation-tabs] [role="tab"] [class*="tabLabel"]{max-width:none}
+@media (prefers-reduced-motion:reduce){.dlan-switch-knob{transition:none}}
+@media (max-width:520px){
+  .dlan-launcher{right:12px;bottom:12px;height:36px;padding:0 12px}
+  .dlan-panel{right:12px;bottom:60px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);height:min(80vh,640px);border-radius:12px}
+  .dlan-view{padding:12px 12px calc(var(--dsh-composer-height, 152px) + 12px)}
+  .dlan-panel-embedded{border-radius:10px}
+  .dlan-panel-embedded .dlan-head{padding:10px 12px}
+  .dlan-panel-embedded .dlan-body{padding:10px}
+  .dlan-qr{width:88px;height:88px;padding:4px}
+  .dlan-addr-row{gap:10px}
+  .dlan-head{padding:8px 10px}
+  .dlan-body{padding:8px}
+}
+@media (max-height:520px){.dlan-panel{height:calc(100vh - 84px)}}

@@ -147,6 +147,11 @@ export class RemoteController {
         this.emit();
         return;
       }
+      if (code === 'remote-self') {
+        this.clearWaitingTimer();
+        this.phase = 'intro'; this.introKind = 'host'; this.error = ''; this.emit();
+        return;
+      }
       if (typeof code === 'string' && code && FATAL_STATUS_ERRORS.has(code)) {
         this.clearWaitingTimer();
         this.phase = 'intro';
@@ -168,6 +173,11 @@ export class RemoteController {
     this.enabled = enabled;
     this.request = request;
     this.clearWaitingTimer();
+    if (data.host === true) {
+      // 浏览器就运行在 Hub 主机上：不能让屏幕捕获/画布显示自己的镜像循环。
+      this.request = null; this.session = null;
+      this.phase = 'intro'; this.introKind = 'host'; this.error = ''; this.emit(); return;
+    }
     if (sess) { this.startSession(sess); return; }
     if (!enabled) {
       this.phase = 'intro'; this.introKind = 'disabled'; this.error = ''; this.emit(); return;
@@ -198,6 +208,7 @@ export class RemoteController {
       this.phase = 'intro';
       if (code === 'remote-disabled') { this.introKind = 'disabled'; this.error = ''; }
       else if (code === 'remote-unsupported') { this.introKind = 'unsupported'; this.error = ''; }
+      else if (code === 'remote-self') { this.introKind = 'host'; this.error = ''; }
       else { this.introKind = 'error'; this.error = describeRemoteError(error); }
       this.emit();
     }
@@ -255,6 +266,7 @@ export class RemoteController {
       this.phase = 'intro';
       if (code === 'remote-disabled') { this.introKind = 'disabled'; this.error = ''; }
       else if (code === 'remote-unsupported') { this.introKind = 'unsupported'; this.error = ''; }
+      else if (code === 'remote-self') { this.introKind = 'host'; this.error = ''; }
       else { this.introKind = 'idle'; this.error = describeRemoteError(error); }
       this.emit();
     }

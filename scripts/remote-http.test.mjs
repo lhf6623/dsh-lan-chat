@@ -1,7 +1,8 @@
 // 远程控制 HTTP 集成测试：用假 provider 跑通申请→批准→拉帧→输入→停止的完整路由。
 //   node scripts/remote-http.test.mjs
 import assert from 'node:assert/strict'
-import { HubServer } from '../src/host/hub-server.js'
+import os from 'node:os'
+import { HubServer, isHostAddress } from '../src/host/hub-server.js'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const injectors = []
@@ -30,7 +31,9 @@ const provider = {
 }
 
 const logger = { info() {}, warn() {} }
-const hub = new HubServer({ settings: { port: 0, roomName: '远程测试', maxClients: 10, remoteControl: false }, logger, remoteProvider: provider, remoteAbortGraceMs: 30 })
+// 测试都在本机 loopback 上跑；用可空的地址注入模拟“远端浏览器”，空字符串时回落到真实 socket 地址。
+let simulatedAddress = '203.0.113.10'
+const hub = new HubServer({ settings: { port: 0, roomName: '远程测试', maxClients: 10, remoteControl: false }, logger, remoteProvider: provider, remoteAbortGraceMs: 30, remoteAddressOf: () => simulatedAddress })
 await hub.start()
 const base = `http://127.0.0.1:${hub.port}`
 
@@ -81,6 +84,7 @@ try {
     const initial = await call('/api/chat/remote/status', cookieB)
     assert.equal(initial.status, 200)
     assert.equal(initial.body.enabled, false)
+    assert.equal(initial.body.host, false)
     assert.equal(initial.body.request, null)
     assert.equal(initial.body.session, null)
     const request = await call('/api/chat/remote/request', cookieB, { body: {} })
@@ -268,6 +272,40 @@ try {
     await call('/api/chat/remote/leave', cookieA, { body: {} })
     await sleep(20)
     assert.equal(hub.remoteState().active, false)
+  })
+
+  await check('本机 loopback 浏览器被判定为主机，申请被拒绝且不留下 pending', async () => {
+    simulatedAddress = ''
+    const hostCookie = await join('主机浏览器')
+    const status = await call('/api/chat/remote/status', hostCookie)
+    assert.equal(status.status, 200)
+    assert.equal(status.body.host, true)
+    assert.equal(status.body.request, null)
+    const request = await call('/api/chat/remote/request', hostCookie, { body: {} })
+    assert.equal(request.status, 403)
+    assert.equal(request.body.error, 'remote-self')
+    assert.equal(hub.remoteState().pending.length, 0)
+    simulatedAddress = '203.0.113.10'
+  })
+
+  await check('本机网卡地址也算主机；非本机地址不算', async () => {
+    const lan = Object.values(os.networkInterfaces()).flat().find((item) => item && item.family === 'IPv4' && !item.internal)?.address || ''
+    assert.equal(isHostAddress('127.0.0.1'), true)
+    assert.equal(isHostAddress('::1'), true)
+    assert.equal(isHostAddress('::ffff:127.0.0.1'), true)
+    assert.equal(isHostAddress('203.0.113.10'), false)
+    if (lan) {
+      assert.equal(isHostAddress(lan, { en0: [{ address: lan }] }), true)
+      simulatedAddress = lan
+      const hostCookie = await join('主机浏览器（局域网地址）')
+      const status = await call('/api/chat/remote/status', hostCookie)
+      assert.equal(status.body.host, true)
+      const request = await call('/api/chat/remote/request', hostCookie, { body: {} })
+      assert.equal(request.status, 403)
+      assert.equal(request.body.error, 'remote-self')
+      assert.equal(hub.remoteState().pending.length, 0)
+      simulatedAddress = '203.0.113.10'
+    }
   })
 } finally {
   await hub.stop()

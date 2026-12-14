@@ -52,6 +52,7 @@ export function RemoteDialog({ controller }: { controller: RemoteController }) {
 
   const phase = snap.phase;
   const inIntro = phase === 'intro' || phase === 'loading' || phase === 'requesting';
+  const atHost = phase === 'intro' && snap.introKind === 'host';
   let introTitle = '';
   let introText = '';
   let showRequest = false;
@@ -59,6 +60,10 @@ export function RemoteDialog({ controller }: { controller: RemoteController }) {
   if (phase === 'loading') {
     introTitle = '正在检查远程控制状态…';
     introText = '稍等片刻，正在确认这台电脑是否开启了远程控制。';
+  } else if (atHost) {
+    introTitle = '当前浏览器就在主机上';
+    introText = '不能从运行 Hub 的这台电脑控制它自己：远程画面会拍到正在显示该画面的屏幕，形成镜像循环。请换用手机、平板或另一台电脑打开这个页面后再申请。';
+    showRecheck = true;
   } else if (snap.introKind === 'disabled') {
     introTitle = '电脑未开启远程控制';
     introText = '请让电脑前的同事在局域网聊天的设置中开启「允许远程控制」，然后再检查一次。';
@@ -103,7 +108,7 @@ export function RemoteDialog({ controller }: { controller: RemoteController }) {
                 <div className="remote-head-copy">
                   <Dialog.Title asChild id="remote-title"><h2>远程控制</h2></Dialog.Title>
                   <Dialog.Description asChild>
-                    <p id="remote-description" className="remote-lede">查看这台电脑的屏幕，并在此设备上用鼠标、键盘或文字直接操作。</p>
+                    <p id="remote-description" className="remote-lede">{atHost ? '当前浏览器就在主机上，不能从这里申请控制它自己。' : '查看这台电脑的屏幕，并在此设备上用鼠标、键盘或文字直接操作。'}</p>
                   </Dialog.Description>
                 </div>
                 <button id="remote-close" type="button" className="icon-btn remote-close"

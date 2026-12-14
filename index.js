@@ -37,7 +37,7 @@ export function apply(ctx, config = {}) {
     info: (message) => ctx.logger?.info?.(message),
   }
 
-  const service = new HubService({ identity, settings, logger, remoteProvider: config.remoteProvider })
+  const service = new HubService({ identity, settings, logger, remoteProvider: config.remoteProvider, remoteAddressOf: config.remoteAddressOf })
 
   ctx.effect(() => {
     if (settings.enabled === false || settings.autoStart === false) return () => {}

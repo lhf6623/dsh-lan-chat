@@ -1,6 +1,6 @@
 // Shared remote-control wire types, error text and pure helpers.
 export type RemotePhase = 'closed' | 'loading' | 'intro' | 'requesting' | 'waiting' | 'session';
-export type IntroKind = 'loading' | 'idle' | 'disabled' | 'unsupported' | 'error';
+export type IntroKind = 'loading' | 'idle' | 'disabled' | 'unsupported' | 'error' | 'host';
 
 export interface RemoteDisplay { id: string; label: string; width: number; height: number; primary: boolean }
 export interface RemoteSession { id: string; control: boolean; startedAt?: unknown; displayId: string }
@@ -34,6 +34,7 @@ export const RETRY_MAX_MS = 5000;
 export const ERROR_TEXT: Record<string, string> = {
   'remote-disabled': '电脑未开启远程控制',
   'remote-unsupported': '当前系统不支持远程控制',
+  'remote-self': '当前浏览器就在主机上，不能控制这台电脑',
   'remote-busy': '已有远程控制会话或请求',
   'too-many-requests': '请求过多，请稍后再试',
   'remote-not-active': '远程会话已结束',
@@ -54,7 +55,7 @@ export const NON_TERMINAL_SCREEN_ERRORS = new Set([
   'capture-failed', 'too-fast', 'too-many-requests', 'input-unavailable', 'internal', 'internal-error', 'server-error',
 ]);
 export const TERMINAL_INPUT_ERRORS = new Set([
-  'remote-not-active', 'remote-ended', 'remote-disabled', 'remote-unsupported', 'forbidden', 'not-joined', 'not-found', 'method-not-allowed',
+  'remote-not-active', 'remote-ended', 'remote-disabled', 'remote-unsupported', 'remote-self', 'forbidden', 'not-joined', 'not-found', 'method-not-allowed',
 ]);
 export const FATAL_STATUS_ERRORS = new Set([
   'remote-disabled', 'remote-unsupported', 'forbidden', 'not-joined', 'not-found', 'method-not-allowed',

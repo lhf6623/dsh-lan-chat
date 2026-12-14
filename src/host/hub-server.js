@@ -11,6 +11,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { networkInterfaces } from 'node:os'
 import { ChatRoom } from './chat-room.js'
 import { StunServer } from './stun.js'
 import { RemoteControlManager } from './remote-control.js'
@@ -53,9 +54,23 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ')
 
-function remoteIp(req) {
-  const raw = String(req.socket?.remoteAddress ?? '')
-  return raw.replace(/^::ffff:/, '')
+function normalizeAddress(value) {
+  const raw = String(value ?? '').trim().toLowerCase()
+  return (raw.startsWith('::ffff:') ? raw.slice(7) : raw).replace(/%.+$/, '')
+}
+
+// 一个请求是否来自 Hub 所在的这台机器：loopback 或本机的任意一块网卡地址。
+// 浏览器就开在主机上时不能申请控制它自己：远程画面会把正在显示画面的屏幕再拍进去，形成镜像循环。
+export function isHostAddress(value, interfaces = networkInterfaces()) {
+  const ip = normalizeAddress(value)
+  if (!ip) return false
+  if (ip === '::1' || ip.startsWith('127.')) return true
+  for (const rows of Object.values(interfaces || {})) {
+    for (const info of rows || []) {
+      if (normalizeAddress(info?.address) === ip) return true
+    }
+  }
+  return false
 }
 
 function parseUrl(req) {
@@ -78,14 +93,16 @@ export class HubServer {
   #remoteProvider
   #onRemoteChange
   #remoteAbortGraceMs
+  #remoteAddressOf
   #remotePollGeneration = new Map()
 
-  constructor({ settings = {}, logger, remoteProvider, onRemoteChange, remoteAbortGraceMs } = {}) {
+  constructor({ settings = {}, logger, remoteProvider, onRemoteChange, remoteAbortGraceMs, remoteAddressOf } = {}) {
     this.#settings = settings
     this.#logger = logger
     this.#remoteProvider = remoteProvider
     this.#onRemoteChange = onRemoteChange
     this.#remoteAbortGraceMs = Number.isFinite(remoteAbortGraceMs) ? Math.max(0, remoteAbortGraceMs) : 4_000
+    this.#remoteAddressOf = typeof remoteAddressOf === 'function' ? remoteAddressOf : null
   }
 
   get port() {
@@ -372,6 +389,12 @@ export class HubServer {
     return validClientId(id) ? id : null
   }
 
+  // remoteAddressOf 只是测试用的地址注入；正常路径始终看 socket 的对端地址。
+  #clientAddress(req) {
+    const injected = this.#remoteAddressOf ? this.#remoteAddressOf(req) : ''
+    return normalizeAddress(injected || req.socket?.remoteAddress)
+  }
+
   async #join(req, res) {
     let body
     try {
@@ -385,7 +408,7 @@ export class HubServer {
     const fallback = `同事-${id.slice(0, 4)}`
     const name = sanitizeName(body.name, this.#room.getClient(id)?.name || fallback)
     try {
-      const self = this.#room.join({ id, name, ip: remoteIp(req) })
+      const self = this.#room.join({ id, name, ip: this.#clientAddress(req) })
       setCookie(res, 'lan_client', id)
       const snapshot = this.#room.snapshot()
       sendJson(res, 200, { ok: true, self, ...snapshot, limits: this.#limits(), ice: this.#ice() })
@@ -513,7 +536,8 @@ export class HubServer {
       sendJson(res, 503, { ok: false, error: 'service-stopped' })
       return
     }
-    sendJson(res, 200, { ok: true, ...this.#remote.viewerStatus(client.id) })
+    const host = isHostAddress(this.#clientAddress(req))
+    sendJson(res, 200, { ok: true, host, ...this.#remote.viewerStatus(client.id) })
   }
 
   async #remoteRequest(req, res) {
@@ -524,6 +548,10 @@ export class HubServer {
       return
     }
     await readBody(req, 2 * 1024).catch(() => null)
+    if (isHostAddress(this.#clientAddress(req))) {
+      sendJson(res, 403, { ok: false, error: 'remote-self' })
+      return
+    }
     try {
       const result = this.#remote.request(client.id, client.name)
       sendJson(res, 200, { ok: true, ...result })

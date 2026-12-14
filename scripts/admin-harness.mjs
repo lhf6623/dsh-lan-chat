@@ -64,6 +64,8 @@ apply(ctx, {
   maxFileBytes: 1024 * 1024,
   remoteControl: false,
   remoteProvider: fakeRemoteProvider,
+  // Hub HTTP 测试从 loopback 发起，但这里扮演的是另一台设备上的浏览器；空实现以外仍走真实 socket 判定。
+  remoteAddressOf: () => '203.0.113.42',
 })
 
 const registration = registrations.find((item) => item.path === '/api/lan' && item.kind === 'prefix')

@@ -8,6 +8,7 @@ export class HubService {
   #identity
   #logger
   #remoteProvider
+  #remoteAddressOf
   #logs = []
   #subscribers = new Set()
   #starting = false
@@ -15,11 +16,12 @@ export class HubService {
   #statusTimer = null
   #statusSignature = ''
 
-  constructor({ identity, settings, logger, remoteProvider } = {}) {
+  constructor({ identity, settings, logger, remoteProvider, remoteAddressOf } = {}) {
     this.#identity = identity
     this.#settings = settings ?? {}
     this.#logger = logger
     this.#remoteProvider = remoteProvider
+    this.#remoteAddressOf = typeof remoteAddressOf === 'function' ? remoteAddressOf : undefined
   }
 
   get settings() {
@@ -41,6 +43,7 @@ export class HubService {
         settings: this.#settings,
         logger: this.#logger,
         remoteProvider: this.#remoteProvider,
+        remoteAddressOf: this.#remoteAddressOf,
         onRemoteChange: () => this.#publish({ type: 'service', service: this.status() }),
       })
       await server.start()

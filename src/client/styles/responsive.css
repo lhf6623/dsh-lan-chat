@@ -1,50 +1,54 @@
-/* DSH top-bar label width + panel responsive refinements. */
-[data-conversation-tabs] [role="tab"] [class*="tabLabel"] { max-width: none; }
-
-@container (min-width: 600px) {
-  .dlan-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+/* Container-based responsive rules (the DSH centre column can be any width). */
+@container dlanpage (max-width: 860px) {
+  .dlan-dash-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-@container (max-width: 700px) {
+@container dlanpage (max-width: 680px) {
+  .dlan-page-inner { padding: 24px 20px 40px; }
+  .dlan-masthead-title { font-size: 22px; }
+  .dlan-status-strip { gap: 12px; padding: 12px 14px; border-radius: 16px; }
+  .dlan-card { padding: 16px; border-radius: 16px; }
+  .dlan-settings-card { padding: 18px; }
+  .dlan-form-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .dlan-field-wide { grid-column: auto; }
+  .dlan-settings-actions > .dlan-actions { margin-left: 0; }
+  .dlan-remote-head { flex-wrap: wrap; gap: 10px; }
   .dlan-qr { width: 86px; height: 86px; }
-  .dlan-addr-row { gap: 10px; }
+  .dlan-addr { gap: 13px; }
 }
 
-@container (max-width: 620px) {
-  .dlan-head { padding: 16px; }
-  .dlan-body { padding: 14px; }
-  .dlan-card { padding: 14px; border-radius: 14px; }
-  .dlan-card-status { padding: 17px; }
-  .dlan-card-status .dlan-status-name { font-size: 24px; }
-  .dlan-title { font-size: 17px; }
-  .dlan-tabs { margin-left: 0; }
-  .dlan-qr { width: 86px; height: 86px; }
+@container dlanpage (max-width: 540px) {
+  .dlan-page-inner { padding-right: 16px; padding-left: 16px; }
+  .dlan-masthead { align-items: flex-start; }
+  .dlan-masthead-tools { width: 100%; justify-content: space-between; }
+  .dlan-status-strip { gap: 10px; padding: 12px 13px; }
+  .dlan-status-note { font-size: 12px; }
+  .dlan-status-cap { width: 7px; height: 7px; }
+  .dlan-btn { padding-right: 12px; padding-left: 12px; }
+  .dlan-btn-status { min-width: 64px; }
+  .dlan-addr { align-items: flex-start; }
+  .dlan-addr-main { gap: 10px; }
+  .dlan-qr { width: 78px; height: 78px; padding: 5px; border-radius: 12px; }
+  .dlan-qr-caption { font-size: 10.5px; }
+  .dlan-perm-grid { grid-template-columns: minmax(0, 1fr); }
+  .dlan-settings-actions .dlan-actions { width: 100%; }
+  .dlan-settings-actions .dlan-actions .dlan-btn { flex: 1 1 auto; }
+  .dlan-switch-card { align-items: flex-start; }
+  .dlan-activity-card .dlan-empty-state { padding-top: 12px; }
 }
 
-@media (max-width: 520px) {
-  .dlan-launcher { right: 12px; bottom: 12px; height: 40px; padding: 0 12px; }
-  .dlan-panel { right: 12px; bottom: 60px; width: calc(100vw - 24px); max-width: calc(100vw - 24px); height: min(80vh, 640px); border-radius: 14px; }
-  .dlan-view { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 12px); }
-  .dlan-panel-embedded { border-radius: 14px; }
-  .dlan-head { padding: 14px 12px 12px; gap: 10px; }
-  .dlan-brand { flex-basis: 160px; gap: 10px; }
-  .dlan-brand-mark { width: 36px; height: 36px; border-radius: 10px; }
-  .dlan-title { font-size: 17px; }
-  .dlan-tabs { width: 100%; margin-left: 0; }
-  .dlan-tab { flex: 1 1 0; min-height: 36px; }
-  .dlan-body { padding: 12px; gap: 12px; }
-  .dlan-card { padding: 14px 13px; border-radius: 14px; }
-  .dlan-card-status { padding: 16px; }
-  .dlan-card-status .dlan-status-name { font-size: 23px; }
-  .dlan-addr-row { gap: 10px; }
-  .dlan-qr { width: 84px; height: 84px; }
-  .dlan-columns { gap: 12px; }
-}
-
-@media (max-height: 520px) {
-  .dlan-panel { height: calc(100vh - 84px); }
+@media (pointer: coarse) {
+  .dlan-btn, .dlan-btn-small { min-height: 44px; }
+  .dlan-tab, .dlan-back { height: 44px; }
+  .dlan-banner-btn { min-height: 44px; }
+  .dlan-input, .dlan-remote-password-row .dlan-input, .dlan-remote-password-row .dlan-btn { height: 44px; }
+  .dlan-input { font-size: 16px; }
+  .dlan-switch::after { content: ''; position: absolute; inset: -9px -2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dlan-switch-knob { transition: none; }
+  .dlan-page *,
+  .dlan-page *::before,
+  .dlan-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .dlan-status-sweep { display: none; }
 }

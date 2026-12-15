@@ -1,89 +1,173 @@
-/* Address ticket, online clients, and logs. */
-.dlan-addr-list, .dlan-client-list { list-style: none; margin: 0; padding: 0; }
-.dlan-addr-list { display: flex; flex-direction: column; gap: 0; }
-.dlan-addr-row {
+/* Status strip, address/remote row, online clients and logs. */
+.dlan-service { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+/* Status strip: the animated Direct Line is the state; only non-running states add a label. */
+.dlan-status-strip {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--dlan-border);
+  padding: 14px 18px;
+  border: 1px solid var(--dlan-line);
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--dlan-accent) 5%, var(--dlan-card-bg)), var(--dlan-card-bg) 58%);
+  box-shadow: var(--dlan-shadow);
 }
-.dlan-addr-row:first-child { border-top: 0; padding-top: 0; }
-.dlan-addr-row:last-child { padding-bottom: 0; }
+.dlan-status-sense { display: flex; align-items: center; gap: 10px; flex: 1 1 120px; min-width: 0; }
+.dlan-status-cap { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--dlan-text-3); }
+.dlan-status-line {
+  position: relative;
+  flex: 1 1 auto;
+  height: 3px;
+  min-width: 24px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--dlan-line-strong);
+}
+.dlan-status-sweep {
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0;
+}
+.dlan-status-note { flex: 0 0 auto; color: var(--dlan-text-2); font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.dlan-btn-status { flex: 0 0 auto; min-width: 74px; }
+.dlan-status-strip[data-status='running'] .dlan-status-cap { background: var(--dlan-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-accent) 14%, transparent); }
+.dlan-status-strip[data-status='running'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-accent) 24%, transparent); }
+.dlan-status-strip[data-status='running'] .dlan-status-sweep,
+.dlan-status-strip[data-status='starting'] .dlan-status-sweep,
+.dlan-status-strip[data-status='stopping'] .dlan-status-sweep { animation: dlan-status-sweep 2.8s linear infinite; }
+.dlan-status-strip[data-status='starting'] .dlan-status-cap,
+.dlan-status-strip[data-status='stopping'] .dlan-status-cap { background: var(--dlan-warn); }
+.dlan-status-strip[data-status='starting'] .dlan-status-line,
+.dlan-status-strip[data-status='stopping'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-warn) 22%, transparent); }
+.dlan-status-strip[data-status='error'] .dlan-status-cap { background: var(--dlan-bad); }
+.dlan-status-strip[data-status='error'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-bad) 24%, transparent); }
+.dlan-status-strip[data-status='stopped'] .dlan-status-line,
+.dlan-status-strip[data-status='unknown'] .dlan-status-line {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, var(--dlan-line-strong) 50%, transparent 50%);
+  background-size: 8px 3px;
+  background-repeat: repeat-x;
+}
+@keyframes dlan-status-sweep {
+  0% { left: -30%; opacity: 0; }
+  16% { opacity: 0.95; }
+  84% { opacity: 0.95; }
+  100% { left: 100%; opacity: 0; }
+}
+
+/* Main row: address card beside the remote-control card. */
+.dlan-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.dlan-dash-grid > .dlan-card { display: flex; flex-direction: column; min-width: 0; }
+.dlan-dash-grid > .dlan-card > .dlan-card-head { flex: 0 0 auto; }
+
+/* Addresses / invite card -------------------------------------------------- */
+.dlan-address-card > .dlan-addr-list,
+.dlan-address-card > .dlan-empty { flex: 1 1 auto; }
+.dlan-address-card > .dlan-addr-list { justify-content: center; }
+.dlan-address-card > .dlan-empty { display: flex; align-items: center; justify-content: center; }
+.dlan-addr-list { display: flex; flex-direction: column; min-width: 0; }
+.dlan-addr { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--dlan-line-soft); }
+.dlan-addr:first-child { padding-top: 2px; border-top: 0; }
+.dlan-addr:last-child { padding-bottom: 0; }
+.dlan-qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
 .dlan-qr {
-  flex: 0 0 auto;
   width: 96px;
   height: 96px;
   padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--dlan-border);
+  border: 1px solid var(--dlan-line-soft);
+  border-radius: 14px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(8, 22, 36, 0.08);
+  box-shadow: 0 2px 8px rgba(8, 22, 36, 0.06);
 }
 .dlan-qr svg { display: block; width: 100%; height: 100%; }
+.dlan-qr-caption { color: var(--dlan-text-2); font-size: 11px; line-height: 1.4; white-space: nowrap; }
 .dlan-addr-main {
   display: flex;
-  flex: 1 1 160px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
   min-width: 0;
-  flex-direction: column;
-  gap: 10px;
 }
-.dlan-addr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.dlan-addr-text {
+.dlan-addr-url {
+  flex: 1 1 170px;
   min-width: 0;
   color: var(--dlan-text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
-  word-break: break-all;
+  word-break: break-word;
+  user-select: all;
 }
-.dlan-link-btn { cursor: pointer; }
+.dlan-addr-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-.dlan-client-list { display: flex; flex-direction: column; }
+/* Activity: online clients and logs share one tabbed card at the page bottom. */
+.dlan-activity-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+.dlan-activity-meta { color: var(--dlan-text-2); font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.dlan-activity-card > [role='tabpanel'] { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.dlan-activity-card .dlan-empty-state { flex: 1 1 auto; justify-content: center; }
+.dlan-client-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  min-width: 0;
+  max-height: 204px;
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .dlan-client {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--dlan-border);
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--dlan-line-soft);
+  border-radius: 12px;
+  background: var(--dlan-soft);
 }
-.dlan-client:first-child { border-top: 0; padding-top: 0; }
-.dlan-client:last-child { padding-bottom: 0; }
-.dlan-client-avatar {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--dsw-alias-bg-overlay);
-  color: var(--dlan-text-2);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-.dlan-client-main { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 1px; }
-.dlan-client-name { font-size: 12.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dlan-client-ip { color: var(--dlan-text-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; overflow-wrap: anywhere; }
-.dlan-client-time { flex: 0 0 auto; align-self: flex-start; color: var(--dlan-text-3); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dlan-client .dlan-avatar-lg { width: 34px; height: 34px; font-size: 12.5px; }
+.dlan-client-main { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.dlan-client-name { color: var(--dlan-text); font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlan-client-ip { color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.dlan-client-time { flex: 0 0 auto; align-self: flex-start; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.6; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.dlan-live { display: inline-flex; align-items: center; gap: 5px; color: var(--dlan-text-2); font-size: 11.5px; font-weight: 500; }
+/* Logs --------------------------------------------------------------------- */
+.dlan-live { display: inline-flex; align-items: center; gap: 6px; color: var(--dlan-text-2); font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .dlan-logs {
   display: flex;
   flex-direction: column;
-  max-height: 220px;
+  max-height: 244px;
   overflow-y: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
-  line-height: 1.55;
+  padding: 4px 12px;
+  border: 1px solid var(--dlan-line-soft);
+  border-radius: 12px;
+  background: var(--dlan-soft);
+  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 12px;
+  line-height: 1.6;
   scrollbar-width: thin;
 }
-.dlan-log-row { display: flex; gap: 9px; min-width: 0; padding: 6px 0; border-top: 1px solid var(--dlan-border); }
+.dlan-log-row { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 7px 0; border-top: 1px solid var(--dlan-line-soft); }
 .dlan-log-row:first-child { border-top: 0; }
-.dlan-log-time { flex: 0 0 auto; color: var(--dlan-text-3); font-variant-numeric: tabular-nums; }
-.dlan-log-msg { min-width: 0; color: var(--dlan-text-2); overflow-wrap: anywhere; white-space: pre-wrap; }
-.dlan-log-row[data-level="warn"] .dlan-log-msg { color: var(--dsw-alias-state-warn-label); }
-.dlan-log-row[data-level="error"] .dlan-log-msg { color: var(--dsw-alias-state-error-primary); }
+.dlan-log-time { flex: 0 0 auto; margin-top: 1px; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.6; white-space: nowrap; }
+.dlan-log-level { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--dlan-text-3); }
+.dlan-log-msg { flex: 1 1 auto; min-width: 0; color: var(--dlan-text-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.dlan-log-row[data-level='warn'] .dlan-log-level { background: var(--dlan-warn); }
+.dlan-log-row[data-level='error'] .dlan-log-level { background: var(--dlan-bad); }
+.dlan-log-row[data-level='warn'] .dlan-log-msg { color: var(--dlan-warn-ink); }
+.dlan-log-row[data-level='error'] .dlan-log-msg { color: var(--dlan-bad-ink); }

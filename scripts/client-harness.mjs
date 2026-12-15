@@ -87,15 +87,19 @@ module.apply(ctx)
 
 const failures = []
 if (source.includes('react/jsx-runtime')) failures.push('client.js 不应 require react/jsx-runtime（React 只能走宿主）')
-const view = registered.find((entry) => entry.name === 'conversation.view')
+const main = registered.find((entry) => entry.name === 'main')
+const sidebar = registered.find((entry) => entry.name === 'sidebar.panellist')
 if (registered.some((entry) => entry.name === 'shell.overlay')) failures.push('不应再注册 shell.overlay（右下角胶囊已移除）')
-if (!view) failures.push('缺少 conversation.view 槽位')
-if (view?.id !== 'lan-service') failures.push(`view 槽位 id 应为 lan-service，实际 ${view?.id}`)
-if (view?.order !== 50) failures.push(`view 槽位 order 应为 50，实际 ${view?.order}`)
-if (typeof view?.label !== 'function') failures.push('view 槽位缺少 label thunk')
-if (view?.label?.() !== '局域网聊天服务') failures.push(`view 标签应为「局域网聊天服务」，实际 ${view?.label?.()}`)
+if (registered.some((entry) => entry.name === 'conversation.view')) failures.push('不应再注册 conversation.view（已迁到左侧栏）')
+if (!main) failures.push('缺少 main 主页面槽位')
+if (main?.key !== 'lan-service') failures.push(`main 槽位 key 应为 lan-service，实际 ${main?.key}`)
+if (!sidebar) failures.push('缺少 sidebar.panellist 左侧栏入口')
+if (sidebar?.id !== 'lan-service') failures.push(`sidebar.panellist id 应为 lan-service，实际 ${sidebar?.id}`)
+if (sidebar?.order !== 20) failures.push(`sidebar.panellist order 应为 20（代码评审所在分组），实际 ${sidebar?.order}`)
+if (typeof sidebar?.label !== 'function') failures.push('sidebar.panellist 缺少 label thunk')
+if (sidebar?.label?.() !== '局域网聊天服务') failures.push(`侧栏标签应为「局域网聊天服务」，实际 ${sidebar?.label?.()}`)
 if (styleTags.length !== 1) failures.push(`应注入 1 个 style，实际 ${styleTags.length}`)
-if (!styleTags[0]?.textContent?.includes('.dlan-panel')) failures.push('样式里缺少 .dlan-panel')
+if (!styleTags[0]?.textContent?.includes('.dlan-page')) failures.push('样式里缺少 .dlan-page')
 if (localeRegistrations[0]?.namespace !== 'dsh-lan-chat') failures.push('locale 命名空间不对')
 if (!localeRegistrations[0]?.dicts?.zh?.title) failures.push('缺少中文文案')
 if (!localeRegistrations[0]?.dicts?.en?.title) failures.push('缺少英文文案')
@@ -148,7 +152,7 @@ if (!source.includes('/api/lan/remote')) failures.push('client.js 缺少远程�
 if (!styleTags[0]?.textContent?.includes('.dlan-remote-alert')) failures.push('样式里缺少 .dlan-remote-alert')
 if (!styleTags[0]?.textContent?.includes('.dlan-remote-password-form')) failures.push('样式里缺少 .dlan-remote-password-form')
 if (source.includes('remotePasswordHash') || source.includes('remotePasswordSalt')) failures.push('client 不应引用服务端密码哈希字段')
-for (const selector of ['.dlan-brand-mark', '.dlan-card-status', '.dlan-columns', '.dlan-perm-grid']) {
+for (const selector of ['.dlan-masthead', '.dlan-status-strip', '.dlan-status-sense', '.dlan-dash-grid', '.dlan-activity-card', '.dlan-tab-count', '.dlan-perm-grid']) {
   if (!styleTags[0]?.textContent?.includes(selector)) failures.push('样式里缺少 ' + selector)
 }
 
@@ -163,7 +167,13 @@ function nodeText(node) {
     const type = args[0]
     const props = args[1] || {}
     if (type === React.Fragment) return args.slice(2).map(nodeText).join(' ')
-    if (typeof type === 'function') return nodeText(type(props))
+    if (typeof type === 'function') {
+      const childNodes = args.slice(2)
+      const withChildren = childNodes.length === 0
+        ? props
+        : Object.assign({}, props, { children: childNodes.length === 1 ? childNodes[0] : childNodes })
+      return nodeText(type(withChildren))
+    }
     if (args.length > 2) return args.slice(2).map(nodeText).join(' ')
     return nodeText(props.children)
   }
@@ -171,19 +181,21 @@ function nodeText(node) {
 }
 
 try {
-  if (typeof view?.component !== 'function') {
-    failures.push('view 槽位缺少可渲染组件')
+  if (typeof main?.component !== 'function') {
+    failures.push('main 槽位缺少可渲染组件')
   } else {
     activeLocale = 'zh'
-    const zhText = nodeText(view.component())
+    const zhText = nodeText(main.component())
     if (!zhText.includes('局域网服务')) failures.push('中文虚拟渲染缺少面板标题')
-    if (!zhText.includes('服务')) failures.push('中文虚拟渲染缺少服务 tab')
-    if (!zhText.includes('设置')) failures.push('中文虚拟渲染缺少设置 tab')
+    if (!zhText.includes('服务设置')) failures.push('中文虚拟渲染缺少服务设置区域')
+    if (!zhText.includes('房间名') || !zhText.includes('最大客户端数')) failures.push('中文虚拟渲染缺少服务设置字段')
     if (!zhText.includes('正在读取服务状态…')) failures.push('中文虚拟渲染缺少初始加载文案')
+    if (!zhText.includes('返回会话')) failures.push('中文虚拟渲染缺少返回会话入口')
     activeLocale = 'en'
-    const enText = nodeText(view.component())
+    const enText = nodeText(main.component())
     if (!enText.includes('LAN service')) failures.push('英文虚拟渲染缺少面板标题')
-    if (!enText.includes('Settings')) failures.push('英文虚拟渲染缺少设置 tab')
+    if (!enText.includes('Service settings')) failures.push('英文虚拟渲染缺少服务设置区域')
+    if (!enText.includes('Room name') || !enText.includes('Maximum clients')) failures.push('英文虚拟渲染缺少服务设置字段')
     if (!enText.includes('Loading service status…')) failures.push('英文虚拟渲染缺少初始加载文案')
   }
 } catch (error) {
@@ -192,10 +204,14 @@ try {
   activeLocale = 'zh'
 }
 
+if (source.includes('-tab-service') || source.includes('-tab-settings')) {
+  failures.push('服务与设置已合并为一页，不应保留顶部 tab 切换')
+}
+
 if (failures.length > 0) {
   console.error('client harness FAILED:')
   for (const failure of failures) console.error(`  ✗ ${failure}`)
   process.exitCode = 1
 } else {
-  console.log('client harness ok: conversation.view(lan-service, 局域网聊天服务) + styles + locale(zh/en); no shell.overlay')
+  console.log('client harness ok: sidebar.panellist + main(lan-service, 局域网聊天服务) + styles + locale(zh/en); no conversation.view/shell.overlay')
 }

@@ -38,6 +38,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/client/index.tsx
 var index_exports = {};
 __export(index_exports, {
+  PANEL_ID: () => PANEL_ID,
   apply: () => apply,
   inject: () => inject
 });
@@ -49,19 +50,19 @@ var h = React.createElement;
 var Fragment2 = React.Fragment;
 
 // src/client/styles/base.css
-var base_default = '/* DSH panel \xB7 Direct Line. Host colours come from --dsw-alias-*; the brand rail/accent is ink navy + signal blue. */\n.dlan-view, .dlan-panel, .dlan-launcher {\n  --dlan-rail: #102433;\n  --dlan-rail-2: #193448;\n  --dlan-rail-line: rgba(228, 242, 250, 0.16);\n  --dlan-rail-text: #f2f7fb;\n  --dlan-rail-muted: #a9bdcc;\n  --dlan-accent: #235bd3;\n  --dlan-accent-strong: #1746a8;\n  --dlan-accent-bright: #75aefb;\n  --dlan-accent-bright-hover: #9dc4ff;\n  --dlan-accent-ink: #061b33;\n  --dlan-accent-soft: rgba(35, 91, 211, 0.12);\n  --dlan-text: var(--dsw-alias-label-primary);\n  --dlan-text-2: var(--dsw-alias-label-secondary);\n  --dlan-text-3: var(--dsw-alias-label-caption);\n  --dlan-surface: var(--dsw-alias-bg-layer-1);\n  --dlan-surface-2: var(--dsw-alias-bg-layer-2);\n  --dlan-field: var(--dsw-alias-bg-base);\n  --dlan-border: var(--dsw-alias-border-l1);\n  --dlan-border-strong: var(--dsw-alias-border-l2);\n}\n\n.dlan-panel *, .dlan-panel *::before, .dlan-panel *::after { box-sizing: border-box; }\n\n.dlan-launcher {\n  position: fixed;\n  right: 20px;\n  bottom: 20px;\n  z-index: 60;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  height: 42px;\n  padding: 0 14px;\n  border: 1px solid var(--dlan-rail-line);\n  border-radius: 12px;\n  background: var(--dlan-rail);\n  color: var(--dlan-rail-text);\n  cursor: pointer;\n  font: inherit;\n  font-size: 13px;\n  font-weight: 600;\n  box-shadow: 0 12px 30px rgba(6, 20, 34, 0.22);\n}\n.dlan-launcher:hover { background: var(--dlan-rail-2); }\n.dlan-launcher-label { white-space: nowrap; }\n.dlan-panel :focus-visible, .dlan-launcher:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 2px;\n}\n\n.dlan-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-idle-primary);\n  flex: 0 0 auto;\n}\n.dlan-dot[data-status="running"] { background: var(--dsw-alias-state-success-primary); }\n.dlan-dot[data-status="starting"], .dlan-dot[data-status="stopping"] { background: var(--dsw-alias-state-warn-primary); }\n.dlan-dot[data-status="error"] { background: var(--dsw-alias-state-error-primary); }\n.dlan-dot-small { width: 6px; height: 6px; }\n.dlan-badge {\n  min-width: 20px;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 7px;\n  background: var(--dlan-accent);\n  color: #fff;\n  font-size: 11px;\n  line-height: 20px;\n  text-align: center;\n  font-variant-numeric: tabular-nums;\n}\n\n.dlan-panel {\n  position: fixed;\n  right: 20px;\n  bottom: 68px;\n  z-index: 61;\n  width: 420px;\n  max-width: calc(100vw - 40px);\n  height: min(78vh, 620px);\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  border: 1px solid var(--dlan-border);\n  border-radius: 18px;\n  background: var(--dlan-surface);\n  color: var(--dlan-text);\n  box-shadow: 0 24px 64px rgba(6, 20, 34, 0.25);\n  font: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n}\n.dlan-view {\n  display: flex;\n  flex: 1 1 auto;\n  min-height: 0;\n  height: 100%;\n  box-sizing: border-box;\n  overflow: hidden;\n  padding: 20px 24px calc(var(--dsh-composer-height, 152px) + 20px);\n}\n.dlan-view-inner {\n  container-type: inline-size;\n  display: flex;\n  flex: 1 1 auto;\n  min-height: 0;\n  width: 100%;\n  max-width: 980px;\n  margin: 0 auto;\n}\n.dlan-panel.dlan-panel-embedded {\n  position: static;\n  inset: auto;\n  flex: 1 1 auto;\n  width: 100%;\n  height: 100%;\n  max-width: none;\n  max-height: none;\n  min-height: 0;\n  border-radius: 20px;\n  border-color: var(--dlan-border);\n  box-shadow: 0 1px 2px rgba(8, 22, 36, 0.04);\n}\n\n.dlan-head {\n  flex: 0 0 auto;\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  padding: 18px 22px 16px;\n  border-bottom: 1px solid var(--dlan-rail-line);\n  background-color: var(--dlan-rail);\n  background-image: radial-gradient(rgba(244, 247, 241, 0.12) 0.8px, transparent 0.8px);\n  background-size: 16px 16px;\n  color: var(--dlan-rail-text);\n}\n.dlan-brand {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 220px;\n}\n.dlan-brand-mark {\n  width: 42px;\n  height: 42px;\n  flex: 0 0 auto;\n  display: grid;\n  place-items: center;\n  border-radius: 12px;\n  background: var(--dlan-accent);\n  color: #fff;\n}\n.dlan-head-main {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n.dlan-title {\n  color: var(--dlan-rail-text);\n  font-size: 19px;\n  font-weight: 700;\n  line-height: 1.3;\n  letter-spacing: -0.015em;\n}\n.dlan-head-sub {\n  color: var(--dlan-rail-muted);\n  font-size: 12.5px;\n  line-height: 1.4;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.dlan-tabs {\n  display: flex;\n  gap: 3px;\n  margin-left: auto;\n  padding: 3px;\n  border-radius: 12px;\n  border: 1px solid var(--dlan-rail-line);\n  background: rgba(255, 255, 255, 0.07);\n}\n.dlan-tab {\n  min-height: 32px;\n  padding: 4px 13px;\n  border: 0;\n  border-radius: 9px;\n  background: transparent;\n  color: var(--dlan-rail-muted);\n  font: inherit;\n  font-size: 12.5px;\n  font-weight: 600;\n  cursor: pointer;\n}\n.dlan-tab:hover { background: rgba(255, 255, 255, 0.1); color: var(--dlan-rail-text); }\n.dlan-tab[data-active="true"] { background: var(--dlan-rail-text); color: var(--dlan-rail); }\n.dlan-icon-btn {\n  width: 36px;\n  height: 36px;\n  border: 0;\n  border-radius: 10px;\n  background: transparent;\n  color: var(--dlan-rail-muted);\n  font-size: 20px;\n  line-height: 1;\n  cursor: pointer;\n}\n.dlan-icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--dlan-rail-text); }\n\n.dlan-banner {\n  flex: 0 0 auto;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 14px 20px 0;\n  padding: 10px 12px;\n  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);\n  border-radius: 12px;\n  background: var(--dsw-alias-interactive-bg-hover-danger);\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12.5px;\n  line-height: 1.5;\n}\n.dlan-banner span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }\n.dlan-banner-btn {\n  flex: 0 0 auto;\n  height: 30px;\n  padding: 0 11px;\n  border-radius: 8px;\n  border: 1px solid var(--dlan-border-strong);\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  font-size: 12px;\n  cursor: pointer;\n}\n.dlan-banner-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n\n.dlan-body {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-height: 0;\n  overflow-y: auto;\n  padding: 18px 20px 22px;\n  scrollbar-width: thin;\n}\n.dlan-card {\n  min-width: 0;\n  padding: 16px 18px;\n  border: 1px solid var(--dlan-border);\n  border-radius: 16px;\n  background: var(--dlan-surface);\n}\n.dlan-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 10px;\n  color: var(--dlan-text-2);\n  font-size: 12.5px;\n  font-weight: 700;\n  line-height: 1.4;\n}\n.dlan-pill {\n  flex: 0 0 auto;\n  display: inline-flex;\n  align-items: center;\n  min-height: 22px;\n  padding: 2px 8px;\n  border-radius: 7px;\n  background: var(--dsw-alias-bg-overlay);\n  color: var(--dlan-text-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.3;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.dlan-status { display: flex; align-items: center; gap: 12px; min-width: 0; }\n.dlan-status-text { min-width: 0; flex: 1 1 auto; }\n.dlan-status-name { font-weight: 600; font-size: 14px; }\n.dlan-sub { color: var(--dlan-text-2); font-size: 12px; overflow-wrap: anywhere; }\n.dlan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.dlan-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: 36px;\n  padding: 0 14px;\n  border: 1px solid var(--dlan-border-strong);\n  border-radius: 10px;\n  background: transparent;\n  color: var(--dlan-text);\n  font: inherit;\n  font-size: 12.5px;\n  font-weight: 600;\n  white-space: nowrap;\n  text-decoration: none;\n  cursor: pointer;\n}\n.dlan-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.dlan-btn[disabled] { opacity: 0.5; cursor: default; pointer-events: none; }\n.dlan-btn-primary { background: var(--dlan-accent); color: #fff; border-color: transparent; }\n.dlan-btn-primary:hover { background: var(--dlan-accent-strong); }\n.dlan-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, var(--dlan-border-strong)); }\n.dlan-btn-danger:hover { background: var(--dsw-alias-interactive-bg-hover-danger); }\n.dlan-btn-small { height: 32px; padding: 0 11px; font-size: 12px; }\n\n/* Status hero */\n.dlan-card-status {\n  position: relative;\n  overflow: hidden;\n  padding: 20px 22px;\n  border-color: rgba(255, 255, 255, 0.06);\n  background-color: var(--dlan-rail);\n  background-image: radial-gradient(rgba(244, 247, 241, 0.12) 0.9px, transparent 0.9px);\n  background-size: 16px 16px;\n  color: var(--dlan-rail-text);\n}\n.dlan-card-status .dlan-status { align-items: center; gap: 14px; }\n.dlan-card-status .dlan-status-text { flex: 1 1 auto; }\n.dlan-card-status .dlan-status-name {\n  color: var(--dlan-rail-text);\n  font-size: 27px;\n  font-weight: 700;\n  line-height: 1.15;\n  letter-spacing: -0.025em;\n}\n.dlan-card-status .dlan-sub { margin-top: 3px; color: var(--dlan-rail-muted); font-size: 13px; }\n.dlan-card-status .dlan-dot { width: 10px; height: 10px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08); }\n.dlan-card-status .dlan-pill { background: rgba(255, 255, 255, 0.1); color: var(--dlan-rail-text); }\n.dlan-card-status .dlan-note { margin-top: 10px; color: var(--dlan-rail-muted); }\n.dlan-card-status .dlan-err { color: #ffb3a6; }\n.dlan-card-status .dlan-actions { margin-top: 16px; }\n.dlan-card-status .dlan-actions .dlan-btn { border-color: var(--dlan-rail-line); background: rgba(255, 255, 255, 0.07); color: var(--dlan-rail-text); }\n.dlan-card-status .dlan-actions .dlan-btn:hover { background: rgba(255, 255, 255, 0.14); }\n.dlan-card-status .dlan-actions .dlan-btn-primary { border-color: transparent; background: var(--dlan-accent-bright); color: var(--dlan-accent-ink); }\n.dlan-card-status .dlan-actions .dlan-btn-primary:hover { background: var(--dlan-accent-bright-hover); }\n.dlan-card-status .dlan-actions .dlan-btn-primary[disabled] { background: rgba(255, 255, 255, 0.06); color: var(--dlan-rail-muted); }\n.dlan-card-status .dlan-actions .dlan-btn-danger { color: #ffb3a6; border-color: rgba(255, 179, 166, 0.4); }\n.dlan-card-status .dlan-actions .dlan-btn-danger:hover { background: rgba(255, 120, 110, 0.16); }\n\n/* Addresses + clients sit side by side when the embedded pane has room. */\n.dlan-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }\n\n.dlan-empty { padding: 6px 0; color: var(--dlan-text-2); font-size: 12.5px; line-height: 1.6; }\n.dlan-empty-center { margin: auto; max-width: 280px; padding: 36px 0; text-align: center; color: var(--dlan-text-2); }\n.dlan-err { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; margin-top: 8px; }\n.dlan-note { color: var(--dlan-text-3); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }\n.dlan-warn { color: var(--dsw-alias-state-warn-label); }\n';
+var base_default = "/* DSH LAN service page \u2014 Direct Line control desk.\n   Host colours come from --dsw-alias-*; the ink + signal-blue palette and the\n   connection wire are the only brand-local values. */\n.dlan-page {\n  --dlan-accent: #235bd3;\n  --dlan-accent-strong: #1746a8;\n  --dlan-on-accent: #ffffff;\n  --dlan-mark-bg: #102433;\n  --dlan-mark-fg: #f2f7fb;\n  --dlan-text: var(--dsw-alias-label-primary);\n  --dlan-text-2: var(--dsw-alias-label-secondary);\n  --dlan-text-3: var(--dsw-alias-label-tertiary);\n  --dlan-card-bg: var(--dsw-alias-bg-layer-1);\n  --dlan-tab-on: var(--dsw-alias-bg-layer-1);\n  --dlan-soft: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base));\n  --dlan-soft-2: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, var(--dsw-alias-bg-base));\n  --dlan-line: var(--dsw-alias-border-l2);\n  --dlan-line-soft: var(--dsw-alias-border-l1);\n  --dlan-line-strong: var(--dsw-alias-border-l4);\n  --dlan-good: var(--dsw-alias-state-success-primary);\n  --dlan-warn: var(--dsw-alias-state-warn-primary);\n  --dlan-bad: var(--dsw-alias-state-error-primary);\n  --dlan-good-ink: color-mix(in srgb, var(--dsw-alias-state-success-primary) 58%, var(--dsw-alias-label-primary));\n  --dlan-warn-ink: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 50%, var(--dsw-alias-label-primary));\n  --dlan-bad-ink: color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, var(--dsw-alias-label-primary));\n  --dlan-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);\n\n  position: relative;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  height: 100%;\n  overflow-x: hidden;\n  overflow-y: auto;\n  container-name: dlanpage;\n  container-type: inline-size;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dlan-text);\n  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);\n  font-size: 14px;\n  line-height: 1.55;\n  scrollbar-width: thin;\n  scrollbar-color: var(--dlan-line-strong) transparent;\n  -webkit-font-smoothing: antialiased;\n}\nbody[data-ds-dark-theme] .dlan-page {\n  --dlan-accent: #7aaaff;\n  --dlan-accent-strong: #a6c8ff;\n  --dlan-on-accent: #061b33;\n  --dlan-mark-bg: #7aaaff;\n  --dlan-mark-fg: #061b33;\n  --dlan-card-bg: var(--dsw-alias-bg-layer-1);\n  --dlan-tab-on: var(--dsw-alias-bg-layer-2);\n  --dlan-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);\n}\n.dlan-page *,\n.dlan-page *::before,\n.dlan-page *::after { box-sizing: border-box; }\n.dlan-page :where(h1, h2, h3, p, ul, ol, form) { margin: 0; }\n.dlan-page :where(ul, ol) { padding: 0; list-style: none; }\n.dlan-page :where(button, input) { font: inherit; }\n.dlan-page :where(button, a) { -webkit-tap-highlight-color: transparent; }\n.dlan-page :where(a, button, input, [tabindex]):focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary);\n  outline-offset: 2px;\n}\n.dlan-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n.dlan-mono {\n  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);\n  font-variant-numeric: tabular-nums;\n}\n\n/* Page column --------------------------------------------------------------- */\n.dlan-page-inner {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  max-width: 1120px;\n  margin: 0 auto;\n  padding: 32px clamp(22px, 4cqw, 48px) 56px;\n}\nhtml[data-platform='darwin'] .dlan-page-inner {\n  padding-top: calc(32px + var(--dsh-frame-top-clearance, 0px));\n}\n.dlan-masthead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 12px 24px;\n}\n.dlan-masthead-id { display: flex; align-items: center; gap: 13px; min-width: 0; }\n.dlan-masthead-mark {\n  display: grid;\n  place-items: center;\n  flex: 0 0 auto;\n  width: 42px;\n  height: 42px;\n  border-radius: 13px;\n  background: var(--dlan-mark-bg);\n  color: var(--dlan-mark-fg);\n}\n.dlan-masthead-copy { min-width: 0; }\n.dlan-masthead-title {\n  margin: 0;\n  color: var(--dlan-text);\n  font-size: 26px;\n  font-weight: 600;\n  line-height: 1.2;\n  letter-spacing: -0.02em;\n  text-wrap: balance;\n}\n.dlan-masthead-sub { margin: 4px 0 0; color: var(--dlan-text-2); font-size: 13px; line-height: 1.5; }\n.dlan-masthead-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; min-width: 0; }\n.dlan-sse { display: inline-flex; align-items: center; gap: 7px; color: var(--dlan-text-2); font-size: 12.5px; white-space: nowrap; }\n.dlan-sse-dot {\n  width: 7px;\n  height: 7px;\n  flex: 0 0 auto;\n  border-radius: 50%;\n  background: var(--dlan-warn);\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-warn) 18%, transparent);\n}\n.dlan-sse[data-state='live'] .dlan-sse-dot {\n  background: var(--dlan-good);\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-good) 18%, transparent);\n}\n.dlan-sse[data-state='down'] .dlan-sse-dot {\n  background: var(--dlan-bad);\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-bad) 18%, transparent);\n}\n.dlan-back {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 34px;\n  padding: 0 11px;\n  border: 1px solid var(--dlan-line);\n  border-radius: 10px;\n  background: transparent;\n  color: var(--dlan-text-2);\n  font-size: 12.5px;\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;\n}\n.dlan-back:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dlan-text); }\n.dlan-page .dlan-back:focus-visible { outline-offset: 2px; }\n.dlan-tabs {\n  display: inline-flex;\n  gap: 2px;\n  padding: 3px;\n  border-radius: 12px;\n  background: var(--dlan-soft-2);\n}\n.dlan-tab {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-width: 76px;\n  height: 34px;\n  padding: 0 16px;\n  border: 0;\n  border-radius: 9px;\n  background: transparent;\n  color: var(--dlan-text-2);\n  font-size: 13px;\n  font-weight: 600;\n  cursor: pointer;\n  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;\n}\n.dlan-tab:hover { color: var(--dlan-text); }\n.dlan-tab-count {\n  display: inline-grid;\n  place-items: center;\n  min-width: 20px;\n  height: 18px;\n  padding: 0 5px;\n  border-radius: 6px;\n  background: var(--dlan-soft-2);\n  color: var(--dlan-text-2);\n  font-size: 11px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  line-height: 1;\n}\n.dlan-tab[data-active='true'] .dlan-tab-count { color: var(--dlan-text); }\n.dlan-tab[data-active='true'] {\n  background: var(--dlan-tab-on);\n  color: var(--dlan-text);\n  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--dlan-line-soft);\n}\n.dlan-banner {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  margin-top: 16px;\n  padding: 11px 14px;\n  border: 1px solid color-mix(in srgb, var(--dlan-bad) 32%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--dlan-bad) 7%, transparent);\n  color: var(--dlan-bad-ink);\n  font-size: 13px;\n  line-height: 1.5;\n}\n.dlan-banner span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }\n.dlan-banner-btn {\n  flex: 0 0 auto;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid color-mix(in srgb, var(--dlan-bad) 28%, transparent);\n  border-radius: 8px;\n  background: transparent;\n  color: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  cursor: pointer;\n}\n.dlan-banner-btn:hover { background: var(--dsw-alias-interactive-bg-hover-danger); }\n.dlan-page-body { margin-top: 20px; min-width: 0; }\n.dlan-page-foot {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-top: 28px;\n  color: var(--dlan-text-2);\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dlan-page-foot::before {\n  content: '';\n  width: 18px;\n  height: 1px;\n  flex: 0 0 auto;\n  background: var(--dlan-line-strong);\n}\n\n/* Shared controls ----------------------------------------------------------- */\n.dlan-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 36px;\n  padding: 0 14px;\n  border: 1px solid var(--dlan-line-strong);\n  border-radius: 10px;\n  background: transparent;\n  color: var(--dlan-text);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  text-decoration: none;\n  cursor: pointer;\n  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;\n}\n.dlan-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }\n.dlan-btn:disabled { opacity: 0.45; cursor: default; }\n.dlan-btn[aria-busy='true'] { cursor: progress; }\n.dlan-btn-primary { border-color: transparent; background: var(--dlan-accent); color: var(--dlan-on-accent); }\n.dlan-btn-primary:hover:not(:disabled) { background: var(--dlan-accent-strong); }\n.dlan-btn-danger { border-color: color-mix(in srgb, var(--dlan-bad) 30%, var(--dlan-line-strong)); color: var(--dlan-bad-ink); }\n.dlan-btn-danger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger); }\n.dlan-btn-quiet-danger { border-color: transparent; color: var(--dlan-bad-ink); }\n.dlan-btn-quiet-danger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger); }\n.dlan-btn-small { height: 32px; padding: 0 10px; border-radius: 9px; font-size: 12.5px; }\n.dlan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dlan-dot {\n  display: inline-block;\n  width: 8px;\n  height: 8px;\n  flex: 0 0 auto;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-idle-primary, var(--dlan-text-3));\n}\n.dlan-dot[data-status='running'] { background: var(--dlan-good); }\n.dlan-dot[data-status='starting'], .dlan-dot[data-status='stopping'] { background: var(--dlan-warn); }\n.dlan-dot[data-status='error'] { background: var(--dlan-bad); }\n.dlan-dot-small { width: 6px; height: 6px; }\n.dlan-count {\n  display: inline-grid;\n  place-items: center;\n  min-width: 26px;\n  height: 22px;\n  padding: 0 8px;\n  border-radius: 7px;\n  background: var(--dlan-soft-2);\n  color: var(--dlan-text-2);\n  font-size: 12px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  line-height: 1;\n}\n.dlan-pill {\n  display: inline-flex;\n  align-items: center;\n  min-height: 22px;\n  padding: 2px 8px;\n  border-radius: 6px;\n  background: var(--dlan-soft-2);\n  color: var(--dlan-text-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.3;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.dlan-card {\n  min-width: 0;\n  padding: 18px 20px;\n  border: 1px solid var(--dlan-line);\n  border-radius: 18px;\n  background: var(--dlan-card-bg);\n  box-shadow: var(--dlan-shadow);\n}\n.dlan-card-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  margin-bottom: 14px;\n}\n.dlan-card-heading { min-width: 0; }\n.dlan-card-title {\n  margin: 0;\n  color: var(--dlan-text);\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.4;\n  letter-spacing: -0.005em;\n}\n.dlan-card-sub { display: block; margin-top: 2px; color: var(--dlan-text-2); font-size: 12.5px; line-height: 1.5; }\n.dlan-card-lead { margin: 5px 0 0; color: var(--dlan-text-2); font-size: 13px; line-height: 1.55; }\n.dlan-empty { padding: 4px 0; color: var(--dlan-text-2); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }\n.dlan-empty-state {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 9px;\n  padding: 22px 10px 18px;\n  color: var(--dlan-text-2);\n  font-size: 13px;\n  line-height: 1.55;\n  text-align: center;\n}\n.dlan-empty-mark {\n  display: grid;\n  place-items: center;\n  width: 42px;\n  height: 42px;\n  border-radius: 12px;\n  background: var(--dlan-soft-2);\n  color: var(--dlan-text-3);\n}\n.dlan-empty-state p { margin: 0; }\n.dlan-alert {\n  padding: 10px 12px;\n  border: 1px solid color-mix(in srgb, var(--dlan-bad) 32%, transparent);\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--dlan-bad) 7%, transparent);\n  color: var(--dlan-bad-ink);\n  font-size: 12.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n.dlan-note { color: var(--dlan-text-2); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }\n.dlan-warn { color: var(--dlan-warn-ink); }\n.dlan-hint { color: var(--dlan-text-2); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }\n.dlan-save-note { color: var(--dlan-good-ink); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-save-error { color: var(--dlan-bad-ink); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-sep { color: var(--dlan-text-3); }\n\n/* Avatars ------------------------------------------------------------------ */\n.dlan-avatars { display: inline-flex; align-items: center; flex: 0 0 auto; }\n.dlan-avatar {\n  display: inline-grid;\n  place-items: center;\n  width: 32px;\n  height: 32px;\n  flex: 0 0 auto;\n  border: 2px solid var(--dlan-card-bg);\n  border-radius: 50%;\n  background: color-mix(in srgb, var(--dsw-static-blue-500) 16%, var(--dlan-card-bg));\n  color: var(--dlan-text);\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1;\n  user-select: none;\n}\n.dlan-avatars .dlan-avatar + .dlan-avatar { margin-left: -8px; }\n.dlan-avatar[data-tone='1'] { background: color-mix(in srgb, var(--dsw-static-green-500) 16%, var(--dlan-card-bg)); }\n.dlan-avatar[data-tone='2'] { background: color-mix(in srgb, var(--dsw-static-amber-500) 19%, var(--dlan-card-bg)); }\n.dlan-avatar[data-tone='3'] { background: color-mix(in srgb, var(--dsw-static-violet-400) 19%, var(--dlan-card-bg)); }\n.dlan-avatar-more { color: var(--dlan-text-2); background: var(--dlan-soft-2); border-color: var(--dlan-card-bg); }\n.dlan-avatar-empty { border: 1px dashed var(--dlan-line-strong); background: transparent; color: var(--dlan-text-3); }\n.dlan-avatar-lg { width: 38px; height: 38px; border: 0; border-radius: 12px; font-size: 14px; }\n\n/* Loading ------------------------------------------------------------------ */\n.dlan-loading {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 11px;\n  min-height: 240px;\n  padding: 32px 16px;\n  color: var(--dlan-text-2);\n  font-size: 13px;\n}\n.dlan-loading-mark {\n  display: grid;\n  place-items: center;\n  width: 40px;\n  height: 40px;\n  border-radius: 12px;\n  background: var(--dlan-soft-2);\n  color: var(--dlan-accent);\n}\n";
 
 // src/client/styles/service.css
-var service_default = '/* Address ticket, online clients, and logs. */\n.dlan-addr-list, .dlan-client-list { list-style: none; margin: 0; padding: 0; }\n.dlan-addr-list { display: flex; flex-direction: column; gap: 0; }\n.dlan-addr-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  min-width: 0;\n  padding: 12px 0;\n  border-top: 1px solid var(--dlan-border);\n}\n.dlan-addr-row:first-child { border-top: 0; padding-top: 0; }\n.dlan-addr-row:last-child { padding-bottom: 0; }\n.dlan-qr {\n  flex: 0 0 auto;\n  width: 96px;\n  height: 96px;\n  padding: 6px;\n  border-radius: 12px;\n  border: 1px solid var(--dlan-border);\n  background: #fff;\n  box-shadow: 0 2px 8px rgba(8, 22, 36, 0.08);\n}\n.dlan-qr svg { display: block; width: 100%; height: 100%; }\n.dlan-addr-main {\n  display: flex;\n  flex: 1 1 160px;\n  min-width: 0;\n  flex-direction: column;\n  gap: 10px;\n}\n.dlan-addr-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.dlan-addr-text {\n  min-width: 0;\n  color: var(--dlan-text);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 12.5px;\n  font-weight: 550;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n  word-break: break-all;\n}\n.dlan-link-btn { cursor: pointer; }\n\n.dlan-client-list { display: flex; flex-direction: column; }\n.dlan-client {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 10px 0;\n  border-top: 1px solid var(--dlan-border);\n}\n.dlan-client:first-child { border-top: 0; padding-top: 0; }\n.dlan-client:last-child { padding-bottom: 0; }\n.dlan-client-avatar {\n  width: 30px;\n  height: 30px;\n  flex: 0 0 auto;\n  display: inline-grid;\n  place-items: center;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-overlay);\n  color: var(--dlan-text-2);\n  font-size: 12px;\n  font-weight: 700;\n  line-height: 1;\n}\n.dlan-client-main { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 1px; }\n.dlan-client-name { font-size: 12.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.dlan-client-ip { color: var(--dlan-text-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; overflow-wrap: anywhere; }\n.dlan-client-time { flex: 0 0 auto; align-self: flex-start; color: var(--dlan-text-3); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n\n.dlan-live { display: inline-flex; align-items: center; gap: 5px; color: var(--dlan-text-2); font-size: 11.5px; font-weight: 500; }\n.dlan-logs {\n  display: flex;\n  flex-direction: column;\n  max-height: 220px;\n  overflow-y: auto;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 1.55;\n  scrollbar-width: thin;\n}\n.dlan-log-row { display: flex; gap: 9px; min-width: 0; padding: 6px 0; border-top: 1px solid var(--dlan-border); }\n.dlan-log-row:first-child { border-top: 0; }\n.dlan-log-time { flex: 0 0 auto; color: var(--dlan-text-3); font-variant-numeric: tabular-nums; }\n.dlan-log-msg { min-width: 0; color: var(--dlan-text-2); overflow-wrap: anywhere; white-space: pre-wrap; }\n.dlan-log-row[data-level="warn"] .dlan-log-msg { color: var(--dsw-alias-state-warn-label); }\n.dlan-log-row[data-level="error"] .dlan-log-msg { color: var(--dsw-alias-state-error-primary); }\n';
+var service_default = "/* Status strip, address/remote row, online clients and logs. */\n.dlan-service { display: flex; flex-direction: column; gap: 18px; min-width: 0; }\n\n/* Status strip: the animated Direct Line is the state; only non-running states add a label. */\n.dlan-status-strip {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 18px;\n  border: 1px solid var(--dlan-line);\n  border-radius: 18px;\n  background:\n    linear-gradient(90deg, color-mix(in srgb, var(--dlan-accent) 5%, var(--dlan-card-bg)), var(--dlan-card-bg) 58%);\n  box-shadow: var(--dlan-shadow);\n}\n.dlan-status-sense { display: flex; align-items: center; gap: 10px; flex: 1 1 120px; min-width: 0; }\n.dlan-status-cap { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--dlan-text-3); }\n.dlan-status-line {\n  position: relative;\n  flex: 1 1 auto;\n  height: 3px;\n  min-width: 24px;\n  overflow: hidden;\n  border-radius: 3px;\n  background: var(--dlan-line-strong);\n}\n.dlan-status-sweep {\n  position: absolute;\n  top: 0;\n  left: -30%;\n  width: 30%;\n  height: 100%;\n  border-radius: 3px;\n  background: linear-gradient(90deg, transparent, #fff, transparent);\n  opacity: 0;\n}\n.dlan-status-note { flex: 0 0 auto; color: var(--dlan-text-2); font-size: 13px; line-height: 1.4; white-space: nowrap; }\n.dlan-btn-status { flex: 0 0 auto; min-width: 74px; }\n.dlan-status-strip[data-status='running'] .dlan-status-cap { background: var(--dlan-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-accent) 14%, transparent); }\n.dlan-status-strip[data-status='running'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-accent) 24%, transparent); }\n.dlan-status-strip[data-status='running'] .dlan-status-sweep,\n.dlan-status-strip[data-status='starting'] .dlan-status-sweep,\n.dlan-status-strip[data-status='stopping'] .dlan-status-sweep { animation: dlan-status-sweep 2.8s linear infinite; }\n.dlan-status-strip[data-status='starting'] .dlan-status-cap,\n.dlan-status-strip[data-status='stopping'] .dlan-status-cap { background: var(--dlan-warn); }\n.dlan-status-strip[data-status='starting'] .dlan-status-line,\n.dlan-status-strip[data-status='stopping'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-warn) 22%, transparent); }\n.dlan-status-strip[data-status='error'] .dlan-status-cap { background: var(--dlan-bad); }\n.dlan-status-strip[data-status='error'] .dlan-status-line { background: color-mix(in srgb, var(--dlan-bad) 24%, transparent); }\n.dlan-status-strip[data-status='stopped'] .dlan-status-line,\n.dlan-status-strip[data-status='unknown'] .dlan-status-line {\n  background-color: transparent;\n  background-image: linear-gradient(90deg, var(--dlan-line-strong) 50%, transparent 50%);\n  background-size: 8px 3px;\n  background-repeat: repeat-x;\n}\n@keyframes dlan-status-sweep {\n  0% { left: -30%; opacity: 0; }\n  16% { opacity: 0.95; }\n  84% { opacity: 0.95; }\n  100% { left: 100%; opacity: 0; }\n}\n\n/* Main row: address card beside the remote-control card. */\n.dlan-dash-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);\n  gap: 16px;\n  align-items: stretch;\n}\n.dlan-dash-grid > .dlan-card { display: flex; flex-direction: column; min-width: 0; }\n.dlan-dash-grid > .dlan-card > .dlan-card-head { flex: 0 0 auto; }\n\n/* Addresses / invite card -------------------------------------------------- */\n.dlan-address-card > .dlan-addr-list,\n.dlan-address-card > .dlan-empty { flex: 1 1 auto; }\n.dlan-address-card > .dlan-addr-list { justify-content: center; }\n.dlan-address-card > .dlan-empty { display: flex; align-items: center; justify-content: center; }\n.dlan-addr-list { display: flex; flex-direction: column; min-width: 0; }\n.dlan-addr { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--dlan-line-soft); }\n.dlan-addr:first-child { padding-top: 2px; border-top: 0; }\n.dlan-addr:last-child { padding-bottom: 0; }\n.dlan-qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }\n.dlan-qr {\n  width: 96px;\n  height: 96px;\n  padding: 6px;\n  border: 1px solid var(--dlan-line-soft);\n  border-radius: 14px;\n  background: #fff;\n  box-shadow: 0 2px 8px rgba(8, 22, 36, 0.06);\n}\n.dlan-qr svg { display: block; width: 100%; height: 100%; }\n.dlan-qr-caption { color: var(--dlan-text-2); font-size: 11px; line-height: 1.4; white-space: nowrap; }\n.dlan-addr-main {\n  display: flex;\n  flex: 1 1 auto;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 16px;\n  min-width: 0;\n}\n.dlan-addr-url {\n  flex: 1 1 170px;\n  min-width: 0;\n  color: var(--dlan-text);\n  font-size: 13.5px;\n  font-weight: 500;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n  word-break: break-word;\n  user-select: all;\n}\n.dlan-addr-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 8px; }\n\n/* Activity: online clients and logs share one tabbed card at the page bottom. */\n.dlan-activity-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }\n.dlan-activity-meta { color: var(--dlan-text-2); font-size: 12px; line-height: 1.4; white-space: nowrap; }\n.dlan-activity-card > [role='tabpanel'] { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }\n.dlan-activity-card .dlan-empty-state { flex: 1 1 auto; justify-content: center; }\n.dlan-client-list {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 8px;\n  min-width: 0;\n  max-height: 204px;\n  padding: 2px;\n  overflow-y: auto;\n  scrollbar-width: thin;\n}\n.dlan-client {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  padding: 9px 12px;\n  border: 1px solid var(--dlan-line-soft);\n  border-radius: 12px;\n  background: var(--dlan-soft);\n}\n.dlan-client .dlan-avatar-lg { width: 34px; height: 34px; font-size: 12.5px; }\n.dlan-client-main { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }\n.dlan-client-name { color: var(--dlan-text); font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.dlan-client-ip { color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }\n.dlan-client-time { flex: 0 0 auto; align-self: flex-start; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.6; font-variant-numeric: tabular-nums; white-space: nowrap; }\n\n/* Logs --------------------------------------------------------------------- */\n.dlan-live { display: inline-flex; align-items: center; gap: 6px; color: var(--dlan-text-2); font-size: 12px; line-height: 1.4; white-space: nowrap; }\n.dlan-logs {\n  display: flex;\n  flex-direction: column;\n  max-height: 244px;\n  overflow-y: auto;\n  padding: 4px 12px;\n  border: 1px solid var(--dlan-line-soft);\n  border-radius: 12px;\n  background: var(--dlan-soft);\n  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);\n  font-size: 12px;\n  line-height: 1.6;\n  scrollbar-width: thin;\n}\n.dlan-log-row { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 7px 0; border-top: 1px solid var(--dlan-line-soft); }\n.dlan-log-row:first-child { border-top: 0; }\n.dlan-log-time { flex: 0 0 auto; margin-top: 1px; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.6; white-space: nowrap; }\n.dlan-log-level { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--dlan-text-3); }\n.dlan-log-msg { flex: 1 1 auto; min-width: 0; color: var(--dlan-text-2); overflow-wrap: anywhere; white-space: pre-wrap; }\n.dlan-log-row[data-level='warn'] .dlan-log-level { background: var(--dlan-warn); }\n.dlan-log-row[data-level='error'] .dlan-log-level { background: var(--dlan-bad); }\n.dlan-log-row[data-level='warn'] .dlan-log-msg { color: var(--dlan-warn-ink); }\n.dlan-log-row[data-level='error'] .dlan-log-msg { color: var(--dlan-bad-ink); }\n";
 
 // src/client/styles/forms.css
-var forms_default = '/* Settings form and switches. */\n.dlan-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }\n.dlan-field:last-child { margin-bottom: 0; }\n.dlan-field label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-input {\n  width: 100%;\n  height: 40px;\n  padding: 0 12px;\n  border: 1px solid var(--dlan-border-strong);\n  border-radius: 10px;\n  background: var(--dlan-field);\n  color: var(--dlan-text);\n  font: inherit;\n  font-size: 13.5px;\n  line-height: 1.4;\n}\n.dlan-input::placeholder { color: var(--dlan-text-3); }\n.dlan-input:focus { border-color: var(--dlan-accent); outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }\n.dlan-hint { color: var(--dlan-text-3); font-size: 11.5px; line-height: 1.55; }\n.dlan-switch-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }\n.dlan-switch-copy { flex: 1 1 auto; min-width: 0; }\n.dlan-switch-copy strong { display: block; color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.45; }\n.dlan-switch {\n  flex: 0 0 auto;\n  position: relative;\n  width: 42px;\n  height: 26px;\n  padding: 0;\n  border: 1px solid var(--dlan-border-strong);\n  border-radius: 13px;\n  background: var(--dsw-alias-bg-overlay);\n  cursor: pointer;\n}\n.dlan-switch[aria-checked="true"] { background: var(--dlan-accent); border-color: transparent; }\n.dlan-switch[disabled] { opacity: 0.5; cursor: default; pointer-events: none; }\n.dlan-switch-knob {\n  position: absolute;\n  top: 3px;\n  left: 3px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: #fff;\n  transition: transform 0.15s ease;\n  box-shadow: 0 1px 2px rgba(15, 37, 28, 0.25);\n}\n.dlan-switch[aria-checked="true"] .dlan-switch-knob { transform: translateX(16px); }\n.dlan-save-note { margin-bottom: 8px; color: var(--dsw-alias-state-success-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-save-error { margin-bottom: 8px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }\n';
+var forms_default = "/* Settings form, inputs and switches. */\n.dlan-input {\n  display: block;\n  width: 100%;\n  height: 42px;\n  padding: 0 12px;\n  border: 1px solid var(--dlan-line-strong);\n  border-radius: 10px;\n  outline: none;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dlan-text);\n  font-size: 14px;\n  line-height: 1.4;\n  transition: border-color 0.15s ease, box-shadow 0.15s ease;\n}\n.dlan-input::placeholder { color: var(--dlan-text-2); opacity: 1; }\n.dlan-input:hover { border-color: color-mix(in srgb, var(--dlan-line-strong) 65%, var(--dlan-text-2)); }\n.dlan-page .dlan-input:focus-visible {\n  border-color: var(--dlan-accent);\n  outline: none;\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-accent) 20%, transparent);\n}\n.dlan-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }\n.dlan-field label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-field-wide { grid-column: 1 / -1; }\n\n.dlan-switch-row { display: flex; align-items: center; gap: 14px; min-width: 0; }\n.dlan-switch-copy { flex: 1 1 auto; min-width: 0; }\n.dlan-switch-copy strong { display: block; color: var(--dlan-text); font-size: 13.5px; font-weight: 600; line-height: 1.45; }\n.dlan-switch-label { display: block; color: var(--dlan-text); font-size: 13.5px; font-weight: 600; line-height: 1.45; }\n.dlan-switch {\n  appearance: none;\n  position: relative;\n  flex: 0 0 auto;\n  width: 44px;\n  height: 26px;\n  padding: 0;\n  border: 1px solid var(--dlan-line-strong);\n  border-radius: 13px;\n  background: var(--dlan-soft-2);\n  cursor: pointer;\n  transition: background-color 0.18s ease, border-color 0.18s ease;\n}\n.dlan-switch:hover:not(:disabled) { border-color: color-mix(in srgb, var(--dlan-line-strong) 60%, var(--dlan-text-2)); }\n.dlan-switch[aria-checked='true'] { border-color: transparent; background: var(--dlan-accent); }\n.dlan-switch[disabled] { opacity: 0.5; cursor: default; }\n.dlan-switch-knob {\n  position: absolute;\n  top: 3px;\n  left: 3px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);\n  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);\n}\n.dlan-switch[aria-checked='true'] .dlan-switch-knob { transform: translateX(18px); }\n\n.dlan-switch-card {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  padding: 14px 16px;\n  border: 1px solid var(--dlan-line-soft);\n  border-radius: 12px;\n  background: var(--dlan-soft);\n}\n\n/* Settings ---------------------------------------------------------------- */\n.dlan-settings { display: flex; flex-direction: column; gap: 14px; min-width: 0; }\n.dlan-settings-card { padding: 22px 24px; }\n.dlan-settings-card > .dlan-card-head { margin-bottom: 16px; }\n.dlan-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; min-width: 0; }\n.dlan-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px 20px;\n  padding: 0 2px;\n}\n.dlan-settings-feedback { display: flex; flex: 1 1 220px; flex-direction: column; gap: 4px; min-width: 0; }\n.dlan-settings-actions > .dlan-actions { margin-left: auto; }\n.dlan-settings-actions > .dlan-hint { flex-basis: 100%; }\n";
 
 // src/client/styles/remote.css
-var remote_default = '/* Remote control password and permission groups. */\n.dlan-remote-has-session { border-color: color-mix(in srgb, var(--dlan-accent) 42%, var(--dlan-border)); }\n.dlan-remote .dlan-card-head { margin-bottom: 12px; }\n.dlan-remote > .dlan-switch-row { margin-bottom: 12px; }\n.dlan-remote-group { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-group > .dlan-card-head { margin-bottom: 10px; color: var(--dlan-text-2); }\n.dlan-perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }\n.dlan-remote-perm {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--dlan-border);\n  border-radius: 12px;\n  background: var(--dlan-field);\n}\n.dlan-remote-perm-main { display: flex; min-width: 0; flex-direction: column; gap: 4px; }\n.dlan-remote-perm-label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-remote-perm[data-state="granted"] .dlan-pill { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 11%, transparent); }\n.dlan-remote-perm[data-state="denied"] .dlan-pill { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, transparent); }\n.dlan-remote-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }\n.dlan-remote-request {\n  padding: 12px;\n  border: 1px solid color-mix(in srgb, var(--dlan-accent) 30%, var(--dlan-border));\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--dlan-accent) 5%, var(--dlan-field));\n}\n.dlan-remote-request-text { font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.dlan-remote-request .dlan-actions { margin-top: 10px; }\n.dlan-remote-request .dlan-note { margin-top: 4px; }\n.dlan-remote-alert {\n  margin-bottom: 10px;\n  padding: 12px 14px;\n  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent);\n  border-left: 4px solid var(--dsw-alias-state-error-primary);\n  border-radius: 10px;\n  background: var(--dsw-alias-interactive-bg-hover-danger);\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.dlan-remote-alert strong { display: block; margin-bottom: 2px; font-weight: 700; }\n.dlan-remote-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--dlan-border); }\n.dlan-remote-session:first-child { border-top: 0; padding-top: 0; }\n.dlan-remote-session-name { flex: 1 1 120px; min-width: 0; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }\n.dlan-remote-session-time { flex: 1 1 100%; color: var(--dlan-text-2); font-size: 11.5px; line-height: 1.5; }\n.dlan-pill.dlan-remote-mode[data-mode="control"] { background: var(--dlan-accent); color: #fff; }\n.dlan-pill.dlan-remote-mode[data-mode="view"] { background: var(--dsw-alias-bg-overlay); color: var(--dlan-text); }\n\n.dlan-remote-password-form .dlan-field { margin-bottom: 0; }\n.dlan-remote-password-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dlan-remote-password-row .dlan-input { flex: 1 1 160px; min-width: 0; }\n.dlan-remote-password-row .dlan-btn { flex: 0 0 auto; height: 40px; }\n.dlan-remote-password-form .dlan-save-note,\n.dlan-remote-password-form .dlan-save-error { margin: 8px 0 0; }\n';
+var remote_default = "/* Remote control: switch, password, permissions, and sessions. */\n.dlan-remote { display: flex; flex-direction: column; gap: 14px; }\n.dlan-remote-has-session { border-color: color-mix(in srgb, var(--dlan-accent) 45%, var(--dlan-line)); }\n.dlan-remote-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; }\n.dlan-remote-heading { flex: 1 1 280px; min-width: 0; }\n.dlan-remote-toggle { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; margin-left: auto; }\n.dlan-remote-toggle .dlan-switch-label { color: var(--dlan-text-2); font-size: 13px; font-weight: 500; white-space: nowrap; }\n.dlan-remote > .dlan-alert { margin-top: 0; }\n.dlan-remote-block { min-width: 0; }\n.dlan-remote-password { padding-top: 16px; border-top: 1px solid var(--dlan-line-soft); }\n.dlan-block-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }\n.dlan-block-title { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }\n.dlan-state-text { color: var(--dlan-text-2); font-size: 12px; line-height: 1.4; white-space: nowrap; }\n.dlan-state-text[data-on='true'] { color: var(--dlan-good-ink); }\n.dlan-remote-password-form .dlan-field { gap: 6px; }\n.dlan-remote-password-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }\n.dlan-remote-password-row .dlan-input { flex: 1 1 170px; width: auto; height: 40px; min-width: 0; }\n.dlan-remote-password-row .dlan-btn { flex: 0 0 auto; height: 40px; }\n.dlan-remote-password-form .dlan-save-note,\n.dlan-remote-password-form .dlan-save-error { margin-top: 8px; }\n.dlan-remote-group { margin-top: 2px; padding-top: 16px; border-top: 1px solid var(--dlan-line-soft); }\n.dlan-remote-group .dlan-block-head { margin-bottom: 11px; }\n\n.dlan-perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }\n.dlan-perm {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--dlan-line-soft);\n  border-radius: 12px;\n  background: var(--dlan-soft);\n}\n.dlan-perm-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.dlan-perm-label { color: var(--dlan-text); font-size: 13px; font-weight: 600; line-height: 1.4; }\n.dlan-perm-state { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; color: var(--dlan-text-2); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }\n.dlan-perm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dlan-text-3); }\n.dlan-perm[data-state='granted'] .dlan-perm-state { color: var(--dlan-good-ink); }\n.dlan-perm[data-state='granted'] .dlan-perm-dot { background: var(--dlan-good); }\n.dlan-perm[data-state='denied'] .dlan-perm-state { color: var(--dlan-bad-ink); }\n.dlan-perm[data-state='denied'] .dlan-perm-dot { background: var(--dlan-bad); }\n\n.dlan-remote-alert {\n  margin-bottom: 12px;\n  padding: 12px 14px;\n  border: 1px solid color-mix(in srgb, var(--dlan-bad) 32%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--dlan-bad) 7%, transparent);\n  color: var(--dlan-bad-ink);\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.dlan-remote-alert strong { display: block; margin-bottom: 2px; font-weight: 700; }\n.dlan-remote-list { display: flex; flex-direction: column; }\n.dlan-remote-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--dlan-line-soft); }\n.dlan-remote-session:first-child { padding-top: 0; border-top: 0; }\n.dlan-remote-session-name { flex: 1 1 120px; min-width: 0; color: var(--dlan-text); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.dlan-remote-session-time { flex: 1 1 100%; color: var(--dlan-text-2); font-size: 12px; line-height: 1.5; }\n.dlan-pill.dlan-remote-mode[data-mode='control'] { background: var(--dlan-accent); color: var(--dlan-on-accent); }\n.dlan-pill.dlan-remote-mode[data-mode='view'] { background: var(--dlan-soft-2); color: var(--dlan-text); }\n.dlan-remote-stop { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }\n";
 
 // src/client/styles/responsive.css
-var responsive_default = '/* DSH top-bar label width + panel responsive refinements. */\n[data-conversation-tabs] [role="tab"] [class*="tabLabel"] { max-width: none; }\n\n@container (min-width: 600px) {\n  .dlan-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }\n}\n\n@container (max-width: 700px) {\n  .dlan-qr { width: 86px; height: 86px; }\n  .dlan-addr-row { gap: 10px; }\n}\n\n@container (max-width: 620px) {\n  .dlan-head { padding: 16px; }\n  .dlan-body { padding: 14px; }\n  .dlan-card { padding: 14px; border-radius: 14px; }\n  .dlan-card-status { padding: 17px; }\n  .dlan-card-status .dlan-status-name { font-size: 24px; }\n  .dlan-title { font-size: 17px; }\n  .dlan-tabs { margin-left: 0; }\n  .dlan-qr { width: 86px; height: 86px; }\n}\n\n@media (max-width: 520px) {\n  .dlan-launcher { right: 12px; bottom: 12px; height: 40px; padding: 0 12px; }\n  .dlan-panel { right: 12px; bottom: 60px; width: calc(100vw - 24px); max-width: calc(100vw - 24px); height: min(80vh, 640px); border-radius: 14px; }\n  .dlan-view { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 12px); }\n  .dlan-panel-embedded { border-radius: 14px; }\n  .dlan-head { padding: 14px 12px 12px; gap: 10px; }\n  .dlan-brand { flex-basis: 160px; gap: 10px; }\n  .dlan-brand-mark { width: 36px; height: 36px; border-radius: 10px; }\n  .dlan-title { font-size: 17px; }\n  .dlan-tabs { width: 100%; margin-left: 0; }\n  .dlan-tab { flex: 1 1 0; min-height: 36px; }\n  .dlan-body { padding: 12px; gap: 12px; }\n  .dlan-card { padding: 14px 13px; border-radius: 14px; }\n  .dlan-card-status { padding: 16px; }\n  .dlan-card-status .dlan-status-name { font-size: 23px; }\n  .dlan-addr-row { gap: 10px; }\n  .dlan-qr { width: 84px; height: 84px; }\n  .dlan-columns { gap: 12px; }\n}\n\n@media (max-height: 520px) {\n  .dlan-panel { height: calc(100vh - 84px); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .dlan-switch-knob { transition: none; }\n}\n';
+var responsive_default = "/* Container-based responsive rules (the DSH centre column can be any width). */\n@container dlanpage (max-width: 860px) {\n  .dlan-dash-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n@container dlanpage (max-width: 680px) {\n  .dlan-page-inner { padding: 24px 20px 40px; }\n  .dlan-masthead-title { font-size: 22px; }\n  .dlan-status-strip { gap: 12px; padding: 12px 14px; border-radius: 16px; }\n  .dlan-card { padding: 16px; border-radius: 16px; }\n  .dlan-settings-card { padding: 18px; }\n  .dlan-form-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }\n  .dlan-field-wide { grid-column: auto; }\n  .dlan-settings-actions > .dlan-actions { margin-left: 0; }\n  .dlan-remote-head { flex-wrap: wrap; gap: 10px; }\n  .dlan-qr { width: 86px; height: 86px; }\n  .dlan-addr { gap: 13px; }\n}\n\n@container dlanpage (max-width: 540px) {\n  .dlan-page-inner { padding-right: 16px; padding-left: 16px; }\n  .dlan-masthead { align-items: flex-start; }\n  .dlan-masthead-tools { width: 100%; justify-content: space-between; }\n  .dlan-status-strip { gap: 10px; padding: 12px 13px; }\n  .dlan-status-note { font-size: 12px; }\n  .dlan-status-cap { width: 7px; height: 7px; }\n  .dlan-btn { padding-right: 12px; padding-left: 12px; }\n  .dlan-btn-status { min-width: 64px; }\n  .dlan-addr { align-items: flex-start; }\n  .dlan-addr-main { gap: 10px; }\n  .dlan-qr { width: 78px; height: 78px; padding: 5px; border-radius: 12px; }\n  .dlan-qr-caption { font-size: 10.5px; }\n  .dlan-perm-grid { grid-template-columns: minmax(0, 1fr); }\n  .dlan-settings-actions .dlan-actions { width: 100%; }\n  .dlan-settings-actions .dlan-actions .dlan-btn { flex: 1 1 auto; }\n  .dlan-switch-card { align-items: flex-start; }\n  .dlan-activity-card .dlan-empty-state { padding-top: 12px; }\n}\n\n@media (pointer: coarse) {\n  .dlan-btn, .dlan-btn-small { min-height: 44px; }\n  .dlan-tab, .dlan-back { height: 44px; }\n  .dlan-banner-btn { min-height: 44px; }\n  .dlan-input, .dlan-remote-password-row .dlan-input, .dlan-remote-password-row .dlan-btn { height: 44px; }\n  .dlan-input { font-size: 16px; }\n  .dlan-switch::after { content: ''; position: absolute; inset: -9px -2px; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .dlan-page *,\n  .dlan-page *::before,\n  .dlan-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }\n  .dlan-status-sweep { display: none; }\n}\n";
 
 // locale/zh.json
 var zh_default = {
@@ -72,10 +73,9 @@ var zh_default = {
   },
   ui: {
     title: "\u5C40\u57DF\u7F51\u670D\u52A1",
-    launcher: "\u5C40\u57DF\u7F51\u670D\u52A1",
-    viewTab: "\u5C40\u57DF\u7F51\u804A\u5929\u670D\u52A1",
-    open: "\u6253\u5F00\u5C40\u57DF\u7F51\u670D\u52A1\u7BA1\u7406\u9762\u677F",
-    close: "\u5173\u95ED",
+    sidebarLabel: "\u5C40\u57DF\u7F51\u804A\u5929\u670D\u52A1",
+    pageSubtitle: "\u540C\u4E00\u7F51\u6BB5\uFF0C\u6253\u5F00\u94FE\u63A5\u5373\u53EF\u52A0\u5165",
+    backToConversation: "\u8FD4\u56DE\u4F1A\u8BDD",
     service: "\u670D\u52A1",
     settings: "\u8BBE\u7F6E",
     statusRunning: "\u8FD0\u884C\u4E2D",
@@ -84,9 +84,16 @@ var zh_default = {
     statusStopping: "\u505C\u6B62\u4E2D",
     statusError: "\u9519\u8BEF",
     statusUnknown: "\u672A\u77E5",
-    serviceStoppedHint: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u70B9\u51FB\u201C\u542F\u52A8\u201D\u5F00\u59CB\u76D1\u542C\u3002",
+    serviceStoppedHint: "\u70B9\u51FB\u300C\u542F\u52A8\u300D\u5F00\u59CB\u76D1\u542C\u3002",
     serviceStartingHint: "\u6B63\u5728\u542F\u52A8\uFF0C\u8BF7\u7A0D\u5019\u2026",
     online: "\u5728\u7EBF",
+    thisComputer: "\u8FD9\u53F0\u7535\u8111",
+    runningFor: "\u5DF2\u8FD0\u884C",
+    onlineSummary: "{count} \u4F4D\u5728\u7EBF",
+    waitingForOthers: "\u7B49\u5F85\u52A0\u5165",
+    serviceActions: "\u670D\u52A1\u64CD\u4F5C",
+    capacityHint: "\u4E0A\u9650 {count} \u4EBA",
+    settingsLead: "\u4FEE\u6539\u540E\u4FDD\u5B58\uFF1B\u7AEF\u53E3\u53D8\u66F4\u9700\u91CD\u542F\u670D\u52A1\u3002",
     port: "\u7AEF\u53E3",
     portUnknown: "\u7AEF\u53E3\u672A\u77E5",
     uptime: "\u8FD0\u884C\u65F6\u957F",
@@ -110,9 +117,9 @@ var zh_default = {
     openChat: "\u6253\u5F00\u804A\u5929\u9875",
     openChatStopped: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u65E0\u6CD5\u6253\u5F00\u804A\u5929\u9875\u3002",
     openChatBlocked: "\u6D4F\u89C8\u5668\u963B\u6B62\u4E86\u65B0\u7A97\u53E3\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00\u8BBF\u95EE\u5730\u5740\u3002",
-    noAddresses: "\u8FD8\u6CA1\u6709\u53EF\u7528\u5730\u5740\u3002",
+    noAddresses: "\u6682\u65E0\u53EF\u7528\u5730\u5740\u3002",
     scanQr: "\u624B\u673A\u626B\u7801\u6253\u5F00",
-    noClients: "\u5F53\u524D\u6CA1\u6709\u5728\u7EBF\u5BA2\u6237\u7AEF\u3002",
+    noClients: "\u6682\u65E0\u5728\u7EBF\u5BA2\u6237\u7AEF\u3002",
     noLogs: "\u6682\u65E0\u65E5\u5FD7\u3002",
     loading: "\u6B63\u5728\u8BFB\u53D6\u670D\u52A1\u72B6\u6001\u2026",
     loadFailed: "\u8BFB\u53D6\u670D\u52A1\u72B6\u6001\u5931\u8D25\u3002",
@@ -123,17 +130,17 @@ var zh_default = {
     saving: "\u4FDD\u5B58\u4E2D\u2026",
     saveFailed: "\u4FDD\u5B58\u5931\u8D25\u3002",
     saved: "\u5DF2\u4FDD\u5B58\u3002",
-    restartHint: "\u7AEF\u53E3\u5DF2\u4FEE\u6539\uFF0C\u9700\u8981\u91CD\u542F\u670D\u52A1\u540E\u751F\u6548\u3002",
+    restartHint: "\u7AEF\u53E3\u4FEE\u6539\u540E\u9700\u91CD\u542F\u670D\u52A1\u751F\u6548\u3002",
     portHint: "\u9ED8\u8BA4 47110\uFF0C\u8303\u56F4 1\u201365535\u3002",
     roomName: "\u623F\u95F4\u540D",
     roomNamePlaceholder: "\u4F8B\u5982\uFF1A\u7814\u53D1\u90E8",
     autoStart: "DSH \u542F\u52A8\u65F6\u81EA\u52A8\u542F\u52A8\u670D\u52A1",
-    autoStartHint: "\u5F00\u542F\u540E DSH \u542F\u52A8\u65F6\u4F1A\u81EA\u52A8\u76D1\u542C\u3002",
+    autoStartHint: "\u5F00\u542F\u540E\u968F DSH \u81EA\u52A8\u542F\u52A8\u3002",
     maxClients: "\u6700\u5927\u5BA2\u6237\u7AEF\u6570",
     maxClientsHint: "\u8303\u56F4 1\u2013100\u3002",
     invalidPort: "\u7AEF\u53E3\u9700\u4E3A 1\u201365535 \u7684\u6574\u6570\u3002",
     invalidMaxClients: "\u6700\u5927\u5BA2\u6237\u7AEF\u6570\u9700\u4E3A 1\u2013100 \u7684\u6574\u6570\u3002",
-    settingsSection: "\u670D\u52A1\u914D\u7F6E",
+    settingsSection: "\u670D\u52A1\u8BBE\u7F6E",
     serviceError: "\u670D\u52A1\u9519\u8BEF",
     sseDown: "\u5B9E\u65F6\u8FDE\u63A5\u5DF2\u65AD\u5F00\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u8BD5\u3002",
     sseConnecting: "\u6B63\u5728\u8FDE\u63A5\u5B9E\u65F6\u66F4\u65B0\u2026",
@@ -141,15 +148,15 @@ var zh_default = {
     unnamed: "\u672A\u547D\u540D\u5BA2\u6237\u7AEF",
     joined: "\u52A0\u5165\u65F6\u95F4",
     ip: "IP",
-    noChatContent: "\u6B64\u9762\u677F\u53EA\u7BA1\u7406\u670D\u52A1\uFF0C\u4E0D\u663E\u793A\u804A\u5929\u5185\u5BB9\u3002",
+    noChatContent: "\u53EA\u7BA1\u7406\u670D\u52A1\uFF0C\u4E0D\u663E\u793A\u804A\u5929\u5185\u5BB9\u3002",
     remoteTitle: "\u8FDC\u7A0B\u63A7\u5236 \xB7 \u672C\u673A\uFF08macOS\uFF09",
     remoteTitlePlatform: "\u8FDC\u7A0B\u63A7\u5236 \xB7 \u672C\u673A\uFF08{platform}\uFF09",
     remoteOn: "\u5DF2\u5F00\u542F",
     remoteOff: "\u5DF2\u5173\u95ED",
     remoteAllowSwitch: "\u5141\u8BB8\u8FDC\u7A0B\u63A7\u5236",
-    remoteIntro: "\u53D7\u63A7\u7684\u662F\u8FD0\u884C Hub \u7684\u8FD9\u53F0\u7535\u8111\uFF0C\u6D4F\u89C8\u5668\u7AEF\u65E0\u9700\u5B89\u88C5\u3002\u8BBE\u7F6E\u63A7\u5236\u5BC6\u7801\u540E\uFF0C\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u76F4\u63A5\u63A7\u5236\uFF1B\u540C\u4E00\u65F6\u95F4\u53EA\u5141\u8BB8\u4E00\u4E2A\u4EBA\u63A7\u5236\uFF0C\u53EF\u968F\u65F6\u505C\u6B62\u3002\u4EC5\u9650\u53EF\u4FE1\u5C40\u57DF\u7F51\u4F7F\u7528\u3002",
+    remoteIntro: "\u5F00\u542F\u540E\uFF0C\u8BBF\u5BA2\u51ED\u63A7\u5236\u5BC6\u7801\u5373\u53EF\u63A7\u5236\u8FD9\u53F0\u7535\u8111\uFF1B\u540C\u4E00\u65F6\u95F4\u4EC5\u9650\u4E00\u4EBA\uFF0C\u4EC5\u9650\u53EF\u4FE1\u5C40\u57DF\u7F51\u3002",
     remoteOffHint: "\u8FDC\u7A0B\u63A7\u5236\u5DF2\u5173\u95ED\u3002\u5F00\u542F\u5E76\u8BBE\u7F6E\u63A7\u5236\u5BC6\u7801\u540E\uFF0C\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u63A7\u5236\u3002",
-    remoteServiceStoppedHint: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u542F\u52A8\u670D\u52A1\u540E\u8BBF\u5BA2\u624D\u80FD\u8FDE\u63A5\u3002",
+    remoteServiceStoppedHint: "\u670D\u52A1\u672A\u8FD0\u884C\uFF0C\u542F\u52A8\u540E\u624D\u80FD\u8FDE\u63A5\u3002",
     remoteUnsupported: "\u5F53\u524D\u5E73\u53F0\u4E0D\u652F\u6301\u672C\u673A\u8FDC\u7A0B\u63A7\u5236\u3002",
     remoteErrorLabel: "\u8FDC\u7A0B\u63A7\u5236\u9519\u8BEF",
     remoteActionFailed: "\u8FDC\u7A0B\u63A7\u5236\u64CD\u4F5C\u5931\u8D25\u3002",
@@ -163,15 +170,15 @@ var zh_default = {
     remotePermGranted: "\u5DF2\u6388\u6743",
     remotePermDenied: "\u672A\u6388\u6743",
     remotePermUnchecked: "\u5C1A\u672A\u68C0\u67E5",
-    remotePermGrantHint: "\u8BF7\u5230\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u4E3A DeepSeek Harness \u6388\u4E88\u6B64\u6743\u9650\u3002",
+    remotePermGrantHint: "\u8BF7\u5728\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u4E3A DeepSeek Harness \u6388\u6743\u3002",
     remoteScreen: "\u5C4F\u5E55\uFF1A{name}",
     remoteSessions: "\u8FDB\u884C\u4E2D\u7684\u4F1A\u8BDD",
-    remoteNoSessions: "\u5F53\u524D\u6CA1\u6709\u8FDC\u7A0B\u4F1A\u8BDD\u3002",
+    remoteNoSessions: "\u6682\u65E0\u8FDC\u7A0B\u4F1A\u8BDD\u3002",
     remoteControlling: "\u6B63\u5728\u63A7\u5236",
     remoteViewing: "\u4EC5\u89C2\u770B",
     remoteStartedAt: "\u5F00\u59CB\u65F6\u95F4\uFF1A{time}",
     remoteActiveTitle: "\u8FDC\u7A0B\u63A7\u5236\u6B63\u5728\u8FDB\u884C",
-    remoteActiveWarning: "\u8FD9\u53F0\u7535\u8111\u7684\u5C4F\u5E55\u548C\u8F93\u5165\u53EF\u80FD\u6B63\u88AB\u5BF9\u65B9\u64CD\u4F5C\u3002\u5982\u975E\u4F60\u63D0\u4F9B\u5BC6\u7801\u7684\u8FDE\u63A5\uFF0C\u8BF7\u7ACB\u5373\u505C\u6B62\u3002",
+    remoteActiveWarning: "\u5C4F\u5E55\u548C\u8F93\u5165\u53EF\u80FD\u6B63\u88AB\u5BF9\u65B9\u64CD\u4F5C\uFF1B\u5982\u975E\u672C\u4EBA\u6388\u6743\uFF0C\u8BF7\u7ACB\u5373\u505C\u6B62\u3002",
     remoteStop: "\u505C\u6B62\u8FDC\u7A0B\u63A7\u5236",
     remoteStopping: "\u6B63\u5728\u505C\u6B62\u2026",
     remoteWorking: "\u5904\u7406\u4E2D\u2026",
@@ -187,8 +194,8 @@ var zh_default = {
     remotePasswordPlaceholderEmpty: "\u8BBE\u7F6E\u81F3\u5C11 8 \u4F4D\u7684\u63A7\u5236\u5BC6\u7801",
     remotePasswordSave: "\u4FDD\u5B58\u5BC6\u7801",
     remotePasswordSaving: "\u4FDD\u5B58\u4E2D\u2026",
-    remotePasswordSaved: "\u5DF2\u4FDD\u5B58\u3002\u8BBF\u5BA2\u73B0\u5728\u53EF\u8F93\u5165\u65B0\u5BC6\u7801\u76F4\u63A5\u63A7\u5236\u3002",
-    remotePasswordHint: "\u81F3\u5C11 8 \u4F4D\u3002\u4FDD\u5B58\u540E\u8BBF\u5BA2\u8F93\u5165\u6B63\u786E\u5BC6\u7801\u5373\u53EF\u76F4\u63A5\u63A7\u5236\uFF1B\u540C\u4E00\u65F6\u95F4\u53EA\u5141\u8BB8\u4E00\u4E2A\u4EBA\u63A7\u5236\u3002",
+    remotePasswordSaved: "\u5DF2\u4FDD\u5B58\uFF1B\u65B0\u5BC6\u7801\u7ACB\u5373\u751F\u6548\u3002",
+    remotePasswordHint: "\u81F3\u5C11 8 \u4F4D\uFF1B\u4FDD\u5B58\u540E\u751F\u6548\u3002",
     remotePasswordRequired: "\u8BF7\u8F93\u5165\u63A7\u5236\u5BC6\u7801\u3002",
     remotePasswordTooShort: "\u63A7\u5236\u5BC6\u7801\u81F3\u5C11\u9700\u8981 8 \u4F4D\u3002",
     remotePasswordTooLong: "\u63A7\u5236\u5BC6\u7801\u4E0D\u80FD\u8D85\u8FC7 128 \u4F4D\u3002",
@@ -205,10 +212,9 @@ var en_default = {
   },
   ui: {
     title: "LAN service",
-    launcher: "LAN service",
-    viewTab: "LAN chat service",
-    open: "Open the LAN service manager",
-    close: "Close",
+    sidebarLabel: "LAN chat service",
+    pageSubtitle: "Open a link on this network to join.",
+    backToConversation: "Back to conversation",
     service: "Service",
     settings: "Settings",
     statusRunning: "Running",
@@ -217,9 +223,16 @@ var en_default = {
     statusStopping: "Stopping",
     statusError: "Error",
     statusUnknown: "Unknown",
-    serviceStoppedHint: "The service is not running. Choose Start to begin listening.",
+    serviceStoppedHint: "Choose Start to begin listening.",
     serviceStartingHint: "Starting; this may take a moment.",
     online: "online",
+    thisComputer: "This computer",
+    runningFor: "Up for",
+    onlineSummary: "{count} online",
+    waitingForOthers: "Waiting for others to join",
+    serviceActions: "Service actions",
+    capacityHint: "Up to {count} people",
+    settingsLead: "Save to apply. A port change takes effect after a restart.",
     port: "Port",
     portUnknown: "Port unknown",
     uptime: "Uptime",
@@ -256,17 +269,17 @@ var en_default = {
     saving: "Saving\u2026",
     saveFailed: "Save failed.",
     saved: "Saved.",
-    restartHint: "Port changed; restart the service for it to take effect.",
+    restartHint: "A port change takes effect after a restart.",
     portHint: "Default 47110, range 1\u201365535.",
     roomName: "Room name",
     roomNamePlaceholder: "For example: Engineering",
     autoStart: "Start the service with DSH",
-    autoStartHint: "The service starts listening when DSH starts.",
+    autoStartHint: "Start listening when DSH starts.",
     maxClients: "Maximum clients",
     maxClientsHint: "Range 1\u2013100.",
     invalidPort: "Port must be an integer from 1 to 65535.",
     invalidMaxClients: "Maximum clients must be an integer from 1 to 100.",
-    settingsSection: "Service configuration",
+    settingsSection: "Service settings",
     serviceError: "Service error",
     sseDown: "Live updates disconnected; retrying automatically.",
     sseConnecting: "Connecting live updates\u2026",
@@ -274,15 +287,15 @@ var en_default = {
     unnamed: "Unnamed client",
     joined: "Joined",
     ip: "IP",
-    noChatContent: "This panel manages the service only and never shows chat content.",
+    noChatContent: "Service management only \u2014 no chat content here.",
     remoteTitle: "Remote control \xB7 This computer (macOS)",
     remoteTitlePlatform: "Remote control \xB7 This computer ({platform})",
     remoteOn: "On",
     remoteOff: "Off",
     remoteAllowSwitch: "Allow remote control",
-    remoteIntro: "This controls the computer running the Hub; the browser needs no install. After you set a control password, anyone who enters it can start control directly. Only one person can control at a time, and you can stop it at any time. Use only on a trusted LAN.",
+    remoteIntro: "When enabled, a visitor with the control password can control this computer. One person at a time; trusted LANs only.",
     remoteOffHint: "Remote control is off. Enable it and set a control password so visitors can connect with that password.",
-    remoteServiceStoppedHint: "The service is not running. Start it before visitors can connect.",
+    remoteServiceStoppedHint: "Start the service before anyone can connect.",
     remoteUnsupported: "This platform does not support remote control of this computer.",
     remoteErrorLabel: "Remote control error",
     remoteActionFailed: "Remote control action failed.",
@@ -296,7 +309,7 @@ var en_default = {
     remotePermGranted: "Granted",
     remotePermDenied: "Not granted",
     remotePermUnchecked: "Not checked yet",
-    remotePermGrantHint: "Grant this permission to DeepSeek Harness in System Settings.",
+    remotePermGrantHint: "Allow this for DeepSeek Harness in System Settings.",
     remoteScreen: "Screen: {name}",
     remoteSessions: "Active sessions",
     remoteNoSessions: "No active sessions.",
@@ -304,7 +317,7 @@ var en_default = {
     remoteViewing: "View only",
     remoteStartedAt: "Started: {time}",
     remoteActiveTitle: "Remote control is active",
-    remoteActiveWarning: "The screen and input of this computer may be controlled by someone. If you did not share the control password for this session, stop now.",
+    remoteActiveWarning: "Someone may be viewing or controlling this screen. Stop now unless you shared the password.",
     remoteStop: "Stop remote control",
     remoteStopping: "Stopping\u2026",
     remoteWorking: "Working\u2026",
@@ -320,8 +333,8 @@ var en_default = {
     remotePasswordPlaceholderEmpty: "Set a password of at least 8 characters",
     remotePasswordSave: "Save password",
     remotePasswordSaving: "Saving\u2026",
-    remotePasswordSaved: "Saved. Visitors can now control this computer with the new password.",
-    remotePasswordHint: "At least 8 characters. After saving, visitors enter the password to control directly. Only one person can control at a time.",
+    remotePasswordSaved: "Saved. The new password is active.",
+    remotePasswordHint: "At least 8 characters. Saved values apply immediately.",
     remotePasswordRequired: "Enter a control password.",
     remotePasswordTooShort: "The control password must be at least 8 characters.",
     remotePasswordTooLong: "The control password cannot exceed 128 characters.",
@@ -838,8 +851,8 @@ function remoteActionError(error, t) {
 // src/client/useLanController.ts
 var { useState: useState2, useEffect, useCallback: useCallback2, useRef: useRef2 } = React3;
 var errorPayload = (error) => error?.payload;
-function useLanController(ctx, isEmbedded) {
-  const idBase = isEmbedded ? "dlan-view" : "dlan-panel";
+function useLanController(ctx) {
+  const idBase = "dlan-view";
   const [active, setActive] = useState2(() => readLocale(ctx));
   useEffect(() => {
     try {
@@ -853,8 +866,6 @@ function useLanController(ctx, isEmbedded) {
   const t = useCallback2((key) => translate(active, key), [active]);
   const tRef = useRef2(t);
   tRef.current = t;
-  const [open, setOpen] = useState2(!!isEmbedded);
-  const [tab, setTab] = useState2("service");
   const [service, setService] = useState2(null);
   const [settings, setSettings] = useState2(null);
   const [form, setForm] = useState2({ port: "", roomName: "", autoStart: false, maxClients: "" });
@@ -872,7 +883,6 @@ function useLanController(ctx, isEmbedded) {
   const [remoteError, setRemoteError] = useState2("");
   const [now, setNow] = useState2(() => Date.now());
   const copyTimerRef = useRef2(null);
-  const bodyRef = useRef2(null);
   const remotePendingRef = useRef2("");
   const applySettings = useCallback2((next) => {
     setSettings(next);
@@ -988,33 +998,14 @@ function useLanController(ctx, isEmbedded) {
     return () => clearInterval(timer);
   }, [sseState, refreshService]);
   useEffect(() => {
-    if (!open) return void 0;
     setNow(Date.now());
     if (!service || service.status !== "running") return void 0;
     const timer = setInterval(() => setNow(Date.now()), 1e3);
     return () => clearInterval(timer);
-  }, [open, service]);
-  useEffect(() => {
-    if (!open) return void 0;
-    refreshService();
-    loadSettings();
-    return void 0;
-  }, [open, refreshService, loadSettings]);
-  useEffect(() => {
-    if (!open || isEmbedded) return void 0;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, isEmbedded]);
+  }, [service]);
   useEffect(() => () => {
     if (copyTimerRef.current != null) clearTimeout(copyTimerRef.current);
   }, []);
-  useEffect(() => {
-    const node = bodyRef.current;
-    if (node) node.scrollTop = 0;
-  }, [tab]);
   useEffect(() => {
     if (formDirtyRef.current) return;
     const source = settings || service && service.settings || (service ? {
@@ -1058,12 +1049,6 @@ function useLanController(ctx, isEmbedded) {
       uptimeText = formatUptime(service.uptimeMs + elapsed, t);
     }
   }
-  const toggle = () => {
-    setOpen((value) => {
-      if (!value) setActionError("");
-      return !value;
-    });
-  };
   const updateForm = (patch) => {
     formDirtyRef.current = true;
     setSaveNote("");
@@ -1226,27 +1211,10 @@ function useLanController(ctx, isEmbedded) {
       setSaving(false);
     }
   };
-  const onTabKeyDown = (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const next = tab === "service" ? "settings" : "service";
-    setTab(next);
-    try {
-      const node = document.getElementById(idBase + "-tab-" + next);
-      if (node && typeof node.focus === "function") node.focus();
-    } catch {
-    }
-  };
   return {
     idBase,
     active,
     t,
-    open,
-    setOpen,
-    toggle,
-    tab,
-    setTab,
-    onTabKeyDown,
     service,
     form,
     loadError,
@@ -1261,7 +1229,6 @@ function useLanController(ctx, isEmbedded) {
     remotePendingAction,
     remoteError,
     remotePassword,
-    bodyRef,
     status,
     statusLabel,
     onlineCount,
@@ -1283,6 +1250,9 @@ function useLanController(ctx, isEmbedded) {
     saveSettings
   };
 }
+
+// src/client/ServicePanel.tsx
+var import_react5 = require("react");
 
 // src/client/qr/encoder.ts
 var QR_SIZE = 29;
@@ -1508,7 +1478,7 @@ function RemoteControlCard({
   );
   const permissionRow = (labelKey, value) => {
     const state = value === true ? "granted" : value === false ? "denied" : "unchecked";
-    return /* @__PURE__ */ h("div", { className: "dlan-remote-perm", "data-state": state }, /* @__PURE__ */ h("div", { className: "dlan-remote-perm-main" }, /* @__PURE__ */ h("span", { className: "dlan-remote-perm-label" }, t(labelKey)), value === false ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remotePermGrantHint")) : null), /* @__PURE__ */ h("span", { className: "dlan-pill" }, value === true ? t("remotePermGranted") : value === false ? t("remotePermDenied") : t("remotePermUnchecked")));
+    return /* @__PURE__ */ h("div", { className: "dlan-perm", "data-state": state }, /* @__PURE__ */ h("div", { className: "dlan-perm-main" }, /* @__PURE__ */ h("span", { className: "dlan-perm-label" }, t(labelKey)), value === false ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remotePermGrantHint")) : null), /* @__PURE__ */ h("span", { className: "dlan-perm-state" }, /* @__PURE__ */ h("span", { className: "dlan-perm-dot", "aria-hidden": "true" }), value === true ? t("remotePermGranted") : value === false ? t("remotePermDenied") : t("remotePermUnchecked")));
   };
   const titleId = idBase + "-remote-title";
   const switchLabelId = idBase + "-remote-switch-label";
@@ -1516,7 +1486,7 @@ function RemoteControlCard({
   const remoteSessionsList = Array.isArray(remote.sessions) ? remote.sessions : [];
   const remotePermissions = remote.permissions && typeof remote.permissions === "object" ? remote.permissions : { screen: null, accessibility: null };
   const remoteHasActiveSession = remote.active === true || remoteSessionsList.length > 0;
-  return /* @__PURE__ */ h("section", { className: "dlan-card dlan-remote" + (remoteHasActiveSession ? " dlan-remote-has-session" : ""), "aria-labelledby": titleId }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", { id: titleId }, titleText), /* @__PURE__ */ h("span", { className: "dlan-pill" }, remote.enabled ? t("remoteOn") : t("remoteOff"))), error ? /* @__PURE__ */ h("div", { className: "dlan-err", role: "alert" }, error) : null, remote.error ? /* @__PURE__ */ h("div", { className: "dlan-err", role: "status" }, t("remoteErrorLabel") + ": " + remote.error) : null, /* @__PURE__ */ h("div", { className: "dlan-switch-row" }, /* @__PURE__ */ h("div", { className: "dlan-switch-copy" }, /* @__PURE__ */ h("strong", { id: switchLabelId }, t("remoteAllowSwitch")), /* @__PURE__ */ h("div", { id: switchHintId, className: "dlan-hint" }, t("remoteIntro"))), /* @__PURE__ */ h(
+  return /* @__PURE__ */ h("section", { className: "dlan-card dlan-remote" + (remoteHasActiveSession ? " dlan-remote-has-session" : ""), "aria-labelledby": titleId }, /* @__PURE__ */ h("div", { className: "dlan-remote-head" }, /* @__PURE__ */ h("div", { className: "dlan-remote-heading" }, /* @__PURE__ */ h("h3", { id: titleId, className: "dlan-card-title" }, titleText), /* @__PURE__ */ h("p", { id: switchHintId, className: "dlan-card-lead" }, t("remoteIntro"))), /* @__PURE__ */ h("div", { className: "dlan-remote-toggle" }, /* @__PURE__ */ h("span", { id: switchLabelId, className: "dlan-switch-label" }, t("remoteAllowSwitch")), /* @__PURE__ */ h(
     "button",
     {
       id: idBase + "-remote-switch",
@@ -1531,10 +1501,10 @@ function RemoteControlCard({
       onClick: onToggle
     },
     /* @__PURE__ */ h("span", { className: "dlan-switch-knob", "aria-hidden": "true" })
-  )), pendingAction === "toggle" ? /* @__PURE__ */ h("div", { className: "dlan-note", role: "status" }, t("remoteWorking")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group dlan-remote-password" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePasswordTitle")), /* @__PURE__ */ h("span", { className: "dlan-pill" }, remote.passwordSet ? t("remotePasswordSet") : t("remotePasswordNotSet"))), /* @__PURE__ */ h("form", { className: "dlan-remote-password-form", onSubmit: (event) => {
+  ))), pendingAction === "toggle" ? /* @__PURE__ */ h("div", { className: "dlan-note", role: "status" }, t("remoteWorking")) : null, error ? /* @__PURE__ */ h("div", { className: "dlan-alert", role: "alert" }, error) : null, remote.error ? /* @__PURE__ */ h("div", { className: "dlan-alert", role: "status" }, t("remoteErrorLabel") + ": " + remote.error) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-block dlan-remote-password" }, /* @__PURE__ */ h("div", { className: "dlan-block-head" }, /* @__PURE__ */ h("span", { className: "dlan-block-title" }, t("remotePasswordTitle")), /* @__PURE__ */ h("span", { className: "dlan-state-text", "data-on": remote.passwordSet ? "true" : "false" }, remote.passwordSet ? t("remotePasswordSet") : t("remotePasswordNotSet"))), /* @__PURE__ */ h("form", { className: "dlan-remote-password-form", onSubmit: (event) => {
     event.preventDefault();
     password.save();
-  } }, /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: idBase + "-remote-password" }, t("remotePasswordLabel")), /* @__PURE__ */ h("div", { className: "dlan-remote-password-row" }, /* @__PURE__ */ h(
+  } }, /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: idBase + "-remote-password", className: "dlan-sr-only" }, t("remotePasswordLabel")), /* @__PURE__ */ h("div", { className: "dlan-remote-password-row" }, /* @__PURE__ */ h(
     "input",
     {
       id: idBase + "-remote-password",
@@ -1548,13 +1518,56 @@ function RemoteControlCard({
       onChange: (event) => password.setValue(event.target.value),
       "aria-describedby": idBase + "-remote-password-hint"
     }
-  ), /* @__PURE__ */ h("button", { type: "submit", className: "dlan-btn dlan-btn-primary", disabled: password.busy }, password.busy ? t("remotePasswordSaving") : t("remotePasswordSave"))), /* @__PURE__ */ h("div", { id: idBase + "-remote-password-hint", className: "dlan-hint" }, t("remotePasswordHint"))), password.error ? /* @__PURE__ */ h("div", { className: "dlan-save-error", role: "alert" }, password.error) : null, password.note ? /* @__PURE__ */ h("div", { className: "dlan-save-note", role: "status" }, password.note) : null)), !remote.enabled ? /* @__PURE__ */ h("div", { className: "dlan-note" }, t("remoteOffHint")) : /* @__PURE__ */ h(Fragment2, null, status !== "running" && status !== "starting" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteServiceStoppedHint")) : null, remote.supported === false && status === "running" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteUnsupported")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remotePermissions"))), /* @__PURE__ */ h("div", { className: "dlan-perm-grid" }, permissionRow("remotePermScreen", remotePermissions.screen), permissionRow("remotePermAccessibility", remotePermissions.accessibility))), /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("remoteSessions")), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("span", { className: "dlan-pill" }, String(remoteSessionsList.length)) : null), remoteHasActiveSession ? /* @__PURE__ */ h(Fragment2, null, /* @__PURE__ */ h("div", { className: "dlan-remote-alert", role: "alert" }, /* @__PURE__ */ h("strong", null, t("remoteActiveTitle")), /* @__PURE__ */ h("span", null, t("remoteActiveWarning"))), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("ul", { className: "dlan-remote-list" }, remoteSessionsList.map((session, index) => {
+  ), /* @__PURE__ */ h("button", { type: "submit", className: "dlan-btn dlan-btn-primary", disabled: password.busy }, password.busy ? t("remotePasswordSaving") : t("remotePasswordSave"))), /* @__PURE__ */ h("div", { id: idBase + "-remote-password-hint", className: "dlan-hint" }, t("remotePasswordHint"))), password.error ? /* @__PURE__ */ h("div", { className: "dlan-save-error", role: "alert" }, password.error) : null, password.note ? /* @__PURE__ */ h("div", { className: "dlan-save-note", role: "status" }, password.note) : null)), remote.enabled ? /* @__PURE__ */ h(Fragment2, null, status !== "running" && status !== "starting" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteServiceStoppedHint")) : null, remote.supported === false && status === "running" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn" }, t("remoteUnsupported")) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-block-head" }, /* @__PURE__ */ h("span", { className: "dlan-block-title" }, t("remotePermissions"))), /* @__PURE__ */ h("div", { className: "dlan-perm-grid" }, permissionRow("remotePermScreen", remotePermissions.screen), permissionRow("remotePermAccessibility", remotePermissions.accessibility))), /* @__PURE__ */ h("div", { className: "dlan-remote-group" }, /* @__PURE__ */ h("div", { className: "dlan-block-head" }, /* @__PURE__ */ h("span", { className: "dlan-block-title" }, t("remoteSessions")), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("span", { className: "dlan-count" }, String(remoteSessionsList.length)) : null), remoteHasActiveSession ? /* @__PURE__ */ h(Fragment2, null, /* @__PURE__ */ h("div", { className: "dlan-remote-alert", role: "alert" }, /* @__PURE__ */ h("strong", null, t("remoteActiveTitle")), /* @__PURE__ */ h("span", null, t("remoteActiveWarning"))), remoteSessionsList.length > 0 ? /* @__PURE__ */ h("ul", { className: "dlan-remote-list" }, remoteSessionsList.map((session, index) => {
     const startedText = session.startedAt != null ? formatTime(session.startedAt, active) : "";
     return /* @__PURE__ */ h("li", { key: session.id + "-" + index, className: "dlan-remote-session" }, /* @__PURE__ */ h("span", { className: "dlan-pill dlan-remote-mode", "data-mode": session.control ? "control" : "view" }, session.control ? t("remoteControlling") : t("remoteViewing")), /* @__PURE__ */ h("span", { className: "dlan-remote-session-name" }, session.clientName || t("unnamed")), /* @__PURE__ */ h("span", { className: "dlan-remote-session-time" }, (session.displayLabel ? interpolate(t("remoteScreen"), "{name}", session.displayLabel) + " \xB7 " : "") + interpolate(t("remoteStartedAt"), "{time}", startedText || "\u2014")));
-  })) : null, /* @__PURE__ */ h("div", { className: "dlan-actions" }, remoteButton("stop", "remoteStop", "remoteStopping", "dlan-btn-danger", onStop))) : /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("remoteNoSessions")))));
+  })) : null, /* @__PURE__ */ h("div", { className: "dlan-remote-stop" }, remoteButton("stop", "remoteStop", "remoteStopping", "dlan-btn-danger", onStop))) : /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("remoteNoSessions")))) : null);
+}
+
+// src/client/BrandMark.tsx
+function BrandMark({ size = 24 }) {
+  return /* @__PURE__ */ h("svg", { width: size, height: size, viewBox: "0 0 28 28", fill: "none", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ h("circle", { cx: "5.5", cy: "14", r: "3.25", fill: "currentColor" }), /* @__PURE__ */ h("circle", { cx: "22.5", cy: "14", r: "3.25", fill: "currentColor" }), /* @__PURE__ */ h("path", { d: "M8.75 14h10.5", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round" }), /* @__PURE__ */ h("path", { d: "M14 4.25v3.4M14 20.35v3.4", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", opacity: ".45" }));
+}
+
+// src/client/LanIcons.tsx
+function Glyph({ size = 18, children }) {
+  return /* @__PURE__ */ h(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.75",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    children
+  );
+}
+function SidebarServiceIcon({ size = 18 }) {
+  return /* @__PURE__ */ h(Glyph, { size }, /* @__PURE__ */ h("path", { d: "M4.5 4.75h15A2.25 2.25 0 0 1 21.75 7v8.25a2.25 2.25 0 0 1-2.25 2.25h-4.1L12 20.6l-3.4-3.1H4.5a2.25 2.25 0 0 1-2.25-2.25V7A2.25 2.25 0 0 1 4.5 4.75Z" }), /* @__PURE__ */ h("circle", { cx: "8.2", cy: "11.1", r: "1.25", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ h("circle", { cx: "15.8", cy: "11.1", r: "1.25", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ h("path", { d: "M9.45 11.1h5.1" }));
+}
+function ArrowLeftIcon({ size = 16 }) {
+  return /* @__PURE__ */ h(Glyph, { size }, /* @__PURE__ */ h("path", { d: "M19 12H5" }), /* @__PURE__ */ h("path", { d: "m11 18-6-6 6-6" }));
+}
+function ArrowUpRightIcon({ size = 15 }) {
+  return /* @__PURE__ */ h(Glyph, { size }, /* @__PURE__ */ h("path", { d: "M7 17 17 7" }), /* @__PURE__ */ h("path", { d: "M8 7h9v9" }));
+}
+function CopyIcon({ size = 15 }) {
+  return /* @__PURE__ */ h(Glyph, { size }, /* @__PURE__ */ h("rect", { x: "8.5", y: "8.5", width: "11", height: "11", rx: "2.25" }), /* @__PURE__ */ h("path", { d: "M5.5 15.5A2 2 0 0 1 4 13.75V5.75a2 2 0 0 1 2-2h8A2 2 0 0 1 15.75 5.5" }));
+}
+function CheckIcon({ size = 15 }) {
+  return /* @__PURE__ */ h(Glyph, { size }, /* @__PURE__ */ h("path", { d: "M20 6 9 17l-5-5" }));
 }
 
 // src/client/ServicePanel.tsx
+function initialOf(value) {
+  return Array.from(value.trim())[0] || "?";
+}
 function ServicePanel({
   t,
   active,
@@ -1562,7 +1575,6 @@ function ServicePanel({
   service,
   status,
   statusLabel,
-  uptimeText,
   sseState,
   loadError,
   actionPending,
@@ -1577,26 +1589,70 @@ function ServicePanel({
   clients,
   logs,
   copiedUrl,
-  copyAddress
+  copyAddress,
+  children
 }) {
+  const [activityTab, setActivityTab] = (0, import_react5.useState)("clients");
   if (!service) {
-    return /* @__PURE__ */ h("div", { className: "dlan-empty dlan-empty-center" }, loadError ? t("loadFailed") : t("loading"));
+    return /* @__PURE__ */ h("div", { className: "dlan-service" }, /* @__PURE__ */ h("div", { className: "dlan-loading", role: "status" }, /* @__PURE__ */ h("span", { className: "dlan-loading-mark", "aria-hidden": "true" }, /* @__PURE__ */ h(BrandMark, { size: 22 })), /* @__PURE__ */ h("span", null, loadError ? t("loadFailed") : t("loading"))), children);
   }
-  const actionButton = (action, labelKey, busyKey, className, disabled) => /* @__PURE__ */ h(
+  const shownLogs = logs.slice(-SHOWN_LOGS);
+  const feedLabel = sseState === "live" ? t("liveStatus") : sseState === "down" ? t("offlineStatus") : t("connectingStatus");
+  const feedTitle = sseState === "live" ? t("sseLive") : sseState === "down" ? t("sseDown") : t("sseConnecting");
+  const activityLabel = t("clients") + " / " + t("logs");
+  const onActivityKeyDown = (event) => {
+    let next = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = activityTab === "clients" ? "logs" : "clients";
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = activityTab === "logs" ? "clients" : "logs";
+    else if (event.key === "Home") next = "clients";
+    else if (event.key === "End") next = "logs";
+    if (!next) return;
+    event.preventDefault();
+    setActivityTab(next);
+    const nextButton = event.currentTarget.parentElement ? event.currentTarget.parentElement.querySelector('[data-activity-tab="' + next + '"]') : null;
+    if (nextButton) nextButton.focus();
+  };
+  let primaryAction = null;
+  if (status === "running") primaryAction = "restart";
+  else if (status === "stopped" || status === "error" || status === "unknown") primaryAction = "start";
+  const primaryLabel = actionPending ? t(actionPending === "start" ? "starting" : actionPending === "stop" ? "stopping" : "restarting") : primaryAction === "start" ? t("start") : primaryAction === "restart" ? t("restart") : status === "starting" ? t("starting") : status === "stopping" ? t("stopping") : t("restart");
+  const primaryDisabled = !primaryAction || !!actionPending;
+  return /* @__PURE__ */ h("div", { className: "dlan-service" }, /* @__PURE__ */ h("section", { className: "dlan-status-strip", "data-status": status, "aria-label": t("title") }, /* @__PURE__ */ h("span", { className: "dlan-sr-only", role: "status", "aria-live": "polite" }, statusLabel), /* @__PURE__ */ h("span", { className: "dlan-status-sense", "aria-hidden": "true" }, /* @__PURE__ */ h("span", { className: "dlan-status-cap" }), /* @__PURE__ */ h("span", { className: "dlan-status-line" }, /* @__PURE__ */ h("span", { className: "dlan-status-sweep" })), /* @__PURE__ */ h("span", { className: "dlan-status-cap" })), status !== "running" && status !== "starting" && status !== "stopping" ? /* @__PURE__ */ h("span", { className: "dlan-status-note" }, statusLabel) : null, /* @__PURE__ */ h(
     "button",
     {
       type: "button",
-      className: "dlan-btn " + (className || ""),
-      disabled: !!actionPending || !!disabled,
-      "aria-busy": actionPending === action ? "true" : "false",
+      className: "dlan-btn dlan-btn-status" + (primaryAction === "start" ? " dlan-btn-primary" : ""),
+      disabled: primaryDisabled,
+      "aria-busy": actionPending ? "true" : "false",
       onClick: () => {
-        runAction(action);
+        if (primaryAction) runAction(primaryAction);
       }
     },
-    actionPending === action ? t(busyKey) : t(labelKey)
-  );
-  const shownLogs = logs.slice(-SHOWN_LOGS);
-  return /* @__PURE__ */ h(Fragment2, null, /* @__PURE__ */ h("section", { className: "dlan-card dlan-card-status" }, /* @__PURE__ */ h("div", { className: "dlan-status" }, /* @__PURE__ */ h("span", { className: "dlan-dot", "data-status": status, "aria-hidden": "true" }), /* @__PURE__ */ h("div", { className: "dlan-status-text" }, /* @__PURE__ */ h("div", { className: "dlan-status-name" }, statusLabel), /* @__PURE__ */ h("div", { className: "dlan-sub" }, [service.roomName || null, service.port != null ? ":" + service.port : t("portUnknown")].filter(Boolean).join(" \xB7 "))), uptimeText ? /* @__PURE__ */ h("span", { className: "dlan-pill", title: t("uptime") }, uptimeText) : null), service.error ? /* @__PURE__ */ h("div", { className: "dlan-err" }, t("serviceError") + ": " + service.error) : null, status === "stopped" ? /* @__PURE__ */ h("div", { className: "dlan-note" }, t("serviceStoppedHint")) : null, status === "starting" ? /* @__PURE__ */ h("div", { className: "dlan-note" }, t("serviceStartingHint")) : null, /* @__PURE__ */ h("div", { className: "dlan-actions" }, actionButton("start", "start", "starting", "dlan-btn-primary", status === "running" || status === "starting" || status === "stopping"), actionButton("stop", "stop", "stopping", "dlan-btn-danger", status !== "running" && status !== "starting"), actionButton("restart", "restart", "restarting", "", status === "stopped" || status === "unknown" || status === "starting" || status === "stopping"))), sseState === "down" ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn", role: "status" }, t("sseDown")) : sseState === "connecting" ? /* @__PURE__ */ h("div", { className: "dlan-note", role: "status" }, t("sseConnecting")) : null, /* @__PURE__ */ h(
+    primaryLabel
+  )), service.error ? /* @__PURE__ */ h("div", { className: "dlan-alert", role: "alert" }, t("serviceError") + ": " + service.error) : null, /* @__PURE__ */ h("div", { className: "dlan-dash-grid" }, /* @__PURE__ */ h("section", { className: "dlan-card dlan-address-card", "aria-labelledby": idBase + "-addresses-title" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("h3", { id: idBase + "-addresses-title", className: "dlan-card-title" }, t("addresses")), /* @__PURE__ */ h("span", { className: "dlan-count" }, urls.length)), urls.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noAddresses")) : /* @__PURE__ */ h("ul", { className: "dlan-addr-list" }, urls.map((entry, index) => /* @__PURE__ */ h("li", { key: entry.url, className: "dlan-addr" }, /* @__PURE__ */ h("div", { className: "dlan-qr-wrap" }, /* @__PURE__ */ h(QrCode, { url: entry.url, label: t("scanQr") + " " + entry.url }), /* @__PURE__ */ h("span", { className: "dlan-qr-caption" }, t("scanQr"))), /* @__PURE__ */ h("div", { className: "dlan-addr-main" }, /* @__PURE__ */ h("span", { className: "dlan-addr-url dlan-mono", title: entry.url }, entry.url), /* @__PURE__ */ h("div", { className: "dlan-addr-actions" }, /* @__PURE__ */ h(
+    "button",
+    {
+      type: "button",
+      className: "dlan-btn dlan-btn-small",
+      onClick: () => {
+        copyAddress(entry.url);
+      },
+      "aria-label": t("copy") + " " + entry.url
+    },
+    copiedUrl === entry.url ? /* @__PURE__ */ h(CheckIcon, { size: 14 }) : /* @__PURE__ */ h(CopyIcon, { size: 14 }),
+    copiedUrl === entry.url ? t("copied") : t("copy")
+  ), /* @__PURE__ */ h(
+    "a",
+    {
+      className: "dlan-btn dlan-btn-small" + (index === 0 ? " dlan-btn-primary" : ""),
+      href: entry.url,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": t("openPage") + " " + entry.url
+    },
+    t("openPage"),
+    /* @__PURE__ */ h(ArrowUpRightIcon, { size: 14 })
+  ))))))), /* @__PURE__ */ h(
     RemoteControlCard,
     {
       t,
@@ -1610,50 +1666,47 @@ function ServicePanel({
       onToggle: toggleRemote,
       onStop: stopRemote
     }
-  ), /* @__PURE__ */ h("div", { className: "dlan-columns" }, /* @__PURE__ */ h("section", { className: "dlan-card dlan-card-address" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("addresses"))), urls.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noAddresses")) : /* @__PURE__ */ h("ul", { className: "dlan-addr-list" }, urls.map((entry) => /* @__PURE__ */ h("li", { key: entry.url, className: "dlan-addr-row" }, /* @__PURE__ */ h(QrCode, { url: entry.url, label: t("scanQr") + " " + entry.url }), /* @__PURE__ */ h("div", { className: "dlan-addr-main" }, /* @__PURE__ */ h("span", { className: "dlan-addr-text", title: entry.url }, entry.url), /* @__PURE__ */ h("div", { className: "dlan-addr-actions" }, /* @__PURE__ */ h(
+  )), children, /* @__PURE__ */ h("section", { className: "dlan-card dlan-activity-card", "aria-label": activityLabel }, /* @__PURE__ */ h("div", { className: "dlan-activity-head" }, /* @__PURE__ */ h("div", { className: "dlan-tabs", role: "tablist", "aria-label": activityLabel }, /* @__PURE__ */ h(
     "button",
     {
+      id: idBase + "-activity-tab-clients",
       type: "button",
-      className: "dlan-btn dlan-btn-small",
-      onClick: () => {
-        copyAddress(entry.url);
-      },
-      "aria-label": t("copy") + " " + entry.url
+      role: "tab",
+      "data-activity-tab": "clients",
+      className: "dlan-tab",
+      "data-active": activityTab === "clients" ? "true" : "false",
+      "aria-selected": activityTab === "clients" ? "true" : "false",
+      "aria-controls": idBase + "-activity-panel",
+      tabIndex: activityTab === "clients" ? 0 : -1,
+      onClick: () => setActivityTab("clients"),
+      onKeyDown: onActivityKeyDown
     },
-    copiedUrl === entry.url ? t("copied") : t("copy")
+    t("clients"),
+    /* @__PURE__ */ h("span", { className: "dlan-tab-count" }, clients.length)
   ), /* @__PURE__ */ h(
-    "a",
+    "button",
     {
-      className: "dlan-btn dlan-btn-small dlan-link-btn",
-      href: entry.url,
-      target: "_blank",
-      rel: "noopener noreferrer",
-      "aria-label": t("openPage") + " " + entry.url
+      id: idBase + "-activity-tab-logs",
+      type: "button",
+      role: "tab",
+      "data-activity-tab": "logs",
+      className: "dlan-tab",
+      "data-active": activityTab === "logs" ? "true" : "false",
+      "aria-selected": activityTab === "logs" ? "true" : "false",
+      "aria-controls": idBase + "-activity-panel",
+      tabIndex: activityTab === "logs" ? 0 : -1,
+      onClick: () => setActivityTab("logs"),
+      onKeyDown: onActivityKeyDown
     },
-    t("openPage")
-  ))))))), /* @__PURE__ */ h("section", { className: "dlan-card dlan-card-clients" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("clients")), /* @__PURE__ */ h("span", { className: "dlan-pill" }, String(clients.length))), clients.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noClients")) : /* @__PURE__ */ h("ul", { className: "dlan-client-list" }, clients.map((client, index) => /* @__PURE__ */ h("li", { key: client.id + "-" + index, className: "dlan-client" }, /* @__PURE__ */ h("span", { className: "dlan-client-avatar", "aria-hidden": "true" }, Array.from(client.name || t("unnamed"))[0] || "?"), /* @__PURE__ */ h("div", { className: "dlan-client-main" }, /* @__PURE__ */ h("span", { className: "dlan-client-name", title: client.name || t("unnamed") }, client.name || t("unnamed")), /* @__PURE__ */ h("span", { className: "dlan-client-ip" }, client.ip || "\u2014")), /* @__PURE__ */ h(
+    t("logs")
+  )), activityTab === "clients" ? service.maxClients != null ? /* @__PURE__ */ h("span", { className: "dlan-activity-meta" }, interpolate(t("capacityHint"), "{count}", String(service.maxClients))) : null : /* @__PURE__ */ h("span", { className: "dlan-live", title: feedTitle }, /* @__PURE__ */ h("span", { className: "dlan-dot dlan-dot-small", "data-status": sseState === "live" ? "running" : sseState === "down" ? "error" : "starting", "aria-hidden": "true" }), feedLabel)), /* @__PURE__ */ h("div", { id: idBase + "-activity-panel", role: "tabpanel", "aria-labelledby": idBase + "-activity-tab-" + activityTab }, activityTab === "clients" ? clients.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty-state" }, /* @__PURE__ */ h("span", { className: "dlan-empty-mark", "aria-hidden": "true" }, /* @__PURE__ */ h(BrandMark, { size: 22 })), /* @__PURE__ */ h("p", null, t("noClients"))) : /* @__PURE__ */ h("ul", { className: "dlan-client-list" }, clients.map((client, index) => /* @__PURE__ */ h("li", { key: client.id + "-" + index, className: "dlan-client" }, /* @__PURE__ */ h("span", { className: "dlan-avatar dlan-avatar-lg", "data-tone": index % 4, "aria-hidden": "true" }, initialOf(client.name || t("unnamed"))), /* @__PURE__ */ h("div", { className: "dlan-client-main" }, /* @__PURE__ */ h("span", { className: "dlan-client-name", title: client.name || t("unnamed") }, client.name || t("unnamed")), /* @__PURE__ */ h("span", { className: "dlan-client-ip dlan-mono" }, client.ip || "\u2014")), /* @__PURE__ */ h(
     "span",
     {
       className: "dlan-client-time",
       title: t("joined") + ": " + (client.joinedAt != null ? formatTime(client.joinedAt, active) : "\u2014")
     },
     client.joinedAt != null ? formatTime(client.joinedAt, active) || "\u2014" : "\u2014"
-  )))))), /* @__PURE__ */ h("section", { className: "dlan-card dlan-card-logs" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("logs")), /* @__PURE__ */ h(
-    "span",
-    {
-      className: "dlan-live",
-      title: sseState === "live" ? t("sseLive") : sseState === "down" ? t("sseDown") : t("sseConnecting")
-    },
-    /* @__PURE__ */ h(
-      "span",
-      {
-        className: "dlan-dot dlan-dot-small",
-        "data-status": sseState === "live" ? "running" : sseState === "down" ? "error" : "starting",
-        "aria-hidden": "true"
-      }
-    ),
-    sseState === "live" ? t("liveStatus") : sseState === "down" ? t("offlineStatus") : t("connectingStatus")
-  )), shownLogs.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noLogs")) : /* @__PURE__ */ h("div", { className: "dlan-logs", role: "log", "aria-live": "polite" }, shownLogs.map((entry, index) => /* @__PURE__ */ h("div", { key: entry.id + "-" + index, className: "dlan-log-row", "data-level": entry.level }, entry.at != null && formatTime(entry.at, active) ? /* @__PURE__ */ h("span", { className: "dlan-log-time" }, formatTime(entry.at, active)) : null, /* @__PURE__ */ h("span", { className: "dlan-log-msg" }, entry.message))))));
+  )))) : shownLogs.length === 0 ? /* @__PURE__ */ h("div", { className: "dlan-empty" }, t("noLogs")) : /* @__PURE__ */ h("div", { className: "dlan-logs", role: "log", "aria-live": "polite" }, shownLogs.map((entry, index) => /* @__PURE__ */ h("div", { key: entry.id + "-" + index, className: "dlan-log-row", "data-level": entry.level }, entry.at != null && formatTime(entry.at, active) ? /* @__PURE__ */ h("span", { className: "dlan-log-time dlan-mono" }, formatTime(entry.at, active)) : null, /* @__PURE__ */ h("span", { className: "dlan-log-level", "aria-hidden": "true" }), /* @__PURE__ */ h("span", { className: "dlan-log-msg" }, entry.message)))))));
 }
 
 // src/client/SettingsPanel.tsx
@@ -1670,100 +1723,98 @@ function SettingsPanel({
   openChatHint,
   openChat
 }) {
-  return /* @__PURE__ */ h(Fragment2, null, settingsError ? /* @__PURE__ */ h("div", { className: "dlan-note dlan-warn", role: "status" }, settingsError) : null, /* @__PURE__ */ h("section", { className: "dlan-card" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("span", null, t("settingsSection"))), /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-port" }, t("port")), /* @__PURE__ */ h(
-    "input",
+  return /* @__PURE__ */ h(
+    "form",
     {
-      id: "dlan-setting-port",
-      className: "dlan-input",
-      type: "number",
-      inputMode: "numeric",
-      min: "1",
-      max: "65535",
-      value: form.port,
-      onChange: (event) => updateForm({ port: event.target.value }),
-      "aria-describedby": "dlan-port-hint"
-    }
-  ), /* @__PURE__ */ h("div", { id: "dlan-port-hint", className: "dlan-hint" }, t("portHint"))), /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-room" }, t("roomName")), /* @__PURE__ */ h(
-    "input",
-    {
-      id: "dlan-setting-room",
-      className: "dlan-input",
-      type: "text",
-      maxLength: 64,
-      value: form.roomName,
-      placeholder: t("roomNamePlaceholder"),
-      onChange: (event) => updateForm({ roomName: event.target.value })
-    }
-  )), /* @__PURE__ */ h("div", { className: "dlan-switch-row" }, /* @__PURE__ */ h("div", { className: "dlan-switch-copy" }, /* @__PURE__ */ h("strong", { id: "dlan-autostart-label" }, t("autoStart")), /* @__PURE__ */ h("div", { id: "dlan-autostart-hint", className: "dlan-hint" }, t("autoStartHint"))), /* @__PURE__ */ h(
-    "button",
-    {
-      id: "dlan-setting-autostart",
-      type: "button",
-      className: "dlan-switch",
-      role: "switch",
-      "aria-checked": form.autoStart ? "true" : "false",
-      "aria-labelledby": "dlan-autostart-label",
-      "aria-describedby": "dlan-autostart-hint",
-      onClick: () => updateForm({ autoStart: !form.autoStart })
-    },
-    /* @__PURE__ */ h("span", { className: "dlan-switch-knob", "aria-hidden": "true" })
-  )), /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-max" }, t("maxClients")), /* @__PURE__ */ h(
-    "input",
-    {
-      id: "dlan-setting-max",
-      className: "dlan-input",
-      type: "number",
-      inputMode: "numeric",
-      min: "1",
-      max: "100",
-      value: form.maxClients,
-      onChange: (event) => updateForm({ maxClients: event.target.value }),
-      "aria-describedby": "dlan-max-hint"
-    }
-  ), /* @__PURE__ */ h("div", { id: "dlan-max-hint", className: "dlan-hint" }, t("maxClientsHint")))), /* @__PURE__ */ h("section", { className: "dlan-card" }, saveError ? /* @__PURE__ */ h("div", { className: "dlan-save-error", role: "alert" }, saveError) : null, saveNote ? /* @__PURE__ */ h("div", { className: "dlan-save-note", role: "status" }, saveNote) : null, /* @__PURE__ */ h("div", { className: "dlan-actions" }, /* @__PURE__ */ h(
-    "button",
-    {
-      type: "button",
-      className: "dlan-btn dlan-btn-primary",
-      disabled: saving,
-      "aria-busy": saving ? "true" : "false",
-      onClick: () => {
+      className: "dlan-settings",
+      noValidate: true,
+      onSubmit: (event) => {
+        event.preventDefault();
         saveSettings();
       }
     },
-    saving ? t("saving") : t("save")
-  ), /* @__PURE__ */ h(
-    "button",
-    {
-      type: "button",
-      className: "dlan-btn",
-      disabled: !canOpenChat,
-      title: canOpenChat ? "" : openChatHint,
-      onClick: openChat
-    },
-    t("openChat")
-  )), !canOpenChat ? /* @__PURE__ */ h("div", { className: "dlan-hint" }, openChatHint) : null, /* @__PURE__ */ h("div", { className: "dlan-hint" }, t("noChatContent"))));
-}
-
-// src/client/BrandMark.tsx
-function BrandMark({ size = 24 }) {
-  return /* @__PURE__ */ h("svg", { width: size, height: size, viewBox: "0 0 28 28", fill: "none", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ h("circle", { cx: "5.5", cy: "14", r: "3.25", fill: "currentColor" }), /* @__PURE__ */ h("circle", { cx: "22.5", cy: "14", r: "3.25", fill: "currentColor" }), /* @__PURE__ */ h("path", { d: "M8.75 14h10.5", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round" }), /* @__PURE__ */ h("path", { d: "M14 4.25v3.4M14 20.35v3.4", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", opacity: ".45" }));
+    settingsError ? /* @__PURE__ */ h("div", { className: "dlan-alert", role: "status" }, settingsError) : null,
+    /* @__PURE__ */ h("section", { className: "dlan-card dlan-settings-card", "aria-labelledby": "dlan-settings-title" }, /* @__PURE__ */ h("div", { className: "dlan-card-head" }, /* @__PURE__ */ h("div", { className: "dlan-card-heading" }, /* @__PURE__ */ h("h3", { id: "dlan-settings-title", className: "dlan-card-title" }, t("settingsSection")), /* @__PURE__ */ h("p", { className: "dlan-card-lead" }, t("settingsLead")))), /* @__PURE__ */ h("div", { className: "dlan-form-grid" }, /* @__PURE__ */ h("div", { className: "dlan-field dlan-field-room" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-room" }, t("roomName")), /* @__PURE__ */ h(
+      "input",
+      {
+        id: "dlan-setting-room",
+        className: "dlan-input",
+        type: "text",
+        maxLength: 64,
+        value: form.roomName,
+        placeholder: t("roomNamePlaceholder"),
+        onChange: (event) => updateForm({ roomName: event.target.value })
+      }
+    )), /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-port" }, t("port")), /* @__PURE__ */ h(
+      "input",
+      {
+        id: "dlan-setting-port",
+        className: "dlan-input",
+        type: "number",
+        inputMode: "numeric",
+        min: "1",
+        max: "65535",
+        value: form.port,
+        onChange: (event) => updateForm({ port: event.target.value }),
+        "aria-describedby": "dlan-port-hint"
+      }
+    ), /* @__PURE__ */ h("div", { id: "dlan-port-hint", className: "dlan-hint" }, t("portHint"))), /* @__PURE__ */ h("div", { className: "dlan-field" }, /* @__PURE__ */ h("label", { htmlFor: "dlan-setting-max" }, t("maxClients")), /* @__PURE__ */ h(
+      "input",
+      {
+        id: "dlan-setting-max",
+        className: "dlan-input",
+        type: "number",
+        inputMode: "numeric",
+        min: "1",
+        max: "100",
+        value: form.maxClients,
+        onChange: (event) => updateForm({ maxClients: event.target.value }),
+        "aria-describedby": "dlan-max-hint"
+      }
+    ), /* @__PURE__ */ h("div", { id: "dlan-max-hint", className: "dlan-hint" }, t("maxClientsHint"))), /* @__PURE__ */ h("div", { className: "dlan-field dlan-field-wide" }, /* @__PURE__ */ h("div", { className: "dlan-switch-row dlan-switch-card" }, /* @__PURE__ */ h("div", { className: "dlan-switch-copy" }, /* @__PURE__ */ h("strong", { id: "dlan-autostart-label" }, t("autoStart")), /* @__PURE__ */ h("div", { id: "dlan-autostart-hint", className: "dlan-hint" }, t("autoStartHint"))), /* @__PURE__ */ h(
+      "button",
+      {
+        id: "dlan-setting-autostart",
+        type: "button",
+        className: "dlan-switch",
+        role: "switch",
+        "aria-checked": form.autoStart ? "true" : "false",
+        "aria-labelledby": "dlan-autostart-label",
+        "aria-describedby": "dlan-autostart-hint",
+        onClick: () => updateForm({ autoStart: !form.autoStart })
+      },
+      /* @__PURE__ */ h("span", { className: "dlan-switch-knob", "aria-hidden": "true" })
+    ))))),
+    /* @__PURE__ */ h("div", { className: "dlan-settings-actions" }, /* @__PURE__ */ h("div", { className: "dlan-settings-feedback" }, saveError ? /* @__PURE__ */ h("div", { className: "dlan-save-error", role: "alert" }, saveError) : null, saveNote ? /* @__PURE__ */ h("div", { className: "dlan-save-note", role: "status" }, saveNote) : null), /* @__PURE__ */ h("div", { className: "dlan-actions" }, /* @__PURE__ */ h(
+      "button",
+      {
+        type: "submit",
+        className: "dlan-btn dlan-btn-primary",
+        disabled: saving,
+        "aria-busy": saving ? "true" : "false"
+      },
+      saving ? t("saving") : t("save")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        type: "button",
+        className: "dlan-btn",
+        disabled: !canOpenChat,
+        title: canOpenChat ? "" : openChatHint,
+        onClick: openChat
+      },
+      t("openChat")
+    )), !canOpenChat ? /* @__PURE__ */ h("div", { className: "dlan-hint" }, openChatHint) : null)
+  );
 }
 
 // src/client/LanApp.tsx
-function LanApp(props) {
-  const { ctx } = props;
-  const isEmbedded = !!props.embedded;
+function LanApp({ ctx }) {
+  const controller = useLanController(ctx);
   const {
     idBase,
     active,
     t,
-    open,
-    setOpen,
-    toggle,
-    tab,
-    setTab,
-    onTabKeyDown,
     service,
     form,
     loadError,
@@ -1777,16 +1828,13 @@ function LanApp(props) {
     remotePendingAction,
     remoteError,
     remotePassword,
-    bodyRef,
     status,
     statusLabel,
-    onlineCount,
     urls,
     clients,
     logs,
     bannerText,
     remote,
-    uptimeText,
     canOpenChat,
     openChatHint,
     updateForm,
@@ -1797,137 +1845,62 @@ function LanApp(props) {
     copyAddress,
     openChat,
     saveSettings
-  } = useLanController(ctx, isEmbedded);
-  const panelBodyId = idBase;
-  const tabServiceId = idBase + "-tab-service";
-  const tabSettingsId = idBase + "-tab-settings";
-  const launcherTitle = t("launcher") + " \xB7 " + statusLabel + " \xB7 " + onlineCount + " " + t("online");
-  const launcher = isEmbedded ? null : /* @__PURE__ */ h(
-    "button",
+  } = controller;
+  const sseLabel = sseState === "live" ? t("liveStatus") : sseState === "down" ? t("offlineStatus") : t("connectingStatus");
+  const sseTitle = sseState === "live" ? t("sseLive") : sseState === "down" ? t("sseDown") : t("sseConnecting");
+  const goBack = () => {
+    try {
+      if (ctx.layout && typeof ctx.layout.selectPanel === "function") ctx.layout.selectPanel(null);
+    } catch {
+    }
+  };
+  return /* @__PURE__ */ h("div", { className: "dlan-page" }, /* @__PURE__ */ h("div", { className: "dlan-page-inner" }, /* @__PURE__ */ h("header", { className: "dlan-masthead" }, /* @__PURE__ */ h("div", { className: "dlan-masthead-id" }, /* @__PURE__ */ h("span", { className: "dlan-masthead-mark", "aria-hidden": "true" }, /* @__PURE__ */ h(BrandMark, { size: 26 })), /* @__PURE__ */ h("div", { className: "dlan-masthead-copy" }, /* @__PURE__ */ h("h1", { className: "dlan-masthead-title" }, t("title")), /* @__PURE__ */ h("p", { className: "dlan-masthead-sub" }, t("pageSubtitle")))), /* @__PURE__ */ h("div", { className: "dlan-masthead-tools" }, /* @__PURE__ */ h("span", { className: "dlan-sse", "data-state": sseState, role: "status", "aria-live": "polite", title: sseTitle }, /* @__PURE__ */ h("span", { className: "dlan-sse-dot", "aria-hidden": "true" }), sseLabel), /* @__PURE__ */ h("button", { type: "button", className: "dlan-back", onClick: goBack }, /* @__PURE__ */ h(ArrowLeftIcon, { size: 15 }), /* @__PURE__ */ h("span", null, t("backToConversation"))))), bannerText ? /* @__PURE__ */ h("div", { className: "dlan-banner", role: "alert" }, /* @__PURE__ */ h("span", null, bannerText), /* @__PURE__ */ h("button", { type: "button", className: "dlan-banner-btn", onClick: retryAll }, t("retry"))) : null, /* @__PURE__ */ h("div", { className: "dlan-page-body" }, /* @__PURE__ */ h(
+    ServicePanel,
     {
-      className: "dlan-launcher",
-      type: "button",
-      title: launcherTitle,
-      "aria-label": launcherTitle,
-      "aria-haspopup": "dialog",
-      "aria-expanded": open ? "true" : "false",
-      onClick: toggle
+      t,
+      active,
+      idBase,
+      service,
+      status,
+      statusLabel,
+      sseState,
+      loadError,
+      actionPending,
+      runAction,
+      remote,
+      remoteError,
+      remotePassword,
+      remotePendingAction,
+      toggleRemote,
+      stopRemote,
+      urls,
+      clients,
+      logs,
+      copiedUrl,
+      copyAddress
     },
-    /* @__PURE__ */ h("span", { className: "dlan-dot", "data-status": status, "aria-hidden": "true" }),
-    /* @__PURE__ */ h("span", { className: "dlan-launcher-label" }, t("launcher")),
-    /* @__PURE__ */ h("span", { className: "dlan-badge", "aria-hidden": "true" }, String(onlineCount))
-  );
-  const panel = open || isEmbedded ? /* @__PURE__ */ h(
-    "section",
-    {
-      className: "dlan-panel" + (isEmbedded ? " dlan-panel-embedded" : ""),
-      role: isEmbedded ? "region" : "dialog",
-      "aria-label": t("title")
-    },
-    /* @__PURE__ */ h("div", { className: "dlan-head" }, /* @__PURE__ */ h("div", { className: "dlan-brand" }, /* @__PURE__ */ h("span", { className: "dlan-brand-mark", "aria-hidden": "true" }, /* @__PURE__ */ h(BrandMark, { size: 22 })), /* @__PURE__ */ h("div", { className: "dlan-head-main" }, /* @__PURE__ */ h("span", { className: "dlan-title" }, t("title")), /* @__PURE__ */ h("span", { className: "dlan-head-sub" }, statusLabel + " \xB7 " + onlineCount + " " + t("online")))), /* @__PURE__ */ h("div", { className: "dlan-tabs", role: "tablist", "aria-label": t("title") }, /* @__PURE__ */ h(
-      "button",
-      {
-        id: tabServiceId,
-        type: "button",
-        className: "dlan-tab",
-        role: "tab",
-        "data-active": tab === "service" ? "true" : "false",
-        "aria-selected": tab === "service" ? "true" : "false",
-        "aria-controls": panelBodyId,
-        tabIndex: tab === "service" ? 0 : -1,
-        onClick: () => setTab("service"),
-        onKeyDown: onTabKeyDown
-      },
-      t("service")
-    ), /* @__PURE__ */ h(
-      "button",
-      {
-        id: tabSettingsId,
-        type: "button",
-        className: "dlan-tab",
-        role: "tab",
-        "data-active": tab === "settings" ? "true" : "false",
-        "aria-selected": tab === "settings" ? "true" : "false",
-        "aria-controls": panelBodyId,
-        tabIndex: tab === "settings" ? 0 : -1,
-        onClick: () => setTab("settings"),
-        onKeyDown: onTabKeyDown
-      },
-      t("settings")
-    )), isEmbedded ? null : /* @__PURE__ */ h(
-      "button",
-      {
-        className: "dlan-icon-btn",
-        type: "button",
-        title: t("close"),
-        "aria-label": t("close"),
-        autoFocus: true,
-        onClick: () => setOpen(false)
-      },
-      "\xD7"
-    )),
-    bannerText ? /* @__PURE__ */ h("div", { className: "dlan-banner", role: "alert" }, /* @__PURE__ */ h("span", null, bannerText), /* @__PURE__ */ h("button", { type: "button", className: "dlan-banner-btn", onClick: retryAll }, t("retry"))) : null,
     /* @__PURE__ */ h(
-      "div",
+      SettingsPanel,
       {
-        className: "dlan-body",
-        role: "tabpanel",
-        id: panelBodyId,
-        "aria-labelledby": idBase + "-tab-" + tab,
-        ref: bodyRef
-      },
-      tab === "service" ? /* @__PURE__ */ h(
-        ServicePanel,
-        {
-          t,
-          active,
-          idBase,
-          service,
-          status,
-          statusLabel,
-          uptimeText,
-          sseState,
-          loadError,
-          actionPending,
-          runAction,
-          remote,
-          remoteError,
-          remotePendingAction,
-          remotePassword,
-          toggleRemote,
-          stopRemote,
-          urls,
-          clients,
-          logs,
-          copiedUrl,
-          copyAddress
-        }
-      ) : /* @__PURE__ */ h(
-        SettingsPanel,
-        {
-          t,
-          form,
-          updateForm,
-          settingsError,
-          saveError,
-          saveNote,
-          saving,
-          saveSettings,
-          canOpenChat,
-          openChatHint,
-          openChat
-        }
-      )
+        t,
+        form,
+        updateForm,
+        settingsError,
+        saveError,
+        saveNote,
+        saving,
+        saveSettings,
+        canOpenChat,
+        openChatHint,
+        openChat
+      }
     )
-  ) : null;
-  if (isEmbedded) {
-    return /* @__PURE__ */ h("div", { className: "dlan-view" }, /* @__PURE__ */ h("div", { className: "dlan-view-inner" }, panel));
-  }
-  return /* @__PURE__ */ h(Fragment2, null, launcher, panel);
+  )), /* @__PURE__ */ h("footer", { className: "dlan-page-foot" }, t("noChatContent"))));
 }
 
 // src/client/index.tsx
 var CSS = [base_default, service_default, forms_default, remote_default, responsive_default].join("\n");
+var PANEL_ID = "lan-service";
 function installStyles() {
   const existing = document.querySelector('style[data-plugin-css="' + NS + '/panel.css"]');
   if (existing) return () => {
@@ -1939,23 +1912,32 @@ function installStyles() {
   document.head.appendChild(tag);
   return () => tag.remove();
 }
-var inject = ["slots", "locale"];
+var inject = ["slots", "locale", "layout"];
 function apply(ctx) {
   ctx.effect(() => installStyles(), "lan: styles");
   ctx.effect(() => ctx.locale.register(NS, dictionaries), "lan: locale");
   const tSlot = typeof ctx.locale.bind === "function" ? ctx.locale.bind(NS) : null;
+  const label = () => tSlot ? tSlot("sidebarLabel") : isZh(readLocale(ctx)) ? dictionaries.zh.sidebarLabel : dictionaries.en.sidebarLabel;
   ctx.slots.inject(
-    "conversation.view",
+    "main",
     () => ctx.slots.register({
-      name: "conversation.view",
-      id: "lan-service",
-      order: 50,
+      name: "main",
+      key: PANEL_ID,
       locale: NS,
-      label: () => tSlot ? tSlot("viewTab") : isZh(readLocale(ctx)) ? dictionaries.zh.viewTab : dictionaries.en.viewTab,
       inject: () => ({})
-    }, function LanConversationView() {
-      return h(LanApp, { ctx, embedded: true });
+    }, function LanConversationPage() {
+      return h(LanApp, { ctx });
     })
+  );
+  ctx.slots.inject(
+    "sidebar.panellist",
+    () => ctx.slots.register({
+      name: "sidebar.panellist",
+      id: PANEL_ID,
+      order: 20,
+      locale: NS,
+      label
+    }, SidebarServiceIcon)
   );
 }
 

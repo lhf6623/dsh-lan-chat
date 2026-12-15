@@ -21,8 +21,9 @@ import type { RemoteState, ServiceSettings, ServiceState, SettingsForm } from '.
 const { useState, useEffect, useCallback, useRef } = React
 
 const errorPayload = (error: unknown): any => (error as { payload?: any } | null)?.payload
-export function useLanController(ctx: any, isEmbedded: boolean) {
-  const idBase = isEmbedded ? 'dlan-view' : 'dlan-panel'
+export function useLanController(ctx: any) {
+  // The page keeps the old embedded ids so existing selectors and docs stay valid.
+  const idBase = 'dlan-view'
   const [active, setActive] = useState(() => readLocale(ctx))
   useEffect(() => {
     try {
@@ -38,8 +39,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
   const tRef = useRef(t)
   tRef.current = t
 
-  const [open, setOpen] = useState(!!isEmbedded)
-  const [tab, setTab] = useState('service')
   const [service, setService] = useState<ServiceState | null>(null)
   const [settings, setSettings] = useState<ServiceSettings | null>(null)
   const [form, setForm] = useState<SettingsForm>({ port: '', roomName: '', autoStart: false, maxClients: '' })
@@ -57,7 +56,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
   const [remoteError, setRemoteError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const bodyRef = useRef<HTMLDivElement | null>(null)
   const remotePendingRef = useRef('')
 
   const applySettings = useCallback((next: ServiceSettings | null) => {
@@ -174,37 +172,15 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
   }, [sseState, refreshService])
 
   useEffect(() => {
-    if (!open) return undefined
     setNow(Date.now())
     if (!service || service.status !== 'running') return undefined
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [open, service])
-
-  useEffect(() => {
-    if (!open) return undefined
-    refreshService()
-    loadSettings()
-    return undefined
-  }, [open, refreshService, loadSettings])
-
-  useEffect(() => {
-    if (!open || isEmbedded) return undefined
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, isEmbedded])
+  }, [service])
 
   useEffect(() => () => {
     if (copyTimerRef.current != null) clearTimeout(copyTimerRef.current)
   }, [])
-
-  useEffect(() => {
-    const node = bodyRef.current
-    if (node) node.scrollTop = 0
-  }, [tab])
 
   // Sync the form when settings first arrive or the service carries config;
   // never overwrite values the user has already edited.
@@ -253,13 +229,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
       const elapsed = Math.max(0, now - (service.uptimeAt || now))
       uptimeText = formatUptime(service.uptimeMs + elapsed, t)
     }
-  }
-
-  const toggle = () => {
-    setOpen((value) => {
-      if (!value) setActionError('')
-      return !value
-    })
   }
 
   const updateForm = (patch: Partial<SettingsForm>) => {
@@ -433,27 +402,10 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
     }
   }
 
-  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-    event.preventDefault()
-    const next = tab === 'service' ? 'settings' : 'service'
-    setTab(next)
-    try {
-      const node = document.getElementById(idBase + '-tab-' + next)
-      if (node && typeof node.focus === 'function') node.focus()
-    } catch { /* ignore when there is no DOM */ }
-  }
-
   return {
     idBase,
     active,
     t,
-    open,
-    setOpen,
-    toggle,
-    tab,
-    setTab,
-    onTabKeyDown,
     service,
     form,
     loadError,
@@ -468,7 +420,6 @@ export function useLanController(ctx: any, isEmbedded: boolean) {
     remotePendingAction,
     remoteError,
     remotePassword,
-    bodyRef,
     status,
     statusLabel,
     onlineCount,

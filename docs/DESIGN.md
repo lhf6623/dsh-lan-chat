@@ -46,7 +46,7 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
   `prefers-color-scheme` 的变化。`frontend/src/hooks/useThemePreference.ts` 负责 React 状态。
 - 明暗 token 不再挂在 `@media (prefers-color-scheme: dark)` 上，而是由 `data-theme` 决定；
   `frontend/src/main.tsx` 在挂载 React 前就从本地存储应用主题，刷新不会闪回浅色。
-- DSH 内嵌面板继续跟随宿主浅/深主题；它自己的品牌墨蓝和信号蓝保持固定。
+- DSH 服务页跟随宿主浅/深主题；品牌记号只固定墨蓝与信号蓝两档局部值，暗色时翻转为信号蓝品牌点。
 
 ## 主机自控防护
 
@@ -61,7 +61,7 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 
 ## 控制密码与单控制者
 
-- 主机在 DSH「局域网聊天服务 → 服务 → 远程控制 · 本机」设置控制密码（至少 8 位）。输入框是 `type=password` +
+- 主机在 DSH「局域网聊天服务 → 远程控制 · 本机」设置控制密码（至少 8 位）。输入框是 `type=password` +
   `autocomplete=new-password`，只写不回显；设置成功只显示「已设置」。
 - 服务端用随机盐 + `scrypt` 派生值保存；公开设置只带 `remotePasswordSet`，远程状态只带 `passwordSet`，
   不返回哈希或明文。管理员保存沿用原有 loopback fence。
@@ -96,16 +96,19 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 - **圆角不统一**：输入框 14、气泡 18、输入纸条 22、对话框 22、头像 11；按钮不做成一片药丸。
 - 没有背景渐变、玻璃卡片和散落动效。动效只用于 hover/active/焦点和用户触发的展开，全局尊重 `prefers-reduced-motion`。
 
-## DSH 内嵌面板
+## DSH 服务页（左侧栏入口）
 
-`src/client/` 的「局域网聊天服务」面板也换成同一套语言，而不是只改浏览器聊天页：
+`src/client/` 的「局域网聊天服务」不再占用会话顶部的 View 标签，而是左侧栏的一个全局面板页：
 
-- 顶部是**墨蓝品牌头**：同一枚 Direct Line 记号、房间服务名、运行状态 + 在线数，右侧是「服务/设置」分段 tab。
-- 服务页第一块是墨蓝 **状态 hero**：大号「运行中」、地址摘要、运行时长和启动/停止/重启；禁用态的主操作会退成中性色，不再像可点的亮按钮。
-- 远程控制卡里，控制密码设置区（已设置/未设置、密码输入、保存反馈）和两张可换行的系统权限 tile 分组；进行中会话单列，真正有会话时卡片边框用信号蓝强调并保留红色警示。
-- 访问地址和在线客户端在 600px 以上容器并排（1.15fr / 0.85fr），窄时自动叠成一列；客户端头像用名字首字，不再只有名字 + IP + 时间三列。设置页输入框、开关、保存按钮和日志都换成新的间距和圆角层级。
-- 颜色优先沿用 DSH 的 `--dsw-alias-*` tokens 来兼容宿主浅/深主题；只有品牌头、状态 hero、信号蓝 `#235bd3`、暗底按钮 `#75aefb` 和少量状态色是局部固定值。
-- `src/client/` 原来 15 个 `.js/.jsx` 模块全部迁成 `.ts/.tsx`（含 `useLanController.ts`、`model.ts`、`api.ts`、QR encoder）；连同新增的 `BrandMark.tsx`、`useRemotePassword.ts`、`types.ts`、`env.d.ts` 共 19 个 `.ts/.tsx`。`src/client/tsconfig.json` 做严格类型检查；`src/client/tsconfig.build.json` 只给 esbuild 指定 `h` 的 classic JSX 输出（React 仍由 DSH 宿主提供）。新增 `src/client/types.ts` 定义服务、远程会话、权限和表单状态。
+- 入口注册在 `sidebar.panellist`（id `lan-service`、`order: 20`：`代码评审` 之后、`游戏厅` 之前）；同一个 id 注册 `main` keyed slot 的整页。旧 `conversation.view` 标签、右下角悬浮胶囊和弹窗模式都移除了。
+- 页头沿用 Direct Line 记号、标题「局域网服务」与副标题，右侧是 SSE「实时」状态和调用 `ctx.layout.selectPanel(null)` 的「返回会话」。点左侧任意会话也会回到对话。
+- 服务与设置合并成**同一张滚动页面**，顶部不再有「服务 / 设置」分段 tab。页面顺序是：状态条 → 访问地址与远程控制 → 服务设置 → 底部在线/最近日志活动卡。
+- 页面第一张卡是极简**状态条**：一条横向 Direct Line（两端圆点 + 细线 + 扫光）本身就是运行状态；运行中不显示文字，只留动态亮线，停止/错误/未知时显示状态文字并出现「启动」，运行中只保留「重启」，过渡态按钮显示启动中/停止中。房间、端口、运行时长、在线人数等原 hero 细节全部移除。
+- 状态条下是两列：左侧访问地址（二维码 + 等宽 URL + 复制/打开，窄时按钮自动换行），右侧远程控制卡，使地址区不再单独占满一行而显得空。远程控制的开关在标题行右端，直接用开关本身显示开/关状态（不再另设状态徽标）；密码字段标签只在读屏中保留。两张卡下面紧接着同页的「服务设置」：房间名、端口、最大客户端数三列表单，自动启动占整行，下面是保存/打开聊天页。输入框、开关与按钮都有 `:focus-visible`；粗指针下按钮、标签、输入框至少 44px。
+- 在线客户端与最近日志共用一张活动卡并放在页面最底部，用分段器切换；在线 tab 带数量，日志 tab 右上显示实时状态。在线客户端用自适应网格 tile，最大 204px 内滚动；日志最大 244px 内滚动——人数或日志增多时，卡片不会再挤压首屏。
+- 页面跟随宿主浅/深主题（`body[data-ds-dark-theme]` 时切到暗色信号蓝 `#7aaaff` + 深墨字按钮 + 浅色品牌点）；`color-mix` 从 `--dsw-alias-*` tokens 派生软化底色与状态文字，不新增字体文件。
+- 响应式用 `container-name: dlanpage`：860px 以下地址/远程两卡改单列，680px 以下服务设置表单改为单列并缩小页边距，540px 以下调整二维码等细节；`prefers-reduced-motion` 下关闭状态条扫光。
+- 图标是 `LanIcons.tsx` 的 18px 内联 SVG（侧栏入口、返回、复制、打开、勾选）；DSH 面板不给宿主模块表加依赖。`client-harness.mjs` 断言 `sidebar.panellist` 与 `main` 同 id 注册、旧 `conversation.view` 不再出现。
 
 ## 界面约定
 
@@ -145,9 +148,13 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 |---|---|
 | ![手机加入页](screenshots/join-mobile.png) | ![手机远程控制](screenshots/remote-mobile.png) |
 
+| DSH 服务页 · 浅色（左侧栏入口） |
+|---|
+| ![DSH 服务页](screenshots/dsh-panel-service.png) |
+
 ## 已验证
 
-- `npm run typecheck`（frontend + src/client 两套 tsconfig）与 `npm test`（含 Vite 构建、client 装配、远程控制与 Hub 测试）通过。
+- `npm run typecheck`（frontend + src/client 两套 tsconfig）、`npm run build`、`client-harness.mjs`、`smoke.mjs`、`admin-harness.mjs` 通过。本轮在 Windows 上 `npm test` 仍在 `remote-http.test.mjs` 的「切换显示器」一步报 500；干净的 `HEAD` 同样失败，属于既有环境/测试问题，与本次 DSH 入口重做无关。
 - 20 项 React 浏览器 E2E 回归通过（已改为密码表单）：加入、消息、改名、清空、密码控制/切屏/1×2×/拖动/刷新恢复/native fullscreen stub。
 - 控制密码 E2E（9 项）：密码框可输入；手机 390px 表单不溢出且输入框/按钮 ≥44px、字号 16px；错误密码被拒且不建会话；正确密码直接进入控制画面；第二个人被 409 拒绝；
   第二人界面显示占用且没有密码框；原控制者停止后重新检查可接管；未设密码时不能提交；无控制台错误。
@@ -158,5 +165,5 @@ DSH 面板的固定品牌色同步为墨蓝 `#102433` 与信号蓝 `#235bd3`（�
 - 主机自控防护 E2E（5 项）：本机浏览器打开远程控制只显示主机提示，不提供密码或申请表单、无画布；
   直接 POST 也返回 403 `remote-self` 且无会话；重新检查后仍为主机提示；关闭后无残留会话。
 - 390×844 和 1280×900 下无横向溢出；390 宽度的所有可见交互控件（含在线成员抽屉关闭）≥44px；字体已加载。
-- DSH 面板：`src/client/` 19 个 .ts/.tsx 文件严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）；重新打开真实 DSH 的「局域网聊天服务」标签后，墨蓝品牌头、状态 hero、远程权限 tile、地址/客户端两栏和设置表单均正常渲染。
+- DSH 服务页（一页版）：`src/client/` 全部 TS/TSX 严格类型检查通过，client bundle 不再 require `react/jsx-runtime`（React 由宿主提供）。在真实 DSH 中，左侧栏出现「局域网聊天服务」（位于 使用热力图 之后、游戏厅 之前），页面已没有顶部「服务 / 设置」tab：状态条、地址与远程并排、服务设置（房间名/端口/最大客户端数三列 + 自动启动开关 + 保存/打开聊天页）与底部在线/最近日志活动卡顺序呈现；活动卡可切到「最近日志」再切回「在线客户端」。1000px 窄窗下各区块单列正常，窗口恢复后页面仍完整；截图已更新为合并后的浅色页面。
 - 截图里的测试数据来自 tmp Hub 的假 provider；“远程控制”画面是测试帧，不是真实桌面。

@@ -54,12 +54,13 @@ export function RemoteControlCard({
   const permissionRow = (labelKey: string, value: unknown) => {
     const state = value === true ? 'granted' : value === false ? 'denied' : 'unchecked'
     return (
-      <div className="dlan-remote-perm" data-state={state}>
-        <div className="dlan-remote-perm-main">
-          <span className="dlan-remote-perm-label">{t(labelKey)}</span>
+      <div className="dlan-perm" data-state={state}>
+        <div className="dlan-perm-main">
+          <span className="dlan-perm-label">{t(labelKey)}</span>
           {value === false ? <div className="dlan-note dlan-warn">{t('remotePermGrantHint')}</div> : null}
         </div>
-        <span className="dlan-pill">
+        <span className="dlan-perm-state">
+          <span className="dlan-perm-dot" aria-hidden="true" />
           {value === true ? t('remotePermGranted') : value === false ? t('remotePermDenied') : t('remotePermUnchecked')}
         </span>
       </div>
@@ -75,67 +76,66 @@ export function RemoteControlCard({
   const remoteHasActiveSession = remote.active === true || remoteSessionsList.length > 0
   return (
     <section className={'dlan-card dlan-remote' + (remoteHasActiveSession ? ' dlan-remote-has-session' : '')} aria-labelledby={titleId}>
-      <div className="dlan-card-head">
-        <span id={titleId}>{titleText}</span>
-        <span className="dlan-pill">{remote.enabled ? t('remoteOn') : t('remoteOff')}</span>
-      </div>
-      {error ? <div className="dlan-err" role="alert">{error}</div> : null}
-      {remote.error ? <div className="dlan-err" role="status">{t('remoteErrorLabel') + ': ' + remote.error}</div> : null}
-      <div className="dlan-switch-row">
-        <div className="dlan-switch-copy">
-          <strong id={switchLabelId}>{t('remoteAllowSwitch')}</strong>
-          <div id={switchHintId} className="dlan-hint">{t('remoteIntro')}</div>
+      <div className="dlan-remote-head">
+        <div className="dlan-remote-heading">
+          <h3 id={titleId} className="dlan-card-title">{titleText}</h3>
+          <p id={switchHintId} className="dlan-card-lead">{t('remoteIntro')}</p>
         </div>
-        <button
-          id={idBase + '-remote-switch'}
-          type="button"
-          className="dlan-switch"
-          role="switch"
-          aria-checked={remote.enabled ? 'true' : 'false'}
-          aria-labelledby={switchLabelId}
-          aria-describedby={switchHintId}
-          aria-busy={pendingAction === 'toggle' ? 'true' : 'false'}
-          disabled={anyBusy}
-          onClick={onToggle}
-        >
-          <span className="dlan-switch-knob" aria-hidden="true" />
-        </button>
+        <div className="dlan-remote-toggle">
+          <span id={switchLabelId} className="dlan-switch-label">{t('remoteAllowSwitch')}</span>
+          <button
+            id={idBase + '-remote-switch'}
+            type="button"
+            className="dlan-switch"
+            role="switch"
+            aria-checked={remote.enabled ? 'true' : 'false'}
+            aria-labelledby={switchLabelId}
+            aria-describedby={switchHintId}
+            aria-busy={pendingAction === 'toggle' ? 'true' : 'false'}
+            disabled={anyBusy}
+            onClick={onToggle}
+          >
+            <span className="dlan-switch-knob" aria-hidden="true" />
+          </button>
+        </div>
       </div>
       {pendingAction === 'toggle' ? <div className="dlan-note" role="status">{t('remoteWorking')}</div> : null}
-      <div className="dlan-remote-group dlan-remote-password">
-        <div className="dlan-card-head">
-          <span>{t('remotePasswordTitle')}</span>
-          <span className="dlan-pill">{remote.passwordSet ? t('remotePasswordSet') : t('remotePasswordNotSet')}</span>
-        </div>
-        <form className="dlan-remote-password-form" onSubmit={(event) => { event.preventDefault(); password.save() }}>
-          <div className="dlan-field">
-            <label htmlFor={idBase + '-remote-password'}>{t('remotePasswordLabel')}</label>
-            <div className="dlan-remote-password-row">
-              <input
-                id={idBase + '-remote-password'}
-                className="dlan-input"
-                type="password"
-                name="remote-password"
-                autoComplete="new-password"
-                maxLength={128}
-                value={password.value}
-                placeholder={remote.passwordSet ? t('remotePasswordPlaceholderSet') : t('remotePasswordPlaceholderEmpty')}
-                onChange={(event) => password.setValue(event.target.value)}
-                aria-describedby={idBase + '-remote-password-hint'}
-              />
-              <button type="submit" className="dlan-btn dlan-btn-primary" disabled={password.busy}>
-                {password.busy ? t('remotePasswordSaving') : t('remotePasswordSave')}
-              </button>
-            </div>
-            <div id={idBase + '-remote-password-hint'} className="dlan-hint">{t('remotePasswordHint')}</div>
+      {error ? <div className="dlan-alert" role="alert">{error}</div> : null}
+      {remote.error ? <div className="dlan-alert" role="status">{t('remoteErrorLabel') + ': ' + remote.error}</div> : null}
+        <div className="dlan-remote-block dlan-remote-password">
+          <div className="dlan-block-head">
+            <span className="dlan-block-title">{t('remotePasswordTitle')}</span>
+            <span className="dlan-state-text" data-on={remote.passwordSet ? 'true' : 'false'}>
+              {remote.passwordSet ? t('remotePasswordSet') : t('remotePasswordNotSet')}
+            </span>
           </div>
-          {password.error ? <div className="dlan-save-error" role="alert">{password.error}</div> : null}
-          {password.note ? <div className="dlan-save-note" role="status">{password.note}</div> : null}
-        </form>
-      </div>
-      {!remote.enabled ? (
-        <div className="dlan-note">{t('remoteOffHint')}</div>
-      ) : (
+          <form className="dlan-remote-password-form" onSubmit={(event) => { event.preventDefault(); password.save() }}>
+            <div className="dlan-field">
+              <label htmlFor={idBase + '-remote-password'} className="dlan-sr-only">{t('remotePasswordLabel')}</label>
+              <div className="dlan-remote-password-row">
+                <input
+                  id={idBase + '-remote-password'}
+                  className="dlan-input"
+                  type="password"
+                  name="remote-password"
+                  autoComplete="new-password"
+                  maxLength={128}
+                  value={password.value}
+                  placeholder={remote.passwordSet ? t('remotePasswordPlaceholderSet') : t('remotePasswordPlaceholderEmpty')}
+                  onChange={(event) => password.setValue(event.target.value)}
+                  aria-describedby={idBase + '-remote-password-hint'}
+                />
+                <button type="submit" className="dlan-btn dlan-btn-primary" disabled={password.busy}>
+                  {password.busy ? t('remotePasswordSaving') : t('remotePasswordSave')}
+                </button>
+              </div>
+              <div id={idBase + '-remote-password-hint'} className="dlan-hint">{t('remotePasswordHint')}</div>
+            </div>
+            {password.error ? <div className="dlan-save-error" role="alert">{password.error}</div> : null}
+            {password.note ? <div className="dlan-save-note" role="status">{password.note}</div> : null}
+          </form>
+        </div>
+      {remote.enabled ? (
         <>
           {status !== 'running' && status !== 'starting'
             ? <div className="dlan-note dlan-warn">{t('remoteServiceStoppedHint')}</div>
@@ -144,16 +144,16 @@ export function RemoteControlCard({
             ? <div className="dlan-note dlan-warn">{t('remoteUnsupported')}</div>
             : null}
           <div className="dlan-remote-group">
-            <div className="dlan-card-head"><span>{t('remotePermissions')}</span></div>
+            <div className="dlan-block-head"><span className="dlan-block-title">{t('remotePermissions')}</span></div>
             <div className="dlan-perm-grid">
               {permissionRow('remotePermScreen', remotePermissions.screen)}
               {permissionRow('remotePermAccessibility', remotePermissions.accessibility)}
             </div>
           </div>
           <div className="dlan-remote-group">
-            <div className="dlan-card-head">
-              <span>{t('remoteSessions')}</span>
-              {remoteSessionsList.length > 0 ? <span className="dlan-pill">{String(remoteSessionsList.length)}</span> : null}
+            <div className="dlan-block-head">
+              <span className="dlan-block-title">{t('remoteSessions')}</span>
+              {remoteSessionsList.length > 0 ? <span className="dlan-count">{String(remoteSessionsList.length)}</span> : null}
             </div>
             {remoteHasActiveSession ? (
               <>
@@ -179,7 +179,7 @@ export function RemoteControlCard({
                     })}
                   </ul>
                 ) : null}
-                <div className="dlan-actions">
+                <div className="dlan-remote-stop">
                   {remoteButton('stop', 'remoteStop', 'remoteStopping', 'dlan-btn-danger', onStop)}
                 </div>
               </>
@@ -188,7 +188,7 @@ export function RemoteControlCard({
             )}
           </div>
         </>
-      )}
+      ) : null}
     </section>
   )
 }

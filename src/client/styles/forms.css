@@ -1,38 +1,49 @@
-/* Settings form and switches. */
-.dlan-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.dlan-field:last-child { margin-bottom: 0; }
-.dlan-field label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+/* Settings form, inputs and switches. */
 .dlan-input {
+  display: block;
   width: 100%;
-  height: 40px;
+  height: 42px;
   padding: 0 12px;
-  border: 1px solid var(--dlan-border-strong);
+  border: 1px solid var(--dlan-line-strong);
   border-radius: 10px;
-  background: var(--dlan-field);
+  outline: none;
+  background: var(--dsw-alias-bg-base);
   color: var(--dlan-text);
-  font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.dlan-input::placeholder { color: var(--dlan-text-3); }
-.dlan-input:focus { border-color: var(--dlan-accent); outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
-.dlan-hint { color: var(--dlan-text-3); font-size: 11.5px; line-height: 1.55; }
-.dlan-switch-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.dlan-input::placeholder { color: var(--dlan-text-2); opacity: 1; }
+.dlan-input:hover { border-color: color-mix(in srgb, var(--dlan-line-strong) 65%, var(--dlan-text-2)); }
+.dlan-page .dlan-input:focus-visible {
+  border-color: var(--dlan-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dlan-accent) 20%, transparent);
+}
+.dlan-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.dlan-field label { color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.dlan-field-wide { grid-column: 1 / -1; }
+
+.dlan-switch-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .dlan-switch-copy { flex: 1 1 auto; min-width: 0; }
-.dlan-switch-copy strong { display: block; color: var(--dlan-text); font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.dlan-switch-copy strong { display: block; color: var(--dlan-text); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+.dlan-switch-label { display: block; color: var(--dlan-text); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 .dlan-switch {
-  flex: 0 0 auto;
+  appearance: none;
   position: relative;
-  width: 42px;
+  flex: 0 0 auto;
+  width: 44px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--dlan-border-strong);
+  border: 1px solid var(--dlan-line-strong);
   border-radius: 13px;
-  background: var(--dsw-alias-bg-overlay);
+  background: var(--dlan-soft-2);
   cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
-.dlan-switch[aria-checked="true"] { background: var(--dlan-accent); border-color: transparent; }
-.dlan-switch[disabled] { opacity: 0.5; cursor: default; pointer-events: none; }
+.dlan-switch:hover:not(:disabled) { border-color: color-mix(in srgb, var(--dlan-line-strong) 60%, var(--dlan-text-2)); }
+.dlan-switch[aria-checked='true'] { border-color: transparent; background: var(--dlan-accent); }
+.dlan-switch[disabled] { opacity: 0.5; cursor: default; }
 .dlan-switch-knob {
   position: absolute;
   top: 3px;
@@ -41,9 +52,34 @@
   height: 18px;
   border-radius: 50%;
   background: #fff;
-  transition: transform 0.15s ease;
-  box-shadow: 0 1px 2px rgba(15, 37, 28, 0.25);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.dlan-switch[aria-checked="true"] .dlan-switch-knob { transform: translateX(16px); }
-.dlan-save-note { margin-bottom: 8px; color: var(--dsw-alias-state-success-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.dlan-save-error { margin-bottom: 8px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.dlan-switch[aria-checked='true'] .dlan-switch-knob { transform: translateX(18px); }
+
+.dlan-switch-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--dlan-line-soft);
+  border-radius: 12px;
+  background: var(--dlan-soft);
+}
+
+/* Settings ---------------------------------------------------------------- */
+.dlan-settings { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dlan-settings-card { padding: 22px 24px; }
+.dlan-settings-card > .dlan-card-head { margin-bottom: 16px; }
+.dlan-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; min-width: 0; }
+.dlan-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 0 2px;
+}
+.dlan-settings-feedback { display: flex; flex: 1 1 220px; flex-direction: column; gap: 4px; min-width: 0; }
+.dlan-settings-actions > .dlan-actions { margin-left: auto; }
+.dlan-settings-actions > .dlan-hint { flex-basis: 100%; }

@@ -283,7 +283,9 @@ export class RemoteControlManager {
     if (!session) return Promise.resolve({ error: 'remote-not-active' })
     session.lastSeenAt = this.#now()
     const after = Number.isFinite(Number(afterValue)) ? Math.max(0, Math.floor(Number(afterValue))) : 0
-    if (session.seq > after) return Promise.resolve(this.#frameResult(session))
+    // 切换显示器会清空 frame 但保留 seq，以便下一帧取得新序号；
+    // 旧序号不能配上已经清空的帧返回。
+    if (session.seq > after && session.frame) return Promise.resolve(this.#frameResult(session))
     const timeoutMs = options.timeoutMs ?? this.#frameWaitMs
     return new Promise((resolve) => {
       let settled = false
@@ -300,13 +302,13 @@ export class RemoteControlManager {
       }
       timer = setTimeout(() => {
         if (this.#sessions.get(session.id) !== session) return waiter.settle({ error: 'remote-not-active' })
-        if (session.seq > after) return waiter.settle(this.#frameResult(session))
+        if (session.seq > after && session.frame) return waiter.settle(this.#frameResult(session))
         if (!session.frame && session.captureError) return waiter.settle({ error: 'capture-failed', detail: session.captureError })
         waiter.settle({ empty: true, seq: session.seq })
       }, timeoutMs)
       timer.unref?.()
       session.waiters.add(waiter)
-      if (session.seq > after) waiter.settle(this.#frameResult(session))
+      if (session.seq > after && session.frame) waiter.settle(this.#frameResult(session))
     })
   }
 

@@ -6,7 +6,8 @@
   同时用 `端口+1` 的 UDP 起一个极简 STUN，帮手机/电脑绕开被路由器拦掉的 mDNS 候选。
 - 同事：浏览器打开 `http://服务器IP:47110`，首次填个昵称即可，不用装 DSH、不用登录。
 - 聊天记录：只在各自浏览器 IndexedDB 里；服务器只保留内存里的最近消息，重启即清空。
-- 文件：优先 WebRTC DataChannel 直传（Hub 的 STUN 提供真实 IP 候选）；直连失败会自动换一条新连接重试一次，
+- 图片消息：用「添加」按钮选择、拖进界面，或在输入框粘贴图片/截图；图片先进入输入区预览，可在原输入框继续输入说明文字，点「发送」后才转成 base64 作为普通聊天消息广播。无需对方点接受，直接显示在聊天中，点「下载」才保存成文件（原图上限 8MB）。
+- 文件：普通文件仍用「文件」按钮选择或拖进界面，接收方点接受后走 WebRTC DataChannel 直传（Hub 的 STUN 提供真实 IP 候选）；直连失败会自动换一条新连接重试一次，
   仍失败才改用 Hub 内存中转，**不写磁盘**。
 - 远程控制（可选）：受控端是 **Hub 所在 macOS 电脑上的显示器**（枚举本机所有在线屏幕，主屏/外接屏可在观看端随时切换，默认主屏），浏览器端零安装。默认关闭；在 DSH 面板开启并设置至少 8 位的控制密码后，访客在聊天页输入正确密码即可直接控制，不需要本机逐次确认；**同一时间只允许一个人控制**，其他人会被拒绝。可随时停止；密码错误次数过多会短暂限速；未设密码时不能连接。如果当前浏览器就开在运行 Hub 的这台电脑上，会被识别为主机并禁止控制自己（避免把正在显示远程画面的屏幕再拍进去，形成镜像循环），界面会提示换一台设备。
 - 手机全屏：手机进入远程控制会自动切换为全屏沉浸布局（隐藏页头、画面铺满视口）；可点「全屏/退出全屏」，支持 1×/2× 放大和拖动查看细节、横屏提示、屏幕切换及可收起的文字/快捷按键工具栏。
@@ -35,6 +36,8 @@ npm run typecheck          # 浏览器前端 + DSH 面板（src/client）TypeScr
 npm test                   # 自动 build 后跑远程控制 + STUN/RTC + Hub smoke + 管理面 + client 装配自测
 node scripts/smoke.mjs     # Hub：启动/停止/重启、加入、聊天、SSE、信令、围栏、不落盘
 node scripts/rtc-retry.test.mjs  # 直连失败自动重试（桩 PeerConnection，无需浏览器）
+node scripts/attachment-input.test.mjs  # 拖入文件、剪贴板图片与 base64 图片 data URL 的解析校验
+node scripts/image-message.test.mjs    # 图片作为 base64 普通消息：尺寸上限、广播、文件名与内存历史预算
 node scripts/stun.test.mjs      # Hub 自带 STUN 的 Binding 响应
 node scripts/remote-control.test.mjs  # 远程控制会话状态机、授权、输入白名单（假 provider）
 node scripts/remote-http.test.mjs     # 远程控制 HTTP：密码校验/限速/单会话/拉帧/输入/断开/超时

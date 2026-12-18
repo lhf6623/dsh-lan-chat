@@ -1,12 +1,13 @@
 // MessageList: timeline rendering with date separators, sender continuation and jump-to-latest.
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Upload } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { dayKey, formatClock, formatDay, hueFromString, initialOf } from '../lib/util.js';
 import type { ChatStore } from '../lib/chat-store';
 import type { ChatSnapshot, ChatItem, TextItem } from '../lib/chat-types';
 import { FileCard } from './FileCard';
+import { ImageMessage } from './ImageMessage';
+import { parseImageDataUrl } from '../lib/attachments.js';
 
 function MessageRow({ item, selfId, continuation }: { item: TextItem; selfId: string; continuation: boolean }) {
   const isSelf = item.fromId === selfId;
@@ -81,6 +82,11 @@ export function MessageList({ store, snap }: { store: ChatStore; snap: ChatSnaps
       rows.push(<div key={'day-' + key + '-' + item.id} className="day-sep">{formatDay(item.at)}</div>);
     }
     if (item.kind === 'text') {
+      if (item.image || parseImageDataUrl(item.text)) {
+        rows.push(<ImageMessage key={item.id} item={item} isOut={item.fromId === selfId} />);
+        lastSender = null; lastItemAt = 0;
+        continue;
+      }
       const continuation = item.fromId === lastSender && item.at - lastItemAt < 300000;
       rows.push(<MessageRow key={item.id} item={item} selfId={selfId} continuation={continuation} />);
       lastSender = item.fromId; lastItemAt = item.at;
@@ -104,12 +110,6 @@ export function MessageList({ store, snap }: { store: ChatStore; snap: ChatSnaps
       <button id="jump-latest" type="button" className="jump-btn" hidden={pendingNew === 0} onClick={jumpLatest}>
         {pendingNew > 0 ? '回到最新 · ' + pendingNew + ' 条' : '回到最新'}
       </button>
-      <div id="drop-hint" className="drop-hint" hidden={!snap.dropActive}>
-        <div className="drop-card">
-          <Upload size={30} strokeWidth={1.7} aria-hidden="true" />
-          <span>松手即可发送文件</span>
-        </div>
-      </div>
     </div>
   );
 }

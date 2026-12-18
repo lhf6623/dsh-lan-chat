@@ -10,12 +10,8 @@ import { RenameDialog } from './components/RenameDialog';
 import { RemoteDialog } from './components/RemoteDialog';
 import { Toasts } from './components/Toasts';
 import { useThemePreference } from './hooks/useThemePreference';
-
-function hasFileDrag(event: DragEvent): boolean {
-  const data = event.dataTransfer;
-  if (!data) return false;
-  try { return Array.from(data.types || []).includes('Files'); } catch { return false; }
-}
+import { DropOverlay } from './components/DropOverlay';
+import { filesFromTransfer, hasFileDrag } from './lib/attachments.js';
 
 export function App() {
   const [store] = useState(() => new ChatStore());
@@ -31,31 +27,42 @@ export function App() {
 
   useEffect(() => {
     const onDragOver = (event: DragEvent) => {
-      if (!hasFileDrag(event)) return;
+      if (!hasFileDrag(event.dataTransfer)) {
+        store.setDropActive(false);
+        return;
+      }
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
       const app = appRef.current;
       const target = event.target as Node | null;
-      if (app && !app.hidden && target && app.contains(target)) store.setDropActive(true);
+      store.setDropActive(!!app && !app.hidden && !!target && app.contains(target));
     };
-    const onDragLeave = (event: DragEvent) => { if (!event.relatedTarget) store.setDropActive(false); };
+    const onDragLeave = (event: DragEvent) => {
+      if (!store.getSnapshot().dropActive) return;
+      const next = event.relatedTarget as Node | null;
+      if (!next || !appRef.current || !appRef.current.contains(next)) store.setDropActive(false);
+    };
     const onDrop = (event: DragEvent) => {
-      if (!hasFileDrag(event)) return;
+      if (!hasFileDrag(event.dataTransfer)) return;
       event.preventDefault();
       store.setDropActive(false);
       const app = appRef.current;
       if (!store.getSnapshot().appVisible || !app) return;
       const target = event.target as Node | null;
       if (!target || !app.contains(target)) return;
-      const files = event.dataTransfer ? event.dataTransfer.files : null;
-      if (files && files.length) store.handleSelectedFiles(files);
+      const files = filesFromTransfer(event.dataTransfer);
+      if (files.length) store.handleSelectedFiles(files);
     };
+    const onDragEnd = () => store.setDropActive(false);
     const onOnline = () => store.setOnlineNotice();
     const onOffline = () => store.setOfflineNotice();
     const onVisibility = () => { if (!document.hidden) store.reconnectIfNeeded(); };
     const onPageHide = () => store.cancelAllTransfers();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && store.getSnapshot().peopleOpen) store.setPeopleOpen(false);
+      if (event.key === 'Escape') {
+        store.setDropActive(false);
+        if (store.getSnapshot().peopleOpen) store.setPeopleOpen(false);
+      }
     };
     let query: MediaQueryList | null = null;
     let onQueryChange: (() => void) | null = null;
@@ -68,6 +75,8 @@ export function App() {
     window.addEventListener('dragover', onDragOver);
     window.addEventListener('dragleave', onDragLeave);
     window.addEventListener('drop', onDrop);
+    window.addEventListener('dragend', onDragEnd);
+    window.addEventListener('blur', onDragEnd);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisibility);
@@ -77,6 +86,8 @@ export function App() {
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('dragleave', onDragLeave);
       window.removeEventListener('drop', onDrop);
+      window.removeEventListener('dragend', onDragEnd);
+      window.removeEventListener('blur', onDragEnd);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -98,6 +109,7 @@ export function App() {
         <ChatPanel store={store} snap={snap} />
         <div id="people-backdrop" className="people-backdrop" hidden={!snap.peopleOpen}
           onClick={() => store.setPeopleOpen(false)} />
+        <DropOverlay snap={snap} />
       </div>
       <RenameDialog store={store} snap={snap} />
       <RemoteDialog controller={controller} />

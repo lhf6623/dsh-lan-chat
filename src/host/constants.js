@@ -8,6 +8,18 @@ export const DEFAULT_PORT = 47110
 /** 单条聊天文本上限（字符）。 */
 export const MAX_MESSAGE_CHARS = 4000
 
+/** 单条图片消息的原图字节上限；图片以 base64 data URL 作为普通消息发送。 */
+export const MAX_IMAGE_MESSAGE_BYTES = 8 * 1024 * 1024
+
+/** 单条图片 data URL 的字符上限（base64 编码膨胀约 4/3，另留前缀余量）。 */
+export const MAX_IMAGE_MESSAGE_CHARS = Math.ceil(MAX_IMAGE_MESSAGE_BYTES / 3) * 4 + 64
+
+/** /api/chat/send 的 JSON 请求体上限（给消息 JSON 外壳留余量）。 */
+export const MAX_MESSAGE_BODY_BYTES = MAX_IMAGE_MESSAGE_CHARS + 64 * 1024
+
+/** 服务器内存中最近消息的总字符预算；大图片较多时淘汰更早的消息，避免内存无上限增长。 */
+export const MAX_HISTORY_CHARS = 24 * 1024 * 1024
+
 /** 单条 WebRTC 信令 JSON 上限（字节）。 */
 export const MAX_SIGNAL_BYTES = 64 * 1024
 

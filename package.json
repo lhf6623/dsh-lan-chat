@@ -41,7 +41,7 @@
   "scripts": {
     "smoke": "node scripts/smoke.mjs",
     "admin": "node scripts/admin-harness.mjs",
-    "test": "node scripts/stun.test.mjs && node scripts/rtc-retry.test.mjs && node scripts/remote-control.test.mjs && node scripts/remote-http.test.mjs && node scripts/smoke.mjs && node scripts/admin-harness.mjs && node scripts/client-harness.mjs",
+    "test": "node scripts/attachment-input.test.mjs && node scripts/image-message.test.mjs && node scripts/stun.test.mjs && node scripts/rtc-retry.test.mjs && node scripts/remote-control.test.mjs && node scripts/remote-http.test.mjs && node scripts/smoke.mjs && node scripts/admin-harness.mjs && node scripts/client-harness.mjs",
     "build:web": "vite build",
     "build:client": "node scripts/build-client.mjs",
     "build": "npm run build:web && npm run build:client",

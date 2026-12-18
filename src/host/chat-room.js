@@ -6,9 +6,45 @@ import crypto from 'node:crypto'
 import {
   CLIENT_TTL_MS,
   HISTORY_LIMIT,
+  MAX_HISTORY_CHARS,
+  MAX_IMAGE_MESSAGE_BYTES,
   MAX_MESSAGE_CHARS,
   SWEEP_INTERVAL_MS,
 } from './constants.js'
+
+const IMAGE_DATA_URL = /^data:(image\/(?:png|jpeg|gif|webp|bmp|avif|svg\+xml));base64,([A-Za-z0-9+/]+={0,2})$/
+const IMAGE_EXTENSIONS = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp',
+  'image/bmp': 'bmp', 'image/avif': 'avif', 'image/svg+xml': 'svg',
+}
+
+function imageMessageInfo(text) {
+  const match = IMAGE_DATA_URL.exec(text)
+  if (!match) return null
+  const payload = match[2]
+  if (payload.length % 4 !== 0) return null
+  const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0
+  const bytes = (payload.length / 4) * 3 - padding
+  return { mime: match[1].toLowerCase(), bytes }
+}
+
+function cleanImageName(value, mime) {
+  const cleaned = String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .trim()
+    .slice(0, 180)
+  return cleaned || '图片.' + (IMAGE_EXTENSIONS[mime] || 'bin')
+}
+
+function cleanImageCaption(value) {
+  const caption = String(value ?? '').trim()
+  if (!caption) return ''
+  if (caption.length > MAX_MESSAGE_CHARS) {
+    throw Object.assign(new Error('message too long'), { code: 'message-too-long' })
+  }
+  return caption
+}
 
 function publicClient(client) {
   return {
@@ -29,14 +65,17 @@ export class ChatRoom {
   #name
   #maxClients
   #historyLimit
+  #historyCharsLimit
   #sweepTimer = null
   #logger
   #closed = false
 
-  constructor({ name = '局域网聊天', maxClients = 100, historyLimit = HISTORY_LIMIT, logger } = {}) {
+  constructor({ name = '局域网聊天', maxClients = 100, historyLimit = HISTORY_LIMIT, historyCharsLimit = MAX_HISTORY_CHARS, logger } = {}) {
     this.#name = name
     this.#maxClients = maxClients
     this.#historyLimit = historyLimit
+    this.#historyCharsLimit = Number.isFinite(historyCharsLimit) && historyCharsLimit > 0
+      ? Math.floor(historyCharsLimit) : MAX_HISTORY_CHARS
     this.#logger = logger
     this.#sweepTimer = setInterval(() => this.sweep(), SWEEP_INTERVAL_MS)
     this.#sweepTimer.unref?.()
@@ -134,15 +173,21 @@ export class ChatRoom {
     }
   }
 
-  /** 发一条群聊文本；返回事件，调用方负责回给发送者。 */
-  sendText(clientId, text) {
+  /** 发一条群聊文本或图片 data URL；返回事件，调用方负责回给发送者。 */
+  sendText(clientId, text, options = {}) {
     const client = this.#clients.get(clientId)
     if (!client) throw Object.assign(new Error('not joined'), { code: 'not-joined' })
     const body = String(text ?? '').trim()
     if (!body) throw Object.assign(new Error('empty message'), { code: 'empty-message' })
-    if (body.length > MAX_MESSAGE_CHARS) {
+    const image = imageMessageInfo(body)
+    if (image && image.bytes > MAX_IMAGE_MESSAGE_BYTES) {
+      throw Object.assign(new Error('image too large'), { code: 'image-too-large' })
+    }
+    if (!image && body.length > MAX_MESSAGE_CHARS) {
       throw Object.assign(new Error('message too long'), { code: 'message-too-long' })
     }
+    // 说明文字只属于图片消息，普通文本消息不额外携带一段 caption。
+    const caption = image ? cleanImageCaption(options?.caption) : ''
     const now = Date.now()
     client.rate = client.rate.filter((at) => now - at < 10_000)
     if (client.rate.length >= 20) {
@@ -159,9 +204,17 @@ export class ChatRoom {
       from: { id: client.id, name: client.name },
       text: body,
     }
+    if (image) message.imageName = cleanImageName(options?.imageName, image.mime)
+    if (caption) message.caption = caption
     this.#messages.push(message)
-    if (this.#messages.length > this.#historyLimit) {
-      this.#messages.splice(0, this.#messages.length - this.#historyLimit)
+    while (this.#messages.length > this.#historyLimit) this.#messages.shift()
+    // 图片消息体积远大于文字：除条数上限外，再按总字符数限制 Hub 内存里的历史。
+    let historyChars = 0
+    const messageSize = (item) => String(item.text ?? '').length + String(item.caption ?? '').length
+    for (const item of this.#messages) historyChars += messageSize(item)
+    while (historyChars > this.#historyCharsLimit && this.#messages.length > 1) {
+      const dropped = this.#messages.shift()
+      historyChars -= messageSize(dropped)
     }
     this.#publish({ type: 'message', message })
     return message

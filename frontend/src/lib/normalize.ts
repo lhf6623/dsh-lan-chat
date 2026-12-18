@@ -1,5 +1,6 @@
 // Normalisation helpers carried over from the legacy app.js (same field tolerance).
 import { normaliseAt, safeFileName } from './util.js';
+import { imageExtensionForMime, looksLikeImageDataUrl, parseImageDataUrl } from './attachments.js';
 import type { ChatClient, ChatItem, FileItem, FileStatus, TextItem } from './chat-types';
 
 export const NAME_KEY = 'lan-chat:name';
@@ -81,7 +82,19 @@ export function normalizeMessage(raw: unknown): TextItem | null {
     ? from.name.slice(0, 48)
     : typeof r.fromName === 'string' && r.fromName ? r.fromName.slice(0, 48) : '未知';
   const id = r.id != null && String(r.id) ? String(r.id) : 'm:' + at + ':' + fromId + ':' + hashText(text);
-  return { kind: 'text', id, at, fromId, fromName, text: text.slice(0, 20000) };
+  const image = parseImageDataUrl(text);
+  const item: TextItem = { kind: 'text', id, at, fromId, fromName, text: image ? text : text.slice(0, 20000) };
+  const caption = typeof r.caption === 'string' ? r.caption.trim() : '';
+  const imageHint = image || looksLikeImageDataUrl(text);
+  if (imageHint) {
+    const normalizedImage = r.image && typeof r.image === 'object' ? r.image as Record<string, unknown> : null;
+    const rawName = typeof r.imageName === 'string' ? r.imageName
+      : normalizedImage && typeof normalizedImage.name === 'string' ? normalizedImage.name : '';
+    const name = rawName.trim() ? rawName : '图片.' + imageExtensionForMime(imageHint.mime);
+    item.image = { name: safeFileName(name), mime: imageHint.mime };
+    if (caption) item.caption = caption.slice(0, MAX_TEXT);
+  }
+  return item;
 }
 
 export function normalizeFile(raw: unknown): FileItem | null {

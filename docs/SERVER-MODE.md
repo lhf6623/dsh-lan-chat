@@ -22,23 +22,28 @@ HubServer（插件 Host 半边，0.0.0.0:<port>）
 ## 2. 存储策略（核心约束）
 
 ### 聊天消息
-- 服务器：**只放内存**，环形缓冲最近 200 条，仅用于重连补发和刚加入的客户端看最近上下文；进程重启即清空。
+- 服务器：**只放内存**，环形缓冲最近 200 条，总字符预算 24M（图片消息是 base64 文本，体积大时会淘汰更早的消息），仅用于重连补发和刚加入的客户端看最近上下文；进程重启即清空。
 - 浏览器：IndexedDB 保存本机聊天记录（按消息 id 去重），刷新/重启服务器后仍能看到自己的历史。
 - 新加入/换设备：只能看到加入之后的消息 + 服务器内存里最近 200 条；**不做跨设备同步**。
 - 服务器日志：不记录消息正文，只记录连接数、启停、错误。
 
-### 文件
+### 图片消息
+- 图片（PNG / JPEG / GIF / WebP / BMP / AVIF / SVG，原图上限 8MB）在浏览器里转成 base64 data URL，先放进输入区的待发送预览；点发送后作为普通聊天文本经 `/api/chat/send` 广播，可带一段随第一张图片发送的 `caption` 说明文字。不使用文件报价/接收确认/WebRTC，也不要求发送方和接收方同时在线（可随 Hub 内存历史补发）。
+- 图片消息文本随普通消息写入各自浏览器的 IndexedDB，刷新后仍能显示；界面上点「下载」才把 data URL 另存成独立文件。接受图片无需确认，但图片最多 8MB。
+- 服务器对合法图片 data URL 放宽单条消息长度（`MAX_MESSAGE_BODY_BYTES`），普通文本仍是 4000 字符；非合法 base64 或非白名单 MIME 不享受大消息额度。
+
+### 文件（普通文件）
 - 优先走 **WebRTC DataChannel 浏览器直传**：文件字节不经过 Hub，Hub 只转发 SDP/ICE/文件报价信令。
 - 直连失败（常见于手机/企业 WiFi/AP 隔离）时自动改用 **Hub 内存中转**：文件只放在 Hub 内存，不写磁盘，有单文件、总内存和 TTL 上限；也可以用 `?relay=1` 强制中转。
 - 发送方和接收方都必须在线，且发送方页面要一直开着直到传完。
-- 接收方保存到本机（File System Access API 或浏览器下载）；浏览器 IndexedDB 只存文件元数据（名字、大小、方向、时间、状态），不存文件字节。
+- 接收方保存到本机（File System Access API 或浏览器下载）；浏览器 IndexedDB 只存文件元数据（名字、大小、方向、时间、状态），不存普通文件字节（图片消息作为文本消息单独保存，见上）。
 - 注意：局域网 `http://IP` 下 Chrome 不提供 File System Access API，接收端只能先收进内存再 Blob 下载；默认上限 64MB，可在设置里调大但会吃内存。
 - 如果 WebRTC 因网络策略失败：自动改用 Hub 内存中转（不落盘），因此接受方需要能访问 Hub；服务器会短暂经手文件字节。
 
 ### 远程画面和输入
 - 只有 Hub 所在 macOS 电脑可被控（MVP）。Host 通过 Swift 助手枚举所有在线显示器（主屏/外接屏、名称、点尺寸、主屏标记）；当前会话选定其中一个 displayId（默认主屏）。Host 调 `screencapture -D <编号>` 取指定屏，缩成宽约 1280 的 JPEG，Hub 内存里只保留最新一帧；结束会话即清空。
 - 键鼠事件只在内存输入队列中短暂经过，立即交给本机注入助手；不写盘、不写聊天历史、不记正文日志。
-- 图片和输入都不持久化，也不进 IndexedDB。
+- 远程画面和输入都不持久化，也不进 IndexedDB。
 
 ### 不落盘检查
 - `$DSH_HOME/lan/` 只允许出现 `identity.json`、`settings.json`、可选日志；不允许 `messages.json`、`inbox/`、`uploads/` 等。
@@ -48,7 +53,7 @@ HubServer（插件 Host 半边，0.0.0.0:<port>）
 
 ```js
 client  = { id, name, ip, joinedAt, lastSeen }
-message = { id, seq, at, kind: 'text', from: { id, name }, text }
+message = { id, seq, at, kind: 'text', from: { id, name }, text, imageName? }  // 图片消息的 text 是 base64 data URL
 signal  = { id, from, to, data }   // 只在内存里路由，不保存
 remoteSession = { id, clientId, clientName, control: true, startedAt, lastSeenAt, displayId, displayLabel, seq, frame }  // 密码验证通过后直接领取；同一时刻仅一个
 display = { id, label, width, height, pixelWidth, pixelHeight, primary }  // 枚举自本机 NSScreen；nativeId 只留在 Host 内

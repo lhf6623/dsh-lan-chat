@@ -2,10 +2,11 @@
 import * as store from '../db.js';
 import { ChatStream, describeError, getState, joinRoom } from '../api.js';
 import { FileTransferManager } from '../rtc/index.js';
+import { DEFAULT_MAX_IMAGE_BYTES } from '../attachments.js';
 import {
-  CLEARED_KEY, DEFAULT_MAX_FILE, MAX_TEXT, NAME_KEY, cleanName, normalizeClient, normalizeMessage, roomLabel,
+  CLEARED_KEY, DEFAULT_MAX_FILE, MAX_TEXT, NAME_KEY, cleanName, normalizeClient, roomLabel,
 } from '../normalize';
-import type { ChatClient, ChatItem, ChatSnapshot, ChatToast, FileItem, TimelineOptions } from '../chat-types';
+import type { ChatClient, ChatItem, ChatSnapshot, ChatToast, DraftImage, FileItem, TimelineOptions } from '../chat-types';
 
 function readStoredName(): string {
   try { const value = localStorage.getItem(NAME_KEY); return typeof value === 'string' ? value.trim() : ''; } catch { return ''; }
@@ -31,7 +32,7 @@ export class ChatStoreBase {
   protected self: { id: string; name: string } | null = null;
   protected room: unknown = null;
   protected clients: ChatClient[] = [];
-  protected limits = { maxMessageChars: MAX_TEXT, maxFileBytes: DEFAULT_MAX_FILE };
+  protected limits = { maxMessageChars: MAX_TEXT, maxFileBytes: DEFAULT_MAX_FILE, maxImageBytes: DEFAULT_MAX_IMAGE_BYTES };
   protected ice: { stunPort: number } = { stunPort: 0 };
   protected timeline: ChatItem[] = [];
   protected items = new Map<string, ChatItem>();
@@ -42,6 +43,9 @@ export class ChatStoreBase {
   protected rejoinInFlight = false;
   protected joining = false;
   protected sending = false;
+  protected draftImages: DraftImage[] = [];
+  protected draftImagesReading = 0;
+  protected draftSeq = 0;
   protected fileTarget = 'all';
   protected clearedAt = readClearedAt();
   protected dbWarned = false;
@@ -87,6 +91,8 @@ export class ChatStoreBase {
       gateError: this.gateError,
       conn: this.conn,
       sending: this.sending,
+      draftImages: this.draftImages,
+      draftImagesReading: this.draftImagesReading > 0,
       fileTarget: this.fileTarget,
       peopleOpen: this.peopleOpen,
       renameOpen: this.renameOpen,
@@ -139,6 +145,7 @@ export class ChatStoreBase {
 
   protected getMaxMessageChars(): number { return this.limits.maxMessageChars || MAX_TEXT; }
   protected getMaxFileBytes(): number { return this.limits.maxFileBytes || DEFAULT_MAX_FILE; }
+  protected getMaxImageBytes(): number { return this.limits.maxImageBytes || DEFAULT_MAX_IMAGE_BYTES; }
 
   protected getIceServers(): Array<{ urls: string }> {
     const port = Number(this.ice && this.ice.stunPort);
@@ -152,8 +159,10 @@ export class ChatStoreBase {
     if (!snapshot || !snapshot.limits || typeof snapshot.limits !== 'object') return;
     const maxChars = Number(snapshot.limits.maxMessageChars);
     const maxFile = Number(snapshot.limits.maxFileBytes);
+    const maxImage = Number(snapshot.limits.maxImageBytes);
     if (Number.isFinite(maxChars) && maxChars > 0) this.limits.maxMessageChars = Math.floor(maxChars);
     if (Number.isFinite(maxFile) && maxFile > 0) this.limits.maxFileBytes = Math.floor(maxFile);
+    if (Number.isFinite(maxImage) && maxImage > 0) this.limits.maxImageBytes = Math.floor(maxImage);
   }
 
   protected fixFileTarget(): void {
@@ -249,8 +258,7 @@ export class ChatStoreBase {
         }
       },
       onMessage: (raw: any) => {
-        const item = normalizeMessage(raw);
-        if (item) this.addTimelineItems([item], { persist: true });
+        if (raw) this.addTimelineItems([raw], { persist: true });
       },
       onPresence: (clients: any[]) => {
         if (Array.isArray(clients)) {

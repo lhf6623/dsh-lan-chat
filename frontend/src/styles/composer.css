@@ -25,6 +25,88 @@
   box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-float);
 }
 
+.composer-drafts {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 5px 2px 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.composer-draft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  max-width: min(280px, 78vw);
+  padding: 5px 6px 5px 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.composer-draft-thumb {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.composer-draft-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 160px;
+}
+
+.composer-draft-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-draft-meta {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.composer-draft-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.composer-draft-remove:hover { background: var(--surface-3); color: var(--text); }
+.composer-draft-remove:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.composer-draft-loading {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 56px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .text-input {
   display: block;
   width: 100%;
@@ -78,6 +160,8 @@
   border-color: var(--border);
   color: var(--text);
 }
+
+.attach-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .target-select {
   min-width: 0;

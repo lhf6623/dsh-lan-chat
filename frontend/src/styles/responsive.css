@@ -91,6 +91,9 @@
 
   .composer { padding: 0 10px calc(10px + var(--safe-bottom)); }
   .composer-box { padding: 4px 6px 6px; border-radius: 20px; }
+  .composer-draft { max-width: min(250px, 82vw); }
+  .composer-draft-thumb { width: 42px; height: 42px; }
+  .composer-draft-remove { width: 38px; height: 38px; }
   .text-input { min-height: 44px; padding: 10px 8px 8px; font-size: 16px; }
   .composer-row { gap: 6px; }
   .attach-btn { height: 44px; padding: 0 9px; }

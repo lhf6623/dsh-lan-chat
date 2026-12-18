@@ -19,6 +19,8 @@ import { verifyRemotePassword } from './remote-password.js'
 import { localAddresses } from './store.js'
 import {
   HEARTBEAT_MS,
+  MAX_IMAGE_MESSAGE_BYTES,
+  MAX_MESSAGE_BODY_BYTES,
   MAX_SIGNAL_BYTES,
   MAX_MESSAGE_CHARS,
   MAX_RELAY_BYTES,
@@ -260,6 +262,7 @@ export class HubServer {
   #limits() {
     return {
       maxMessageChars: MAX_MESSAGE_CHARS,
+      maxImageBytes: MAX_IMAGE_MESSAGE_BYTES,
       maxFileBytes: this.#settings.maxFileBytes || 64 * 1024 * 1024,
       maxClients: this.#settings.maxClients || 100,
     }
@@ -462,16 +465,17 @@ export class HubServer {
     }
     let body
     try {
-      body = await readJson(req, 16 * 1024)
-    } catch {
-      sendJson(res, 400, { ok: false, error: 'bad-json' })
+      body = await readJson(req, MAX_MESSAGE_BODY_BYTES)
+    } catch (error) {
+      const tooLarge = error?.code === 'too-large'
+      sendJson(res, tooLarge ? 413 : 400, { ok: false, error: tooLarge ? 'message-too-large' : 'bad-json' })
       return
     }
     try {
-      const message = this.#room.sendText(id, body.text)
+      const message = this.#room.sendText(id, body.text, { imageName: body.imageName, caption: body.caption })
       sendJson(res, 200, { ok: true, message })
     } catch (error) {
-      const status = error?.code === 'rate-limited' ? 429 : 400
+      const status = error?.code === 'rate-limited' ? 429 : error?.code === 'image-too-large' ? 413 : 400
       sendJson(res, status, { ok: false, error: error?.code || 'bad-message' })
     }
   }

@@ -8,6 +8,18 @@ export interface TextItem {
   fromId: string;
   fromName: string;
   text: string;
+  // 图片作为普通文本消息发送：text 是 data URL，image 保存展示名与 MIME。
+  image?: { name: string; mime: string };
+  // 图片消息可附一段在输入框里输入的说明文字。
+  caption?: string;
+}
+
+export interface DraftImage {
+  id: string;
+  name: string;
+  mime: string;
+  dataUrl: string;
+  bytes: number;
 }
 
 export type FileStatus = 'offered' | 'accepted' | 'connecting' | 'transferring' | 'finishing' | 'completed' | 'rejected' | 'canceled' | 'failed';
@@ -42,7 +54,7 @@ export interface ChatSnapshot {
   self: { id: string; name: string } | null;
   room: unknown;
   clients: ChatClient[];
-  limits: { maxMessageChars: number; maxFileBytes: number };
+  limits: { maxMessageChars: number; maxFileBytes: number; maxImageBytes: number };
   timeline: ChatItem[];
   appVisible: boolean;
   gateBusy: boolean;
@@ -50,6 +62,8 @@ export interface ChatSnapshot {
   gateError: string;
   conn: { state: string; text: string };
   sending: boolean;
+  draftImages: DraftImage[];
+  draftImagesReading: boolean;
   fileTarget: string;
   peopleOpen: boolean;
   renameOpen: boolean;

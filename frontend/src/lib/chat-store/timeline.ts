@@ -1,8 +1,9 @@
 // ChatStore timeline + file-transfer actions (chat history, RTC integration).
 import * as store from '../db.js';
-import { describeError, sendSignal } from '../api.js';
+import { sendSignal } from '../api.js';
 import { FileTransferManager } from '../rtc/index.js';
 import { formatBytes, safeFileName } from '../util.js';
+import { imageExtensionForMime, isMessageImageFile, parseImageDataUrl, readImageAsDataUrl } from '../attachments.js';
 import {
   MEMORY_WARN_BYTES, compareItems, fileItemFromRecord, hasFileSystemAccess, isActiveFileStatus,
   normalizeFile, normalizeMessage,
@@ -18,6 +19,7 @@ export class ChatStoreTimeline extends ChatStoreBase {
   addTimelineItems(rawItems: unknown[], options: TimelineOptions = {}): number {
     if (!Array.isArray(rawItems) || rawItems.length === 0) return 0;
     const fresh: ChatItem[] = [];
+    let repaired = false;
     for (const raw of rawItems) {
       const source = raw && typeof raw === 'object' ? raw as Record<string, unknown> : null;
       let item = source && source.kind === 'file' ? normalizeFile(source) : normalizeMessage(source);
@@ -28,13 +30,37 @@ export class ChatStoreTimeline extends ChatStoreBase {
         if (existing.kind === 'file') continue;
         const sameText = existing.kind === 'text' && item.kind === 'text' && existing.text === item.text;
         if (sameText && Math.abs(existing.at - item.at) < 2000) continue;
+        // 旧版页面收到图片消息时会把文本截断到 20000 字符并写入本地记录。
+        // 收到服务器补发的完整 data URL 后原地升级，不再留一条 base64 文本气泡。
+        if (existing.kind === 'text' && item.kind === 'text' && item.image
+          && existing.text.length < item.text.length && item.text.startsWith(existing.text)) {
+          const removed: string[] = [];
+          const duplicateId = item.id + '#' + item.at;
+          const duplicate = this.items.get(duplicateId);
+          if (duplicate && duplicate.kind === 'text' && duplicate.text === item.text) {
+            this.items.delete(duplicateId);
+            this.timeline = this.timeline.filter((entry) => entry !== duplicate);
+            removed.push(duplicateId);
+          }
+          Object.assign(existing, item, { id: existing.id, at: existing.at });
+          this.timeline = [...this.timeline];
+          if (options.persist) {
+            store.saveMessages([existing]).catch((error: unknown) => this.reportDbError(error));
+            if (removed.length) store.deleteMessages(removed).catch((error: unknown) => this.reportDbError(error));
+          }
+          repaired = true;
+          continue;
+        }
         item = Object.assign({}, item, { id: item.id + '#' + item.at }) as ChatItem;
         if (this.items.has(item.id)) continue;
       }
       this.items.set(item.id, item);
       fresh.push(item);
     }
-    if (fresh.length === 0) return 0;
+    if (fresh.length === 0) {
+      if (repaired) this.emit();
+      return 0;
+    }
     this.timeline = [...this.timeline, ...fresh].sort(compareItems);
     if (options.persist) {
       const texts = fresh.filter((item): item is Extract<ChatItem, { kind: 'text' }> => item.kind === 'text');
@@ -176,10 +202,66 @@ export class ChatStoreTimeline extends ChatStoreBase {
     }
   }
 
-  handleSelectedFiles(files: FileList | File[] | null): void {
+  removeDraftImage(id: string): void {
+    if (this.sending) return;
+    if (!this.draftImages.some((image) => image.id === id)) return;
+    this.draftImages = this.draftImages.filter((image) => image.id !== id);
+    this.emit();
+  }
+
+  // 图片选择、粘贴、拖放后只读取成 data URL 放进输入区；用户输入说明并点发送后才发出去。
+  private async addImagesToDraft(files: File[]): Promise<void> {
+    this.draftImagesReading += 1;
+    this.emit();
+    try {
+      for (const file of files) {
+        const maxImageBytes = this.getMaxImageBytes();
+        if (file.size <= 0) { this.toast('图片是空文件，未添加：' + file.name, 'error'); continue; }
+        if (file.size > maxImageBytes) {
+          this.toast('图片超过 ' + formatBytes(maxImageBytes) + ' 上限，未添加：' + file.name, 'error');
+          continue;
+        }
+        try {
+          const dataUrl = await readImageAsDataUrl(file);
+          const parsed = parseImageDataUrl(dataUrl);
+          if (!parsed) throw new Error('image-read-failed');
+          this.draftSeq += 1;
+          this.draftImages = [...this.draftImages, {
+            id: 'draft-' + Date.now().toString(36) + '-' + this.draftSeq,
+            name: safeFileName(file.name || ('图片.' + imageExtensionForMime(parsed.mime))),
+            mime: parsed.mime,
+            dataUrl,
+            bytes: parsed.bytes,
+          }];
+          this.emit();
+        } catch {
+          this.toast('图片读取失败，未添加：' + file.name, 'error');
+        }
+      }
+    } finally {
+      this.draftImagesReading = Math.max(0, this.draftImagesReading - 1);
+      this.emit();
+    }
+  }
+
+  async handleSelectedFiles(files: FileList | File[] | null): Promise<void> {
     const list = Array.from(files || []).filter((file) => file && typeof file.size === 'number');
     if (!list.length) return;
     if (!this.self) { this.toast('加入聊天后才能发送文件', 'warn'); return; }
+    const images = list.filter(isMessageImageFile);
+    const regularFiles = list.filter((file) => !isMessageImageFile(file));
+
+    if (images.length) {
+      if (this.sending) this.toast('正在发送消息，请稍后再添加图片', 'warn');
+      else await this.addImagesToDraft(images);
+    }
+    if (!regularFiles.length) return;
+    this.sendFileOffers(regularFiles);
+  }
+
+  private sendFileOffers(files: File[]): void {
+    const list = files;
+    if (!list.length) return;
     if (!this.rtc || !this.rtc.supported) { this.toast('当前浏览器不支持 WebRTC，无法直传文件', 'error'); return; }
     const maxBytes = this.getMaxFileBytes();
     const allowed: File[] = [];

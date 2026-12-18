@@ -9,6 +9,8 @@ const ERROR_MESSAGES = {
   'room-full': '房间已满，无法加入',
   'rate-limited': '操作太频繁，请稍后再试',
   'message-too-long': '消息太长，请删减后再发',
+  'image-too-large': '这张图片太大，暂时无法作为图片消息发送',
+  'message-too-large': '消息太大，无法发送',
   'empty-message': '消息不能为空',
   'signal-too-large': '信令数据过大',
   'forbidden': '服务器拒绝了请求',
@@ -115,8 +117,10 @@ export function joinRoom(name) {
   return request('/join', { method: 'POST', body: { name } }).then(snapshotFrom);
 }
 
-export function sendText(text) {
-  return request('/send', { method: 'POST', body: { text } }).then((payload) => {
+export function sendText(text, imageName, caption) {
+  const body = imageName ? { text, imageName } : { text };
+  if (imageName && caption) body.caption = caption;
+  return request('/send', { method: 'POST', body }).then((payload) => {
     if (!payload) return null;
     if (payload.message && typeof payload.message === 'object') return payload.message;
     if (payload.data && payload.data.message) return payload.data.message;

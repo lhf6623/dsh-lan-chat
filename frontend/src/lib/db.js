@@ -1,4 +1,5 @@
-// IndexedDB：只保存聊天文本和文件元数据，绝不保存文件字节。
+// IndexedDB：保存聊天文本（图片消息的 base64 data URL 也作为文本）和普通文件元数据；
+// 普通文件的文件字节不保存。
 const DB_NAME = 'lan-chat';
 const DB_VERSION = 1;
 const MESSAGE_STORE = 'messages';
@@ -63,6 +64,8 @@ function textRecord(item) {
     fromId: String(item.fromId == null ? 'unknown' : item.fromId),
     fromName: String(item.fromName == null ? '未知' : item.fromName),
     text: String(item.text == null ? '' : item.text),
+    ...(item.image ? { imageName: item.image.name } : {}),
+    ...(item.caption ? { caption: String(item.caption) } : {}),
   };
 }
 
@@ -102,6 +105,19 @@ export function clearMessages() {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error || new Error('清空本地记录失败'));
     tx.onabort = () => reject(tx.error || new Error('清空本地记录被取消'));
+  }));
+}
+
+export function deleteMessages(ids) {
+  const list = Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && id) : [];
+  if (list.length === 0) return Promise.resolve();
+  return openDatabase().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(MESSAGE_STORE, 'readwrite');
+    const messages = tx.objectStore(MESSAGE_STORE);
+    for (const id of list) messages.delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('删除旧消息失败'));
+    tx.onabort = () => reject(tx.error || new Error('删除旧消息被取消'));
   }));
 }
 
